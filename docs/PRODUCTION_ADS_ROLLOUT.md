@@ -1,7 +1,8 @@
 # Production advertising rollout
 
-**Status:** Preparation runbook; production activation is currently blocked by the readiness gates
-below.
+Production activation remains blocked pending the readiness checks below. See the
+[V2 strategy](V2_PLAN.md) and [agency implementation tasks](V2_IMPLEMENTATION_PLAN.md#phase-4-prepare-agency-advertising).
+This runbook covers operations. Planned V2 changes still need implementation and verification.
 
 **Supported provider:** Google AdSense
 
@@ -17,7 +18,9 @@ because the application build accepts the configuration.
 
 ## 0. Close the current launch blockers
 
-Agency mode must not be activated until these implementation items are complete and tested:
+Complete the engineering checks before deploying a candidate. Use the controlled window in step 8
+for checks that require the approved origin. Keep general traffic on the ad-off release until the
+live checks pass.
 
 1. **Provider-compatible referrer policy on inventory pages.** Google states that its Privacy &
    Messaging solution may not appear when the site's referrer policy suppresses the cross-origin
@@ -27,10 +30,10 @@ Agency mode must not be activated until these implementation items are complete 
    ad-off artifacts. Update the build, Caddy, portable-header, metadata, and deployment tests
    together. See Google's
    [Privacy & Messaging troubleshooting](https://support.google.com/adsense/answer/14660912).
-2. **Persistent privacy-choice access.** Add a clearly labeled public-site control that reopens the
-   configured consent/privacy message after the initial decision. It must support consent
-   withdrawal and applicable US-state opt-out flows without appearing in the editor. Confirm the
-   exact implementation against the selected CMP and legal review.
+2. **Persistent privacy-choice access.** Verify the
+   [automatic European revocation link](https://support.google.com/adsense/answer/10959060)
+   on approved pages that display the message. Test withdrawal and applicable US-state opt-outs.
+   Add a supported control where access is missing. Keep consent-provider code off the editor.
 3. **Real-browser CMP matrix.** Exercise pending, accepted, rejected, withdrawn, limited,
    no-fill, blocked, and provider-outage states in Chromium, Firefox, Safari/WebKit, and iOS Safari.
    Confirm that content remains usable in every state.
@@ -81,13 +84,13 @@ Build the foundation from a clean checkout:
 
 ```bash
 corepack enable
-pnpm install --frozen-lockfile
+pnpm install --frozen-lockfile --ignore-scripts
 
-PUBLIC_SITE_URL=https://PUBLIC_HOSTNAME \
-PUBLIC_EDITOR_ORIGIN=https://EDITOR_HOSTNAME \
-PUBLIC_INDEX_SITE=true \
-PUBLIC_TELEMETRY_MODE=off \
-PUBLIC_AD_MODE=off \
+export PUBLIC_SITE_URL=https://PUBLIC_HOSTNAME
+export PUBLIC_EDITOR_ORIGIN=https://EDITOR_HOSTNAME
+export PUBLIC_INDEX_SITE=true
+export PUBLIC_TELEMETRY_MODE=off
+export PUBLIC_AD_MODE=off
 pnpm build:release
 
 pnpm test:metadata
@@ -105,7 +108,9 @@ In AdSense:
 
 1. Complete account, identity, payment, tax, and contact requirements.
 2. Add the canonical public site. Do not add the editor hostname as advertising inventory.
-3. Keep the site's public content, navigation, policies, and ownership information complete while
+3. Use the [ownership meta tag](https://support.google.com/adsense/answer/12131223) if available.
+   V2-12 plans a verification-only home page option. The current off build omits `ads.txt`.
+   Keep the site's public content, navigation, policies, and ownership information complete while
    it is reviewed.
 4. Resolve every Policy center or site-readiness issue.
 5. Record the site approval state and the account owner with recovery access.
@@ -184,8 +189,9 @@ pnpm test:licenses
 pnpm sbom
 ```
 
-The release validator must reject missing/example origins, malformed identifiers, an unindexed
-agency build, and a shared public/editor hostname.
+Check the actual hostnames and account values manually. The current validator checks ID syntax
+and rejects a public hostname ending in `.example`. It cannot establish account ownership or
+verify every placeholder. An unindexed agency build or a shared hostname must fail.
 
 Inspect the result before packaging:
 
@@ -205,10 +211,10 @@ Confirm:
 - the artifact manifest covers `ads.txt` and the advertising manifest;
 - no source map, credential, reporting token, or provider API secret exists in `dist/`.
 
-The build derives the standard Google seller line from the client ID. Compare it with the exact
-snippet supplied in AdSense before deployment. Google's
-[ads.txt guide](https://support.google.com/adsense/answer/12171612) is authoritative if the account
-supplies a different relationship or additional authorized seller.
+The build emits one `DIRECT` line. Compare it with the approved account record. Check
+[who controls the seller account](https://support.google.com/adsense/answer/9785052).
+If the relationship or seller list differs, update the generator and its tests before deployment.
+Do not edit the verified artifact.
 
 ## 7. Verify the edge configuration
 
@@ -235,11 +241,12 @@ sudo env \
 Package the already-tested `dist/` into the pinned Docker image. Do not rebuild application source
 inside the production container or at the edge.
 
-Before agency activation, verify the final public responses:
+After deploying the candidate in step 8, verify these responses before general promotion.
+Inspect the HTML as well as the response headers. The build injects script policy in a meta tag.
 
 ```bash
 curl --fail --silent --show-error https://PUBLIC_HOSTNAME/ads.txt
-curl --fail --silent --show-error --head https://PUBLIC_HOSTNAME/guides/flowcharts/
+curl --fail --silent --show-error --include https://PUBLIC_HOSTNAME/guides/flowcharts/
 curl --silent --show-error --output /dev/null --write-out '%{http_code}\n' \
   https://PUBLIC_HOSTNAME/renderer/
 curl --fail --silent --show-error --head https://EDITOR_HOSTNAME/editor/
@@ -264,7 +271,7 @@ origin in a controlled release window.
 
 Before opening normal traffic:
 
-1. Deploy the agency artifact by immutable digest.
+1. Deploy the agency artifact by immutable digest to the controlled audience. Verify step 7.
 2. Open one eligible guide and one template detail page without clicking an ad.
 3. Confirm the CMP appears for targeted test conditions and can be accepted, rejected, managed,
    and reopened.
@@ -277,7 +284,8 @@ Before opening normal traffic:
    request, header, cookie, frame, console entry, or provider report.
 8. Run accessibility, keyboard, 320 px, 400% zoom, reduced-motion, forced-colors, and Safari/iOS
    checks.
-9. Run the agency-specific Lighthouse/Web Vitals cohort. Do not combine it with ad-free baselines.
+9. Compare the separate Lighthouse runs with simulated ads against the ad-off baseline.
+   Review live field metrics when available. Keep automated tests away from live inventory.
 
 Operators must never click live inventory as a test. Do not use automated click or impression
 generation.
@@ -321,23 +329,27 @@ Immediately roll back to the archived ad-off artifact for unexplained data flow,
 policy warning, material performance regression, layout/control overlap, editor-origin provider
 traffic, or security incident.
 
-After rollback, confirm:
+After rollback, use Bash with `PUBLIC_SITE_URL` set to the canonical HTTPS origin without a trailing slash.
 
 ```bash
-if curl --fail --silent --show-error https://PUBLIC_HOSTNAME/guides/flowcharts/ |
-  rg --quiet 'adsbygoogle|googlesyndication|data-ad-provider'; then
-  echo "Advertising marker remains after rollback" >&2
-  exit 1
-fi
-
-test "$(
-  curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
-    https://PUBLIC_HOSTNAME/ads.txt
-)" = 404
+set -eu
+for path in guides/flowcharts/ templates/gantt-starter/; do
+  body=$(curl --fail --silent --show-error "${PUBLIC_SITE_URL}/${path}")
+  [[ "$body" == *'<article'* ]]
+  if [[ "$body" =~ adsbygoogle|googlesyndication|data-ad-provider ]]; then
+    echo "Advertising marker remains on ${path}" >&2
+    exit 1
+  fi
+done
+for path in ads.txt openmermaid-advertising-manifest.json; do
+  status=$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
+    "${PUBLIC_SITE_URL}/${path}")
+  test "$status" = 404
+done
 ```
 
-The first command must find no advertising marker and the ad-off artifact must return `404` for
-`ads.txt`. Purge any stale public copy and confirm the advertising manifest is also unavailable.
+Both articles must load without ad markers. Both agency files must return `404`.
+Purge any stale public copy and repeat these checks.
 Keep the editor origin online throughout an advertising rollback.
 
 ## Adding another agency later

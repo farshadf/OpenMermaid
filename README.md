@@ -8,6 +8,11 @@ runtime CDN.
 
 > Project status: v1 is under active development. Do not treat the current name, example domain, or preview deployment as launch clearance. Complete the release checklist, including name/domain/trademark review, before a public launch.
 
+## V2 plans
+
+- [V2 strategy and service review](docs/V2_PLAN.md) records the performance baseline, business assumptions, and six delivery phases.
+- [V2 implementation plan](docs/V2_IMPLEMENTATION_PLAN.md) defines the work items, dependencies, tests, and release decisions. Start with V2-01.
+
 ## Product principles
 
 - **Standalone first.** The editor and shared core do not import ChatGPT, MCP, OpenAI, or AI-provider packages and do not read their configuration.
