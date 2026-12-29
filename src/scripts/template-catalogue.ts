@@ -141,6 +141,8 @@ function initializeCatalogue(root: HTMLElement): void {
 
   const render = (state: CatalogueState, updateUrl: boolean): void => {
     const visibleCards = sortCatalogueItems(filterCatalogueItems(cards, state), state.sort);
+    // Reparenting cards drops keyboard focus when late aggregate counts arrive.
+    const focused = results.contains(document.activeElement) ? document.activeElement : null;
     const fragment = document.createDocumentFragment();
 
     for (const groupValue of orderedGroupValues(visibleCards, state.group)) {
@@ -169,6 +171,10 @@ function initializeCatalogue(root: HTMLElement): void {
     results.replaceChildren(fragment);
     results.hidden = visibleCards.length === 0;
     noResults.hidden = visibleCards.length !== 0;
+    if (focused instanceof HTMLElement) {
+      if (focused.isConnected) focused.focus();
+      else requiredElement(form, 'input[name="q"]', HTMLInputElement).focus();
+    }
     const hasCriteria =
       state.query.length > 0 ||
       state.categories.length > 0 ||

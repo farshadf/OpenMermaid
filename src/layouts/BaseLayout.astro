@@ -293,6 +293,7 @@ const aggregateTelemetryRoute =
   h2,
   h3 {
     margin-block: 0 0.65em;
+    overflow-wrap: anywhere;
     line-height: 1.12;
     letter-spacing: -0.025em;
   }
@@ -445,7 +446,11 @@ const aggregateTelemetryRoute =
   }
 
   .page-hero--compact {
-    padding-block-end: var(--space-5);
+    padding-block: var(--space-4) var(--space-3);
+  }
+
+  .page-hero--compact .button + .lede {
+    margin-block-start: var(--space-3);
   }
 
   .eyebrow {
@@ -654,6 +659,15 @@ const aggregateTelemetryRoute =
     border-radius: var(--radius-lg);
     background: var(--color-surface);
     box-shadow: none;
+  }
+
+  /* Release SVGs are transparent and use the light Mermaid palette. Keep
+     their dark labels legible in dark mode and high-contrast themes. */
+  .static-diagram img,
+  .template-card__thumbnail img {
+    background-color: white;
+    forced-color-adjust: none;
+    object-fit: contain;
   }
 
   .static-diagram text {

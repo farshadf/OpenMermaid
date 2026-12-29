@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import { JSDOM } from 'jsdom';
+import { diagramTemplates } from '../src/data/templates.ts';
 
 const dist = new URL('../dist/', import.meta.url);
 const read = (path) => readFile(new URL(path, dist), 'utf8');
@@ -26,7 +27,7 @@ assert.deepEqual(
   [...pages].filter((page) => new URL(page).origin === origin).sort(),
   'Sitemap should list canonical public pages exactly once',
 );
-const index = [...(await read('llms.txt')).matchAll(/^\- \[.+\]\(([^)]+)\):/gm)].map(
+const index = [...(await read('llms.txt')).matchAll(/^- \[.+\]\(([^)]+)\):/gm)].map(
   (match) => new URL(match[1], origin).href,
 );
 assert.deepEqual(index.sort(), [...pages].sort(), 'Machine index should list each page once');
@@ -62,6 +63,29 @@ for (const address of visited) {
     const data = [...doc.querySelectorAll('script[type="application/ld+json"]')].flatMap((script) =>
       JSON.parse(script.textContent),
     );
+    if (path === 'templates/') {
+      const cards = [...doc.querySelectorAll('[data-template-card]')];
+      const list = data.find((item) => item['@type'] === 'CollectionPage').mainEntity
+        .itemListElement;
+      const names = new Map(diagramTemplates.map(({ slug, name }) => [slug, name]));
+      assert.equal(cards.length, names.size);
+      for (const [index, card] of cards.entries()) {
+        const slug = card.dataset.slug;
+        assert.ok(names.has(slug), 'Unknown or duplicate catalogue entry: ' + slug);
+        const title = card.querySelector('h3 a');
+        assert.equal(title.textContent.trim(), names.get(slug), slug);
+        assert.equal(title.href, origin + '/templates/' + slug + '/', slug);
+        assert.equal(
+          card.querySelector('img')?.getAttribute('src'),
+          '/examples/templates/' + slug + '.svg',
+          slug,
+        );
+        assert.equal(list[index].name, names.get(slug), slug);
+        assert.equal(list[index].url, title.href, slug);
+        assert.equal(list[index].position, index + 1, slug);
+        names.delete(slug);
+      }
+    }
     const crumbs = data.find((item) => item['@type'] === 'BreadcrumbList')?.itemListElement;
     const navigation = [...doc.querySelectorAll('nav.breadcrumbs li')];
     assert.ok(navigation.length >= 2, address);
