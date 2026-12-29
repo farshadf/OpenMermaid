@@ -15,6 +15,16 @@ try {
   const page = await context.newPage();
   const unexpectedRequests = [];
   const browserErrors = [];
+  const network = await context.newCDPSession(page);
+  const cached = new Set();
+  const runtimes = [];
+  network.on('Network.requestServedFromCache', ({ requestId }) => cached.add(requestId));
+  network.on('Network.responseReceived', ({ requestId, response }) => {
+    const path = new URL(response.url).pathname;
+    if (!/^\/renderer\/assets\/runtime\.[a-f0-9]{64}\.js$/u.test(path)) return;
+    runtimes.push({ path, cached: response.fromDiskCache || cached.has(requestId) });
+  });
+  await network.send('Network.enable');
 
   page.on('request', (request) => {
     if (!request.url().startsWith(origin.href)) unexpectedRequests.push(request.url());
@@ -51,6 +61,28 @@ try {
     throw new Error('The deployed external-source cleanup workflow changed unexpectedly.');
   }
   await page.getByText(/Cleaned up source/iu).waitFor({ state: 'visible' });
+
+  // A normal navigation, not reload, must reuse the immutable script in the
+  // opaque sandbox. Resource Timing alone can hide cross-origin transfers.
+  await page.goto('about:blank');
+  await page.goto(new URL('/editor/', origin).href);
+  await page.getByLabel('Mermaid diagram source').fill('flowchart LR\n  Warm --> Cached');
+  await page
+    .frameLocator('iframe.preview-frame')
+    .locator('[data-renderer-scene] svg')
+    .getByText('Cached', { exact: true })
+    .first()
+    .waitFor({ state: 'visible' });
+  if (
+    runtimes.length !== 2 ||
+    runtimes[0].path !== runtimes[1].path ||
+    runtimes[0].cached ||
+    !runtimes[1].cached
+  ) {
+    throw new Error(
+      'Expected one cold and one cached runtime response: ' + JSON.stringify(runtimes),
+    );
+  }
 
   if (unexpectedRequests.length > 0) {
     throw new Error(`Unexpected external requests: ${unexpectedRequests.join(', ')}`);

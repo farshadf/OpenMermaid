@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { readFile, readdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 const dist = new URL('../dist/', import.meta.url);
@@ -105,11 +105,27 @@ function policyFor(html, relative) {
   ].join('; ');
 }
 
+// Astro serves a stable development endpoint. Only publish content-addressed
+// bytes, and resolve the loader's local reference before deriving the policy.
+async function fingerprintRuntime(html) {
+  const marker = 'data-runtime="/renderer/runtime.js"';
+  if (!html.includes(marker)) throw new Error('Renderer bootstrap path missing.');
+  const source = new URL('renderer/runtime.js', dist);
+  const hash = createHash('sha256')
+    .update(await readFile(source))
+    .digest('hex');
+  const target = 'renderer/assets/runtime.' + hash + '.js';
+  await mkdir(new URL('renderer/assets/', dist), { recursive: true });
+  await rename(source, new URL(target, dist));
+  return html.replace(marker, 'data-runtime="/' + target + '"');
+}
+
 let updated = 0;
 for (const file of await htmlFiles(dist.pathname)) {
   let html = await readFile(file, 'utf8');
   if (/http-equiv=["']Content-Security-Policy["']/iu.test(html)) continue;
   const relative = path.relative(dist.pathname, file);
+  if (relative === 'renderer/index.html') html = await fingerprintRuntime(html);
   const headEnd = html.indexOf('</head>');
   if (headEnd < 0) throw new Error(`${relative} has no closing head tag.`);
   const meta = `<meta http-equiv="Content-Security-Policy" content="${policyFor(html, relative)}">`;
