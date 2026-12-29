@@ -306,6 +306,12 @@ volume is deleted on exit. CI additionally runs the aggregate-only browser contr
 collector SBOM, and fails on high-severity collector-image findings.
 
 The collector image has its own pinned Node 24 runtime, independent of the build toolchain.
+The pinned Node image still ships an older BusyBox. BuildKit fetches SHA-256-pinned
+Alpine 3.25 packages for the selected architecture; apk checks the signatures and installs
+them without network access. The initial build needs access to the Alpine mirror or a
+populated build cache. Recheck repository series, platform coverage, hashes and package
+signatures with each base refresh. Remove the temporary stages once the base contains all
+three fixes. Do not apply the static web image's Alpine 3.24 packages to the collector.
 Its build context admits only the Dockerfile, package manifest, template allowlist and server.
 Node uses built-in modules; npm, npx, Corepack and Yarn must not be available at runtime.
 Keep the application files root-owned and read-only for the service user. After any image
