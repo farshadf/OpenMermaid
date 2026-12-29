@@ -197,10 +197,13 @@ test('Studio styles load only when each view opens', async ({ page }) => {
   await expect(picker.locator('.diagram-finder')).toHaveCSS('container-type', 'inline-size');
   expect(styles).toEqual(['TemplateDialog', 'diagram-finder']);
   await picker.getByRole('button', { name: 'Browse all' }).click();
-  await picker
-    .locator('[data-slug="release-gantt-recipe"]')
-    .getByRole('button', { name: 'Customize visually' })
-    .click();
+  // Scroll the card first: its descendants have no stable layout while
+  // content-visibility is deferring this part of the list on mobile.
+  const release = picker.locator('[data-slug="release-gantt-recipe"]');
+  await release.evaluate((card) => card.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  const customize = release.getByRole('button', { name: 'Customize visually' });
+  await expect(customize).toBeInViewport();
+  await customize.click();
   await expect(page.getByRole('dialog', { name: 'Plan a release' })).toHaveCSS('display', 'grid');
   expect(styles).toEqual(['TemplateDialog', 'diagram-finder', 'GuidedSession']);
 });

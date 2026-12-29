@@ -69,12 +69,17 @@ test('invalid edits remove the current outcome and reset restores the exact sour
   expect(await readLibrary(page)).toEqual(before);
 });
 
-for (const entry of ['link', 'picker']) {
-  test(`retrying a missing form from the ${entry} preserves the draft and opens no copy`, async ({
+for (const [entry, chunk] of [
+  ['link', 'GuidedSession'],
+  ['picker', 'GuidedSession'],
+  ['link', 'OperationSessions'],
+  ['picker', 'OperationSessions'],
+] as const) {
+  test(`retrying a missing form from the ${entry} (${chunk}) preserves the draft and opens no copy`, async ({
     page,
   }) => {
     let requests = 0;
-    await page.route('**/_assets/GuidedSession.*.js', (route) => {
+    await page.route('**/_assets/' + chunk + '.*.js', (route) => {
       if (++requests === 1) return route.abort();
       return route.continue();
     });

@@ -57,11 +57,13 @@ export default defineConfig({
           return {
             build: {
               modulePreload: {
-                resolveDependencies(filename, deps, { hostType }) {
+                resolveDependencies(_filename, deps, { hostType }) {
                   // WebKit can reuse a failed modulepreload across reloads. Let import()
-                  // request the form itself while its dependencies still load in parallel.
-                  return hostType === 'js' && /(?:^|\/)GuidedSession\./u.test(filename)
-                    ? deps.filter((dep) => dep !== filename)
+                  // request both the chosen group and its shared form. Keep CSS parallel.
+                  return hostType === 'js'
+                    ? deps.filter(
+                        (dep) => !/(?:^|\/)(?:GuidedSession|\w+Sessions)\.[\w-]+\.js$/u.test(dep),
+                      )
                     : deps;
                 },
               },
