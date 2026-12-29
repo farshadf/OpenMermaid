@@ -1,0 +1,257 @@
+.guided {
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+  max-inline-size: none;
+  max-block-size: none;
+  inline-size: 100%;
+  block-size: 100dvh;
+  background: var(--surface-raised);
+  color: var(--text);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.guided[open] {
+  display: grid;
+  grid-template-rows: auto auto minmax(18rem, 1fr) auto auto;
+}
+
+.guided-header,
+.guided-footer,
+.guided-calendar {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.guided-header {
+  padding: 0.4rem 1rem;
+  background: var(--midnight);
+  color: white;
+}
+
+.guided-header h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.guided-header .button {
+  margin-inline-start: auto;
+  color: white;
+}
+
+.guided-header .button:hover {
+  background: var(--midnight-raised);
+}
+
+.guided-header .button:focus-visible {
+  outline-color: var(--arc);
+}
+
+.guided :is(.button, .icon-button, .mobile-tab, .text-input, .guided-calendar) {
+  min-block-size: 44px;
+}
+
+.guided .icon-button {
+  flex-basis: 44px;
+}
+
+.guided-workspace {
+  display: grid;
+  grid-row: 3;
+  grid-template-columns: clamp(23rem, 32%, 30rem) minmax(0, 1fr);
+  min-block-size: 0;
+}
+
+.guided-form {
+  overflow: auto;
+  border-inline-end: 1px solid var(--border);
+  padding: clamp(1rem, 2.5vw, 2rem);
+}
+
+.guided-form legend {
+  margin-block-end: 1.25rem;
+  padding: 0;
+  color: var(--text);
+  font-size: 1.25rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.guided-form fieldset {
+  min-inline-size: 0;
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+
+.guided-form p {
+  margin: 0.5rem 0 1rem;
+  color: var(--text-muted);
+}
+
+.guided-field {
+  display: grid;
+  gap: 0.35rem;
+  min-inline-size: 0;
+}
+
+.guided-form fieldset > .guided-field + .guided-field {
+  margin-block-start: 1rem;
+}
+
+.guided-form label {
+  font-weight: 600;
+}
+
+.guided-form .text-input {
+  inline-size: 100%;
+  min-inline-size: 0;
+  font-size: 1rem;
+  background: var(--surface-raised);
+}
+
+.guided-field [aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+.guided-error {
+  color: var(--danger);
+}
+
+.guided-checks {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr;
+  align-items: baseline;
+  gap: 0.75rem;
+}
+
+.guided-calendar {
+  margin-block-start: 0.5rem;
+  cursor: pointer;
+}
+
+.guided-calendar input {
+  inline-size: 1.15rem;
+  block-size: 1.15rem;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.guided-form details {
+  border-block-start: 1px solid var(--border);
+  margin-block-start: 1rem;
+}
+
+.guided-form summary {
+  padding-block: 0.8rem;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.guided-form textarea.text-input {
+  background: var(--editor-code-bg);
+  font: 0.8125rem/1.55 var(--font-mono);
+  resize: vertical;
+}
+
+.guided .preview-stage {
+  background-color: #fbfcff;
+  --preview-grid: rgba(4, 40, 203, 0.065);
+}
+
+/* The outcome is announced below. Leave the chart unobstructed even at high zoom. */
+.guided .render-state:not([data-state='error']) {
+  display: none;
+}
+
+.guided-result {
+  grid-row: 4;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  padding: 0.875rem 1rem;
+  font-weight: 600;
+}
+
+.guided-result a {
+  color: inherit;
+  margin-inline-start: 0.5rem;
+}
+
+.guided-footer {
+  grid-row: 5;
+  flex-wrap: wrap;
+  border-block-start: 1px solid var(--border);
+  padding: 0.75rem 1rem;
+  color: var(--text-muted);
+  justify-content: flex-end;
+}
+
+.guided-footer span {
+  margin-inline-end: auto;
+}
+
+.guided-footer .button--primary {
+  color: white;
+  background: var(--signal);
+  border-color: var(--signal);
+}
+
+.guided-footer .button--primary:hover {
+  background: #0f35b5;
+}
+
+@media (max-width: 48rem) {
+  .guided .mobile-tabs {
+    display: flex;
+  }
+  .guided-workspace {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .guided-workspace > * {
+    grid-area: 1 / 1;
+  }
+  .guided-form[data-mobile-hidden='true'] {
+    display: none;
+  }
+  /* Mermaid measures the viewport even while the user edits on the other tab.
+     A display:none frame yields negative task widths in Gantt diagrams. */
+  .guided .preview-pane[data-mobile-hidden='true'] {
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .guided-header,
+  .guided-result,
+  .guided-footer {
+    padding: 0.5rem 0.75rem;
+  }
+  .guided-footer {
+    gap: 0.4rem;
+    font-size: 0.8125rem;
+  }
+  .guided-footer span {
+    inline-size: 100%;
+  }
+  .guided-footer .button {
+    padding-inline: 0.4rem;
+    flex-grow: 1;
+    font-size: 0.8rem;
+  }
+}
+
+@media (max-width: 24rem) {
+  .guided-footer .icon,
+  .guided .pane-heading {
+    display: none;
+  }
+  .guided .pane-actions {
+    flex: 1;
+    justify-content: space-evenly;
+  }
+  .guided-checks {
+    grid-template-columns: 1fr;
+  }
+}
