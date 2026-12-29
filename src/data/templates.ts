@@ -1,4 +1,6 @@
 import { DEFAULT_MERMAID_SOURCE } from './default-source.ts';
+import { taskMetadata } from './template-tasks.ts';
+import type { TemplateMetadata } from './template-taxonomy.ts';
 
 export type DiagramMaturity = 'stable' | 'beta' | 'experimental';
 export type TemplateKind = 'starter' | 'recipe';
@@ -25,7 +27,7 @@ export const templateCategoryOrder: readonly TemplateCategory[] = [
   'syntax-diagnostics',
 ];
 
-export interface DiagramTemplate {
+interface TemplateContent {
   slug: string;
   name: string;
   diagramType: string;
@@ -43,13 +45,15 @@ export interface DiagramTemplate {
   visualKind: 'flow' | 'sequence' | 'chart' | 'structure';
 }
 
+export type DiagramTemplate = Readonly<TemplateContent> & TemplateMetadata;
+
 /**
  * The in-repository catalog tracks every diagram family documented by the pinned
  * Mermaid release. Mermaid does not expose formal runtime maturity metadata, so
  * this conservative map follows the pinned documentation and graduation notes,
  * not Open Mermaid support quality. Early-maturity entries are labeled in UI.
  */
-export const diagramTemplates: readonly DiagramTemplate[] = [
+const templateContent = [
   {
     slug: 'flowchart-starter',
     kind: 'starter',
@@ -1161,7 +1165,14 @@ Editor,Share,30`,
     keywords: ['database', 'schema', 'er diagram', 'many to many', 'order', 'foreign key'],
     visualKind: 'structure',
   },
-] as const;
+] as const satisfies readonly TemplateContent[];
+
+export type TemplateSlug = (typeof templateContent)[number]['slug'];
+
+export const diagramTemplates: readonly DiagramTemplate[] = templateContent.map((template) => ({
+  ...template,
+  ...taskMetadata[template.slug],
+}));
 
 export const stableTemplates = diagramTemplates.filter(
   (template) => template.maturity === 'stable',
