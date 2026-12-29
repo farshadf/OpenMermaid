@@ -1,7 +1,7 @@
 import type { customizerVersions } from '../../data/template-taxonomy';
 
 type Versions = typeof customizerVersions;
-type Form = typeof import('./GuidedSession').GuidedSession;
+type Form = import('./GuidedSession').GuidedComponent;
 
 // Each reviewed version has a fixed module. Launch parameters never name imports.
 const registry: {
@@ -9,23 +9,23 @@ const registry: {
 } = {
   'release-gantt-recipe': {
     version: 1,
-    load: async () => (await import('./GuidedSession')).GuidedSession,
+    load: async () => (await import('./OperationSessions')).ReleaseSession,
   },
   'release-gate-recipe': {
     version: 1,
-    load: async () => (await import('./GuidedSession')).GateSession,
+    load: async () => (await import('./OperationSessions')).GateSession,
   },
   'incident-triage-recipe': {
     version: 1,
-    load: async () => (await import('./GuidedSession')).TriageSession,
+    load: async () => (await import('./OperationSessions')).TriageSession,
   },
   'api-retry-recipe': {
     version: 1,
-    load: async () => (await import('./GuidedSession')).RetrySession,
+    load: async () => (await import('./OperationSessions')).RetrySession,
   },
   'order-schema-recipe': {
     version: 1,
-    load: async () => (await import('./GuidedSession')).OrderSession,
+    load: async () => (await import('./OperationSessions')).OrderSession,
   },
   'oauth-code-recipe': {
     version: 1,
@@ -46,6 +46,26 @@ const registry: {
   'session-lifecycle': {
     version: 1,
     load: async () => (await import('./IdentitySessions')).SessionLifecycleSession,
+  },
+  'purchase-approval': {
+    version: 1,
+    load: async () => (await import('./BusinessSessions')).PurchaseSession,
+  },
+  'employee-onboarding': {
+    version: 1,
+    load: async () => (await import('./BusinessSessions')).OnboardingSession,
+  },
+  'support-routing': {
+    version: 1,
+    load: async () => (await import('./BusinessSessions')).SupportSession,
+  },
+  'refund-decision': {
+    version: 1,
+    load: async () => (await import('./BusinessSessions')).RefundSession,
+  },
+  'customer-journey': {
+    version: 1,
+    load: async () => (await import('./BusinessSessions')).JourneySession,
   },
 };
 

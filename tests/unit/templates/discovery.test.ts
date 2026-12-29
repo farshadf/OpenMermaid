@@ -22,6 +22,16 @@ it('projects only the discovery fields and binds each picker thumbnail to the ex
 
 it.each([
   ['project timeline', 'release-gantt-recipe'],
+  ['approval workflow', 'purchase-approval'],
+  ['purchase approval', 'purchase-approval'],
+  ['employee onboarding', 'employee-onboarding'],
+  ['new hire', 'employee-onboarding'],
+  ['support routing', 'support-routing'],
+  ['ticket routing', 'support-routing'],
+  ['refund decision', 'refund-decision'],
+  ['refund eligibility', 'refund-decision'],
+  ['customer journey', 'customer-journey'],
+  ['checkout experience', 'customer-journey'],
   ['relese schedule', 'release-gantt-recipe'],
   ['API retry', 'api-retry-recipe'],
   ['order items', 'order-schema-recipe'],
@@ -52,7 +62,7 @@ it.each([
   ).toContain(slug);
 });
 it('distinguishes an unsupported search from a starter suggestion', () => {
-  expect(searchTemplates(pickerItems, 'approval workflow').alternative?.slug).toBe(
+  expect(searchTemplates(pickerItems, 'archaeological workflow').alternative?.slug).toBe(
     'flowchart-starter',
   );
   expect(searchTemplates(pickerItems, 'chess tournament')).toEqual({ matches: [] });

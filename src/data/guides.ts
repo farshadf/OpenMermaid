@@ -518,6 +518,59 @@ export const guides: readonly DiagramGuide[] = [
     relatedTemplates: ['sign-in-decisions', 'sign-in-sequence', 'session-lifecycle'],
     updatedAt: '2026-12-29',
   },
+  {
+    slug: 'approval-thresholds',
+    title: 'Test an approval threshold',
+    description:
+      'Trace purchases of 499, 500, and 501 through a Mermaid flowchart. See why a single word changes who must approve the middle request.',
+    readingMinutes: 3,
+    source: `flowchart TD
+  accTitle: Second approval starts at 500
+  accDescr: After manager approval, 499 is ready to order. Both 500 and 501 need Finance.
+  Below[499] --> Limit{At least 500?}
+  Equal[500] --> Limit
+  Above[501] --> Limit
+  Limit -->|No| Ready[Ready to order]
+  Limit -->|Yes| Review[Ask Finance]`,
+    sourceDescription:
+      'The manager has already agreed to each request. Only 499 can proceed immediately. Both 500 and 501 go to Finance for a second decision.',
+    visualKind: 'flow',
+    sections: [
+      {
+        heading: 'Test the amount on the line',
+        paragraphs: [
+          'A team agrees to ask Finance for a second approval on purchases of 500 or more. A reviewer tests 100 and 900. Both routes look right, yet the diagram could still be wrong at 500.',
+          'Start at each amount above the diamond. Ask the same question each time: is the amount at least 500? Write down the next step before editing the source.',
+        ],
+        bullets: [
+          '499: No. Place the order.',
+          '500: Yes. Wait for Finance.',
+          '501: Yes. Wait for Finance.',
+        ],
+      },
+      {
+        heading: 'Change one question and trace again',
+        paragraphs: [
+          'Select Edit this example. In the diamond, replace At least 500? with More than 500? Leave the arrows alone. Mermaid draws both possible routes, so you need to trace the amounts yourself.',
+          'Only 500 switches sides. It now reaches Ready to order without a second review. Restore At least 500? to match the original rule. If the team intended the new rule, update accTitle and accDescr to reflect it.',
+        ],
+      },
+      {
+        heading: 'Try the same test with a date',
+        paragraphs: [
+          'Open Refund eligibility and exclusions below. For a March 1 purchase, this example counts the purchase date as day one of a 14-day window. Test March 13, 14, and 15 with Excluded item off.',
+          'The first two requests qualify. The last does not. Now select Excluded item and try March 14 again. The item check comes first, so even a request on the final eligible day fails.',
+        ],
+      },
+    ],
+    commonErrors: [
+      'Testing only 499 and 501 misses the one amount where the two rules differ.',
+      'Ask Finance is a handoff, not an approval. Use the purchase template to show what happens if Finance declines.',
+      'Changing the request and the threshold together makes it hard to tell which change moved the decision.',
+    ],
+    relatedTemplates: ['purchase-approval', 'refund-decision', 'flowchart-starter'],
+    updatedAt: '2026-12-29',
+  },
 ] as const;
 
 export function getGuide(slug: string): DiagramGuide | undefined {

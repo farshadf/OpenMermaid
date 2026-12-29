@@ -1297,6 +1297,155 @@ Editor,Share,30`,
     keywords: ['login', 'logout', 'session timeout', 'expiration', 'renewal', 'state machine'],
     visualKind: 'flow',
   },
+  {
+    slug: 'purchase-approval',
+    name: 'Purchase approval by amount',
+    kind: 'recipe',
+    category: 'process-workflow',
+    recommendedRank: 45,
+    diagramType: 'Flowchart recipe',
+    maturity: 'stable',
+    summary:
+      'Check whether a manager can approve a purchase alone or must also ask Finance. Test the exact amount that triggers a second review.',
+    useWhen:
+      'Ask two reviewers to trace a purchase of 500. If one stops at the manager and the other asks Finance, read the wording in the amount diamond together.',
+    source: `flowchart TD
+  Request["Purchase 500"] --> First{"Manager approves?"}
+  First -->|No| Reject[Decline]
+  First -->|Yes| Limit{At least 500?}
+  Limit -->|No| Approve[Approve]
+  Limit -->|Yes| Second{"Finance approves?"}
+  Second -->|Yes| Approve
+  Second -->|No| Reject`,
+    sourceDescription:
+      'The manager reviews every purchase. At 500 or more, Finance must also agree. Either reviewer can decline the request.',
+    commonErrors: [
+      'More than 500 skips Finance at exactly 500. Use At least 500 to include that amount.',
+      'A small purchase still needs the manager. Testing the amount before the first approval can create a shortcut.',
+    ],
+    relatedGuide: 'approval-thresholds',
+    keywords: ['procurement', 'spending limit', 'expense', 'manager', 'finance'],
+    visualKind: 'flow',
+  },
+  {
+    slug: 'employee-onboarding',
+    name: 'Employee onboarding schedule',
+    kind: 'recipe',
+    category: 'process-workflow',
+    recommendedRank: 46,
+    diagramType: 'Gantt chart recipe',
+    maturity: 'stable',
+    summary:
+      'Plan equipment and paperwork for a new hire. Compare the first day of access when the teams work together or one after the other.',
+    useWhen:
+      'Find out which team can move the start date. Shortening a two-day equipment task will not help while the three-day paperwork task still sets the date.',
+    source: `gantt
+  title Onboarding
+  dateFormat YYYY-MM-DD
+  axisFormat %d
+  tickInterval 1day
+  todayMarker off
+  section Setup
+  IT equipment :kit, 2027-03-01, 2d
+  HR paperwork :forms, 2027-03-01, 3d
+  section Start
+  Access :milestone, access, after kit forms, 0d`,
+    sourceDescription:
+      'IT and HR start on March 1. Equipment takes two days and paperwork takes three. Access starts on March 4, once both tasks finish.',
+    commonErrors: [
+      'Using after kit alone would allow access on March 3, while HR is still working. Include forms too.',
+      'The Access milestone marks an instant. Giving it a duration can shift the marker away from the finish of the last task.',
+    ],
+    relatedGuide: 'release-dependencies',
+    keywords: ['new employee', 'HR', 'IT', 'equipment', 'paperwork', 'first day'],
+    visualKind: 'chart',
+  },
+  {
+    slug: 'support-routing',
+    name: 'Support ticket routing',
+    kind: 'recipe',
+    category: 'process-workflow',
+    recommendedRank: 47,
+    diagramType: 'Flowchart recipe',
+    maturity: 'stable',
+    summary:
+      'Route billing, technical, and unclassified tickets to named teams. Keep the priority flag separate from the choice of queue.',
+    useWhen:
+      'Walk a new agent through an urgent billing request and a ticket with no clear topic. Both need an owner, even when the agent cannot classify the issue.',
+    source: `flowchart TD
+  Start([Ticket]) --> Urgent{Urgent?}
+  Urgent -->|Yes| Flag[Flag priority]
+  Flag --> Topic{Topic?}
+  Urgent -->|No| Topic
+  Topic -->|Billing| Billing["Accounts"]
+  Topic -->|Technical| Tech["Help desk"]
+  Topic -->|Other| Fallback["Service desk"]`,
+    sourceDescription:
+      'Urgent tickets get a priority flag. All tickets then go to Accounts for billing, Help desk for technical questions, or Service desk for anything else.',
+    commonErrors: [
+      'Ending the urgent path at Flag priority leaves the ticket unassigned. Connect it back to Topic.',
+      'An Other branch needs a team that checks the queue. An endpoint named Unknown does not identify an owner.',
+    ],
+    relatedGuide: 'flowcharts',
+    keywords: ['help desk', 'customer support', 'queue', 'priority', 'fallback'],
+    visualKind: 'flow',
+  },
+  {
+    slug: 'refund-decision',
+    name: 'Refund eligibility and exclusions',
+    kind: 'recipe',
+    category: 'process-workflow',
+    recommendedRank: 48,
+    diagramType: 'Flowchart recipe',
+    maturity: 'stable',
+    summary:
+      'Check a return on the last eligible day. See how an item exclusion changes the answer even when the request arrives on time.',
+    useWhen:
+      'Compare two requests for the same purchase. Hold the item type fixed and move the request date by one day. Then keep the date fixed and change the item type.',
+    source: `flowchart TD
+  Request["Request 2027-03-14"] --> Item{Excluded item?}
+  Item -->|Yes| Reject[Not eligible]
+  Item -->|No| Cutoff{By 2027-03-14 inclusive?}
+  Cutoff -->|Yes| Accept[Eligible]
+  Cutoff -->|No| Reject`,
+    sourceDescription:
+      'For a March 1 purchase, this example counts March 1 as day one of a 14-day window. A March 14 request qualifies unless the item is excluded. A March 15 request is too late.',
+    commonErrors: [
+      'Adding 14 days to March 1 gives March 15. When the purchase counts as day one, add only 13 days.',
+      'An on-time request must still pass the item check. Do not send it straight to Eligible.',
+    ],
+    relatedGuide: 'approval-thresholds',
+    keywords: ['returns', 'deadline', 'return window', 'exception', 'cutoff'],
+    visualKind: 'flow',
+  },
+  {
+    slug: 'customer-journey',
+    name: 'Customer journey',
+    kind: 'recipe',
+    category: 'process-workflow',
+    recommendedRank: 49,
+    diagramType: 'User journey recipe',
+    maturity: 'stable',
+    summary:
+      'Compare how a customer feels while browsing, paying, and receiving an order. Find the low point without changing the order of the steps.',
+    useWhen:
+      'Start a design review by naming the step you want to investigate. In this example the customer rates payment lowest. Ask what you would need to observe to explain that score.',
+    source: `journey
+  title Customer experience
+  section Order
+    Browse: 4: Customer
+    Pay: 2: Customer
+    Receive: 5: Customer`,
+    sourceDescription:
+      'The customer gives Browse 4 out of 5, Pay 2, and Receive 5. The score drops at payment and rises again at delivery.',
+    commonErrors: [
+      'Sorting by score puts payment before browsing. Keep the lines in the order the customer encounters them.',
+      'Changing the actor on just one step assigns that score to someone else. Use the same actor for all three steps to follow one customer.',
+    ],
+    relatedGuide: 'choosing-a-diagram',
+    keywords: ['checkout', 'payment', 'delivery', 'satisfaction', 'friction', 'UX'],
+    visualKind: 'chart',
+  },
 ] as const satisfies readonly TemplateContent[];
 
 export type TemplateSlug = (typeof templateContent)[number]['slug'];

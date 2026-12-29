@@ -8,6 +8,7 @@ import {
   type Answer,
 } from '../../../src/lib/templates/finder';
 import { mountFinder } from '../../../src/scripts/diagram-finder';
+import { recipeSlugs } from '../../fixtures/catalogue';
 
 const release: FinderItem = {
   slug: 'release-gantt-recipe',
@@ -76,11 +77,16 @@ describe('Diagram Finder recommendations', () => {
       guided: Boolean(t.customizerId),
       image: '/examples/templates/' + t.slug + '.svg',
     }));
+    const reachable = new Set<string>();
     function visit(answers: Answer[]) {
       expect(new Set(answers.map((a) => a.dimension)).size).toBe(answers.length);
       const prompt = nextPrompt(inventory, answers);
       if (!prompt) {
-        expect(recommend(inventory, answers).results.length).toBeGreaterThan(0);
+        const { results } = recommend(inventory, answers);
+        expect(results.length).toBeGreaterThan(0);
+        if (answers.every((answer) => answer.id !== null)) {
+          for (const { item } of results) reachable.add(item.slug);
+        }
         return;
       }
       for (const id of [...prompt.choices.map((c) => c.id), null]) {
@@ -88,6 +94,7 @@ describe('Diagram Finder recommendations', () => {
       }
     }
     visit([]);
+    expect(recipeSlugs.filter((slug) => !reachable.has(slug))).toEqual([]);
     const questions = nextPrompt(inventory, [])?.choices ?? [];
     expect(new Set(questions.map((c) => c.example.slug)).size).toBe(9);
     const suggested = recommend(inventory, releaseGoals);

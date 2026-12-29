@@ -138,7 +138,7 @@ describe('maintained Mermaid catalog', () => {
   });
 
   it('is versioned, unique, and safely bounded', () => {
-    expect(MERMAID_CATALOG_VERSION).toBe('11.16.1-v4');
+    expect(MERMAID_CATALOG_VERSION).toBe('11.16.1-v5');
     expect(mermaidDiagramCatalog.map((t) => t.slug)).toEqual(templateSlugs);
     expect(new Set(mermaidDiagramCatalog.map(({ id }) => id)).size).toBe(
       mermaidDiagramCatalog.length,

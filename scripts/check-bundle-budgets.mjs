@@ -117,7 +117,11 @@ if (templateCatalogueRuntime.length !== 1) {
       if (dependency.kind !== 'dynamic-import') eager.add(dependency.path);
     }
   }
-  if ([...eager].some((file) => /diagram-finder|template-catalog\.|GuidedSession/u.test(file))) {
+  if (
+    [...eager].some((file) =>
+      /diagram-finder|template-catalog\.|GuidedSession|\w+Sessions/u.test(file),
+    )
+  ) {
     errors.push('Finder, picker data and customization must not load with the catalogue.');
   }
   enforce(

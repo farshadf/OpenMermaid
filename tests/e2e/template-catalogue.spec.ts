@@ -46,7 +46,11 @@ for (const colorScheme of ['light', 'dark'] as const) {
     expect(await page.locator('[data-template-card]').evaluateAll(tileUrls)).toEqual(expectedTiles);
     await page.goto('/templates/?kind=recipe&sort=name&group=kind');
     await expect(page.locator('[data-template-card]')).toHaveCount(recipeSlugs.length);
-    for (const slug of ['release-gantt-recipe', 'oauth-code-recipe', 'order-schema-recipe']) {
+    for (const slug of recipeSlugs) {
+      await expect(page.locator(`[data-slug="${slug}"] a[href*="?customize="]`)).toHaveAttribute(
+        'href',
+        new RegExp('/editor/\\?customize=' + slug + '$', 'u'),
+      );
       const thumbnail = page.locator(`[data-slug="${slug}"] img`);
       await expect(thumbnail).toHaveAttribute('src', `/examples/templates/${slug}.svg`);
       // Scroll the layout box, not a deferred descendant. WebKit can treat
@@ -159,6 +163,9 @@ test('automatic grouping keeps search order identical to the editor picker', asy
     'project timeline',
     'API retry',
     'Relese schedule',
+    'approval workflow',
+    'employee onboarding',
+    'customer journey',
     'C4',
     'résumé absent',
   ]) {
@@ -170,11 +177,13 @@ test('automatic grouping keeps search order identical to the editor picker', asy
       expect(ordered.slice(0, 3)).toEqual(['gantt-starter', 'pie-starter', 'quadrant-starter']);
     if (value === 'project timeline') expect(ordered.slice(0, 3)).toContain('release-gantt-recipe');
     if (value === 'API retry') expect(ordered[0]).toBe('api-retry-recipe');
+    if (value === 'approval workflow') expect(ordered[0]).toBe('purchase-approval');
+    if (value === 'customer journey') expect(ordered[0]).toBe('customer-journey');
     if (value === 'Relese schedule') expect(ordered[0]).toBe('release-gantt-recipe');
     if (value === 'résumé absent') expect(ordered).toEqual([]);
   }
-  await search.fill('approval workflow');
-  await query.fill('approval workflow');
+  await search.fill('archaeological workflow');
+  await query.fill('archaeological workflow');
   await expect(cards).toHaveCount(0);
   await expect(page.locator('[data-alternative] a')).toHaveAttribute(
     'href',

@@ -42,7 +42,7 @@ try {
     telemetryMode: 'off',
     adMode: 'off',
     inventorySha256: null,
-    telemetryCatalogVersion: '11.16.1-v4',
+    telemetryCatalogVersion: '11.16.1-v5',
   });
   assert.equal(firstManifest.fileCount, 2);
   assert.deepEqual(

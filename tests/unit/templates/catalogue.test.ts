@@ -34,6 +34,11 @@ const expectedCategorySlugs: Readonly<Record<TemplateCategory, readonly string[]
     'release-gantt-recipe',
     'sign-in-decisions',
     'session-lifecycle',
+    'purchase-approval',
+    'employee-onboarding',
+    'support-routing',
+    'refund-decision',
+    'customer-journey',
   ],
   'software-systems': [
     'sequence-starter',

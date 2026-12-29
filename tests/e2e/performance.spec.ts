@@ -158,6 +158,25 @@ test('editor and public origins keep independent opt-in history', async ({
   expect(unexpected).toEqual([]);
 });
 
+for (const [slug, group] of [
+  ['release-gantt-recipe', 'OperationSessions'],
+  ['sign-in-sequence', 'IdentitySessions'],
+  ['purchase-approval', 'BusinessSessions'],
+] as const) {
+  test('customization loads only ' + group + ' and the common form', async ({ page }) => {
+    const scripts = new Set<string>();
+    page.on('request', (request) => {
+      const match = /\/(GuidedSession|\w+Sessions)\.[\w-]+\.js$/u.exec(
+        new URL(request.url()).pathname,
+      );
+      if (match?.[1]) scripts.add(match[1]);
+    });
+    await page.goto('/editor/?customize=' + slug);
+    await expect(page.locator('dialog.guided')).toBeVisible();
+    expect(scripts).toEqual(new Set(['GuidedSession', group]));
+  });
+}
+
 test('Studio styles load only when each view opens', async ({ page }) => {
   const styles: string[] = [];
   page.on('request', (request) => {
@@ -224,7 +243,7 @@ test('editor startup stays within its interactive JavaScript budget', async ({
   expect(decodedBytes).toBeLessThanOrEqual(145_000);
   expect(
     startupPaths.filter((path) =>
-      /\/_assets\/(?:CodeEditor|codemirror|codec|export|repository|sanitize|template-catalog(?:ue)?|template-search|customizers|GuidedSession|TemplateDialog|diagram-finder|example-index|EditorVitals|measure|web-vitals)\.[^/]+\.js$/u.test(
+      /\/_assets\/(?:CodeEditor|codemirror|codec|export|repository|sanitize|template-catalog(?:ue)?|template-search|customizers|GuidedSession|\w+Sessions|TemplateDialog|diagram-finder|example-index|EditorVitals|measure|web-vitals)\.[^/]+\.js$/u.test(
         path,
       ),
     ),

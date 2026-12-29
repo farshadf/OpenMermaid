@@ -58,7 +58,7 @@ import { usePaneResize } from './usePaneResize';
 import { parseLaunch, consumedLaunch, resolveExample, type EditorTool } from './launch';
 
 type Picker = typeof import('./TemplateDialog').TemplatePicker;
-type Guided = typeof import('./GuidedSession').GuidedSession;
+type Guided = import('./GuidedSession').GuidedComponent;
 type Session =
   | { kind: 'loading'; slug: string }
   | { kind: 'failed'; slug: string }

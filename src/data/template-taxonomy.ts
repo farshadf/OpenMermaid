@@ -16,6 +16,10 @@ export const scenarioLabels = {
   incident: 'An incident',
   api: 'An API request',
   orders: 'Customer orders',
+  purchase: 'A purchase request',
+  onboarding: 'A new employee',
+  support: 'A support ticket',
+  refund: 'A return or refund',
   project: 'A project plan',
   workspace: 'A document workspace',
   system: 'A software system',
@@ -61,6 +65,7 @@ export const collectionLabels = {
   analysis: 'Compare results',
   syntax: 'Document syntax',
   authentication: 'Explain sign-in',
+  business: 'Run a business process',
 } as const;
 
 export const familyLabels = {
@@ -125,6 +130,11 @@ export const customizerVersions = {
   'sign-in-decisions': 1,
   'sign-in-architecture': 1,
   'session-lifecycle': 1,
+  'purchase-approval': 1,
+  'employee-onboarding': 1,
+  'support-routing': 1,
+  'refund-decision': 1,
+  'customer-journey': 1,
 } as const;
 
 export interface TemplateMetadata {

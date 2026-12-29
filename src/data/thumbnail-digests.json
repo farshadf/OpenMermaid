@@ -218,5 +218,30 @@
     "source": "23222dc8bc5eef76cd992aeaac27fa3ef0b06298fe92f594e44acda741a24d49",
     "svg": "c654556ab48e5af686e5cb6d7c0f9860dde328807584779882d83f151e5e4aaf",
     "thumbnail": "f861caba06ec86f9fadb2b4e70582fcdb28044b1878e582d80b2ea008e84d967"
+  },
+  "purchase-approval": {
+    "source": "bb240bef8e2592e0e2497854199426932927c69b19800d8f0f4609cbe4a9b7a7",
+    "svg": "f5a5c6cf5e58ad12cd44f322a541846d14afc976e8d7a5561757da471ff64264",
+    "thumbnail": "139ec90c41d5ac9fa07251c3f596605cac2e99c57b17b44c813025f1d4258192"
+  },
+  "employee-onboarding": {
+    "source": "2cddb21f0d8d6fcf94b12d74518b35f5d90a928037ba7546945b9ffc3e687b7c",
+    "svg": "35104818d7840d38f1a3458d8edf7af5c37c3155b408d9a82736e62dd658fb55",
+    "thumbnail": "d248330a456e73c14c7af379588585a1c721ee50238a0e49fc9b27e53bbcae97"
+  },
+  "support-routing": {
+    "source": "6e0a54a7396a2cd24954ccc33952024356cee0326dda4cc14aa9eb8cc7b7dfab",
+    "svg": "74b29723fd4c66f9a20bee88294e5b310bb28f218ce1362f938c9b57366a9465",
+    "thumbnail": "e20078c577bd36888189802bf80b81486d2744a7176e8fd51532f859f71fe7d7"
+  },
+  "refund-decision": {
+    "source": "96ab51b1a66097a87a5f053124d147908df07cf4527f3a825bc3a45834bdc63b",
+    "svg": "60b10e22a48dee7601da2ea1b5c77260e9a8e1e7abcdd8cf5b059afbe114c380",
+    "thumbnail": "5eadd0f657411a5ccf6343e8239eaf13c4f6ac63cb6f8456978b4e9b62ef8b64"
+  },
+  "customer-journey": {
+    "source": "a5519f5c7925eede0b7d5c085a6ac02d57975d7c5c517ca761a1f8b2f9f782c3",
+    "svg": "b02f2636094076a2d04512ee70ebaae1d79a20d7f639a27c9e542abb5a4f59ad",
+    "thumbnail": "edabb6a201fda8e4ba329434e11af942aa7108ee86f5e23bb5a834dbabdee796"
   }
 }
