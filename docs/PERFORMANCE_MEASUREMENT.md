@@ -4,6 +4,16 @@ Open Mermaid measures performance in three layers. Each layer answers a differen
 
 ## 1. Lab regression gates
 
+### Editor comparisons
+
+Run `pnpm performance:editor` on each verified default artifact, in separate worktrees on the same quiet machine. Keep the benchmark code, browser version, fixtures and hardware fixed. Run the V2 harness from the artifact's working directory; use `--legacy` only for the V1 reference that opens the wrong guide. Keep the Git revision of the built source alongside the manifest digest, especially if the harness lives in a different checkout. The script does not rebuild. The default run writes raw cold/warm samples to `reports/v2-performance/` for all three profiles, twelve scenarios and five repetitions each (360 observations). Check the final count before accepting either report.
+
+Use `pnpm performance:compare reference.json candidate.json` to print median, worst, sample count and median delta. Comparison rejects incompatible profiles, scenarios and incomplete repeat sets. It reports errors separately and returns nonzero on candidate failures. Timings are milliseconds; renderer transfer is gzip bytes. For a split renderer, summed resource durations can overlap and must not be read as elapsed time. Use the live metric for the end-to-end comparison. V1 explicit launches include a manual action, so also inspect the separate click-to-live interval.
+
+For a quick functional check run `pnpm performance:editor --smoke`. Compare with `--smoke --delay=1500` to isolate renderer latency. The negative control `--smoke --hide-svg` must fail at preview even if the source loads. Never mix these controls into the release comparison. For local library diagnostics see [V2-08](evidence/V2_LIBRARY.md).
+
+### Lighthouse
+
 Lighthouse CI runs repeated controlled builds for representative static routes, the editor, and the
 interactive diagnostics page. Static content routes retain a hard performance floor of 98 with 100
 Accessibility, Best Practices, and SEO. The editor and `/performance/` retain a performance floor
