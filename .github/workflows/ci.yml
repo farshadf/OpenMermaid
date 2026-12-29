@@ -296,7 +296,7 @@ jobs:
           retention-days: 14
 
       - name: Install Apache modules for loopback hosting tests
-        run: sudo apt-get install --no-install-recommends -y apache2-bin
+        run: sudo apt-get install --no-install-recommends -y apache2-bin libapache2-mod-php
 
       - name: Check the separate static hosting roots without contacting either domain
         run: |
@@ -310,6 +310,21 @@ jobs:
           PUBLIC_INDEX_SITE: 'true'
           PUBLIC_TELEMETRY_MODE: 'off'
           PUBLIC_AD_MODE: 'off'
+
+      - name: Verify disabled Hostinger stripe and emergency rollback on loopback
+        run: |
+          pnpm build:release
+          package_path=$(node scripts/package-hostinger.mjs | tail -1)
+          candidate=$(node scripts/stripe-package.mjs "${package_path##*/}")
+          node scripts/stripe-check.mjs "$candidate"
+        env:
+          PUBLIC_SITE_URL: https://openmermaid.org
+          PUBLIC_EDITOR_ORIGIN: https://app.openmermaid.org
+          PUBLIC_INDEX_SITE: 'true'
+          PUBLIC_TELEMETRY_MODE: 'aggregate'
+          PUBLIC_AD_MODE: 'off'
+          PUBLIC_ADSENSE_VERIFICATION: ca-pub-7777777777777777
+          REVIEW_ADSENSE_SLOT: '7777777777'
 
       - name: Rehearse private test packaging on loopback
         run: |

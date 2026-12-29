@@ -4,9 +4,9 @@ See the [manual unit and consent review kit](ADS_REVIEW.md) for Hostinger prepar
 
 Production activation remains blocked pending the readiness checks below. See the
 [V2 strategy](V2_PLAN.md) and [agency implementation tasks](V2_IMPLEMENTATION_PLAN.md#phase-4-prepare-agency-advertising).
-This runbook covers operations. The only implemented agency mode is the
-[local simulation](ADVERTISING.md#simulated-consent-states). The validator rejects real IDs and
-hostnames for serving. Steps involving live inventory are future gates, not enabled commands.
+This runbook covers operations. The static agency mode is a
+[local simulation](ADVERTISING.md#simulated-consent-states). The separate [Hostinger candidate](HOSTINGER_STRIPES.md)
+uses a verified off package, not the simulation. Its local checks do not close the provider or production gates.
 
 **Proposed provider:** Google AdSense
 

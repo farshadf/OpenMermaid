@@ -23,6 +23,8 @@
     "dashboard:evidence": "node scripts/ops-evidence.mjs",
     "test:ops": "node --test scripts/dashboard.test.mjs scripts/ops-evidence.test.mjs scripts/ops-insights.test.mjs scripts/ad-review.test.mjs",
     "ads:prepare": "node scripts/ad-review.mjs",
+    "ads:stage": "node scripts/stripe-package.mjs",
+    "ads:verify": "node scripts/stripe-check.mjs",
     "ads:baseline": "node scripts/ad-baseline.mjs",
     "test:dashboard": "node --test scripts/dashboard.test.mjs",
     "build": "astro check && astro build && node scripts/inject-csp.mjs && node scripts/write-advertising-manifest.mjs && node scripts/dist-manifest.mjs write",

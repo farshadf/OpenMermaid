@@ -1,6 +1,6 @@
 # Agency advertising architecture
 
-**Status:** Local simulation only. The default build remains `off`. Real agency IDs are rejected.
+**Status:** The default build remains `off`. The static agency profile still rejects real IDs. A separate [Hostinger overlay](HOSTINGER_STRIPES.md) is implemented for controlled review, disabled by default and not qualified for live traffic.
 
 **Policy version:** 2026-12-28
 
