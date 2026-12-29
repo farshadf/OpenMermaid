@@ -153,8 +153,11 @@ const agencyAdvertisingEnabled = import.meta.env.PUBLIC_AD_MODE === 'agency';
         <p>
           Local performance records do not contain diagram source or titles, raw paths, queries,
           fragments, referrers, user-agent strings, DOM nodes, selectors, resource URLs, or
-          performance-entry objects. They are not transmitted. You can clear this history on the
-          performance page or with the editor’s clear-local-data action.
+          performance-entry objects. Open Mermaid does not send them anywhere. Clear history on the
+          performance page or in Editor settings → Web Vitals. These controls apply to the current
+          origin only. When public pages and the editor use separate hosts, enable or clear each
+          separately. Scripts running on a public page can access existing data on that public
+          origin.
         </p>
       </section>
       <section>

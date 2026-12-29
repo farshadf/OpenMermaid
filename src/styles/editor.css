@@ -403,6 +403,7 @@ input.document-title {
 }
 
 .item-menu__popover button,
+.header-menu__popover button,
 .header-menu__popover a {
   display: flex;
   min-block-size: 2.2rem;
@@ -420,6 +421,7 @@ input.document-title {
 }
 
 .item-menu__popover button:hover,
+.header-menu__popover button:hover,
 .header-menu__popover a:hover {
   background: var(--surface-hover);
 }
@@ -430,6 +432,8 @@ input.document-title {
 
 .header-menu__popover {
   min-inline-size: 13rem;
+  max-block-size: calc(100dvh - 5rem);
+  overflow-y: auto;
   gap: 0.25rem;
   padding: 0.55rem;
 }
