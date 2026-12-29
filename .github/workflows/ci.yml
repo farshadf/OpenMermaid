@@ -308,6 +308,9 @@ jobs:
           PUBLIC_ADSENSE_CLIENT: ca-pub-1234567890123456
           PUBLIC_ADSENSE_SLOT: '1234567890'
 
+      - name: Rehearse synthetic agency with independent aggregate telemetry
+        run: sh scripts/verify-combined-deployment.sh
+
   deployment:
     name: Docker and Caddy deployment contract
     needs:
@@ -404,6 +407,9 @@ jobs:
         run: pnpm install --frozen-lockfile --ignore-scripts
 
       - name: Verify aggregate artifact, collector, persistence, and Caddy boundary
+        id: collector
+        env:
+          OPEN_MERMAID_RETAIN_VERIFIED_IMAGE: 'true'
         run: pnpm test:telemetry-deployment
 
       - name: Install aggregate browser-test engine
@@ -415,13 +421,10 @@ jobs:
       - name: Verify split-host opt-in through the collector
         run: pnpm test:split-deployment
 
-      - name: Build collector image for inventory and scanning
-        run: docker build --pull --tag open-mermaid-telemetry:ci services/telemetry
-
       - name: Generate collector CycloneDX SBOM
         uses: anchore/sbom-action@e22c389904149dbc22b58101806040fa8d37a610 # v0.24.0
         with:
-          image: open-mermaid-telemetry:ci
+          image: ${{ steps.collector.outputs.image }}
           format: cyclonedx-json
           output-file: reports/telemetry-container-sbom.cdx.json
           artifact-name: open-mermaid-telemetry-container-${{ github.sha }}.cdx.json
@@ -430,7 +433,7 @@ jobs:
       - name: Scan collector image for high-severity vulnerabilities
         uses: anchore/scan-action@e1165082ffb1fe366ebaf02d8526e7c4989ea9d2 # v7.4.0
         with:
-          image: open-mermaid-telemetry:ci
+          image: ${{ steps.collector.outputs.image }}
           fail-build: true
           severity-cutoff: high
           output-format: table

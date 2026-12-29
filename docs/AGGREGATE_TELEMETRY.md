@@ -229,28 +229,30 @@ Caddy.
 
 ## Self-hosting
 
-Build a reviewed aggregate artifact with the exact production origin:
+Run the [verification gates](#verification-gates) in a disposable checkout first.
+They overwrite `dist/` with non-production origins. Build the reviewed aggregate artifact
+separately with the exact production origins (replace the reserved examples):
 
 ```bash
 export PUBLIC_SITE_URL=https://openmermaid.example
 export PUBLIC_EDITOR_ORIGIN=https://app.openmermaid.example
 export PUBLIC_INDEX_SITE=true
 export PUBLIC_TELEMETRY_MODE=aggregate
-export OPEN_MERMAID_IMAGE_TAG=<reviewed-commit>
-export OPEN_MERMAID_TELEMETRY_IMAGE_TAG=<reviewed-commit>
+export OPEN_MERMAID_IMAGE_TAG="$(git rev-parse --short=12 HEAD)-aggregate"
+export OPEN_MERMAID_TELEMETRY_IMAGE_TAG="$(git rev-parse --short=12 HEAD)"
 export OPEN_MERMAID_TELEMETRY_ORIGIN="$PUBLIC_EDITOR_ORIGIN"
 
 pnpm build:release
 pnpm test:metadata
 pnpm test:independence
-pnpm test:telemetry-deployment
+docker compose -f compose.yml -f compose.telemetry.yml build --pull
 ```
 
 Start the static service and optional overlay:
 
 ```bash
 docker compose -f compose.yml -f compose.telemetry.yml \
-  up --detach --build --wait
+  up --detach --no-build --wait
 
 curl --fail http://127.0.0.1:8088/healthz
 curl --fail http://127.0.0.1:8091/healthz
@@ -302,6 +304,14 @@ rejection, body bounds, event-ID deduplication across collector recreation, SQLi
 loopback publishing, and the container resource/security contract. The temporary verification
 volume is deleted on exit. CI additionally runs the aggregate-only browser contract, creates a
 collector SBOM, and fails on high-severity collector-image findings.
+
+Run `sh scripts/verify-combined-deployment.sh` in a disposable checkout for the indexed
+**simulation only**. This builds an aggregate ad-off image and an aggregate synthetic-agency
+image, then runs the ad-off → agency → ad-off switch through the telemetry Caddy profile.
+It uses loopback ports 18380–18382, Chromium, Docker and an in-memory collector. The test
+verifies both embedded artifact hashes, one public count read, and exactly one editor-only
+report per opted-in template application, including when simulated ad consent is denied.
+No browser contacts the real provider. Never publish the resulting test `dist/` or images.
 
 Telemetry-off assertions:
 

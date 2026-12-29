@@ -62,11 +62,12 @@ pnpm test:deployment:browser
 
 Replace the `.example` origin only after the domain and name clearance gates pass. The image build context contains only `dist/`, the Dockerfile, and the static-server configuration. It has no source checkout, package manager, build toolchain, application secret, or writable content volume.
 
-`pnpm test:deployment` builds a temporary image and launches a pinned Caddy test edge. It asserts loopback-only publishing, non-root execution, a read-only root filesystem, dropped capabilities, health, MIME and cache policy, main and renderer headers, compression, and real 404 behavior. `pnpm test:deployment:browser` adds a real Chromium editor/iframe render smoke with external-request and console-error assertions; it is the release and CI gate. The harness uses ports 18088 and 18089 by default; when those are occupied, select unused loopback ports:
+`pnpm test:deployment` builds a temporary image and launches a pinned Caddy test edge. It asserts loopback-only publishing, non-root execution, a read-only root filesystem, dropped capabilities, health, MIME and cache policy, main and renderer headers, compression, and real 404 behavior. `pnpm test:deployment:browser` adds a real Chromium editor/iframe render smoke with external-request and console-error assertions; it is the release and CI gate. The harness uses ports 18088–18090 by default; when those are occupied, select unused loopback ports:
 
 ```bash
 OPEN_MERMAID_VERIFY_APP_PORT=28088 \
 OPEN_MERMAID_VERIFY_CADDY_PORT=28089 \
+OPEN_MERMAID_VERIFY_EDITOR_CADDY_PORT=28090 \
 pnpm test:deployment:browser
 ```
 
@@ -77,7 +78,7 @@ Record the source commit, `dist/` checksum, image ID, pinned base-image digest, 
 Persist the selected release tag in the deployment environment, then start the already-built image:
 
 ```bash
-export OPEN_MERMAID_IMAGE_TAG=<reviewed-commit-id>
+: "${OPEN_MERMAID_IMAGE_TAG:?Set the reviewed static image tag from the build step}"
 export OPEN_MERMAID_BIND_PORT=8088
 
 docker compose up --detach --wait --no-build
@@ -95,24 +96,26 @@ Skip this section unless the release was deliberately built with
 `PUBLIC_TELEMETRY_MODE=aggregate`. The static application remains the default and does not degrade
 when the adapter is absent.
 
-Set an exact canonical origin and source-derived image tags:
+Run `pnpm test:telemetry-deployment` and both [split-host checks](AGGREGATE_TELEMETRY.md#verification-gates)
+in a disposable checkout before building the release. They replace `dist/` with synthetic
+fixtures. In the release checkout, set exact origins and source-derived image tags:
 
 ```bash
 export PUBLIC_SITE_URL=https://openmermaid.example
 export PUBLIC_EDITOR_ORIGIN=https://app.openmermaid.example
 export PUBLIC_INDEX_SITE=true
 export PUBLIC_TELEMETRY_MODE=aggregate
-export OPEN_MERMAID_IMAGE_TAG=<reviewed-commit-id>
-export OPEN_MERMAID_TELEMETRY_IMAGE_TAG=<reviewed-commit-id>
+export OPEN_MERMAID_IMAGE_TAG="$(git rev-parse --short=12 HEAD)-aggregate"
+export OPEN_MERMAID_TELEMETRY_IMAGE_TAG="$(git rev-parse --short=12 HEAD)"
 export OPEN_MERMAID_TELEMETRY_ORIGIN="$PUBLIC_EDITOR_ORIGIN"
 export OPEN_MERMAID_TELEMETRY_BIND_PORT=8091
 
 pnpm build:release
 pnpm test:metadata
 pnpm test:independence
-pnpm test:telemetry-deployment
+docker compose -f compose.yml -f compose.telemetry.yml build --pull
 docker compose -f compose.yml -f compose.telemetry.yml \
-  up --detach --build --wait
+  up --detach --no-build --wait
 
 curl --fail --show-error http://127.0.0.1:8088/healthz
 curl --fail --show-error http://127.0.0.1:8091/healthz
@@ -312,7 +315,7 @@ personal or sensitive operational data in many contexts.
 Build and verify every update under a new source-derived image tag. Keep at least the current and previous known-good image digests and their matching `dist/` checksums. Promote without rebuilding:
 
 ```bash
-export OPEN_MERMAID_IMAGE_TAG=<new-reviewed-commit-id>
+export OPEN_MERMAID_IMAGE_TAG="${NEW_IMAGE_TAG:?Set the reviewed new image tag}"
 docker compose up --detach --wait --no-build
 curl --fail --show-error http://127.0.0.1:8088/healthz
 ```
@@ -320,10 +323,9 @@ curl --fail --show-error http://127.0.0.1:8088/healthz
 Then repeat the public checks and warning scan. If any security, availability, persistence, browser, or metadata gate fails, restore the previous image:
 
 ```bash
-export OPEN_MERMAID_IMAGE_TAG=<previous-known-good-commit-id>
+export OPEN_MERMAID_IMAGE_TAG="${PREVIOUS_IMAGE_TAG:?Set the known-good image tag}"
 docker compose up --detach --wait --no-build
 curl --fail --show-error http://127.0.0.1:8088/healthz
-sudo systemctl reload caddy
 ```
 
 Caddy normally does not change for an application-only rollback; reload it only when its validated

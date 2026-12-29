@@ -21,6 +21,15 @@ export OPEN_MERMAID_SITE=https://openmermaid.test:18380
 export OPEN_MERMAID_EDITOR_SITE=https://app.openmermaid.test:18380
 export OPEN_MERMAID_EDITOR_ORIGIN=https://app.openmermaid.test
 export OPEN_MERMAID_UPSTREAM=127.0.0.1:18381
+case "${PUBLIC_TELEMETRY_MODE:-off}" in
+  off) profile=openmermaid ;;
+  aggregate)
+    profile=openmermaid-telemetry
+    export OPEN_MERMAID_TELEMETRY_UPSTREAM=127.0.0.1:18382
+    ;;
+  *) echo "Unsupported test telemetry profile" >&2; exit 1 ;;
+esac
+export OPEN_MERMAID_TEST_PROFILE="$PWD/ops/caddy/$profile.caddy"
 export XDG_CONFIG_HOME="$scratch/config" XDG_DATA_HOME="$scratch/data"
 "$scratch/caddy" run --config scripts/ad-rehearsal.caddy --adapter caddyfile &
 edge=$!

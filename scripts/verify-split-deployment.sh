@@ -5,6 +5,7 @@ cd "$(dirname "$0")/.."
 export PUBLIC_SITE_URL=https://public.openmermaid.test:18280
 export PUBLIC_EDITOR_ORIGIN=https://editor.openmermaid.test:18280
 export PUBLIC_AD_MODE=off PUBLIC_INDEX_SITE=false
+unset PUBLIC_ADSENSE_VERIFICATION PUBLIC_AD_PROVIDER PUBLIC_ADSENSE_CLIENT PUBLIC_ADSENSE_SLOT
 export PUBLIC_TELEMETRY_MODE=${PUBLIC_TELEMETRY_MODE:-off}
 case "$PUBLIC_TELEMETRY_MODE" in
   aggregate) profile=openmermaid-telemetry ;;
@@ -16,6 +17,7 @@ if [ "${OPEN_MERMAID_REUSE_SPLIT_BUILD:-false}" != true ]; then
 fi
 pnpm test:metadata
 pnpm test:independence
+sha256sum dist/openmermaid-artifact-manifest.json
 
 scratch=$(mktemp -d)
 edge=''
@@ -91,7 +93,7 @@ for path in /guides/flowcharts/ /templates/gantt-starter/ /examples/templates/ga
   status 200 public "$path"
   status 404 editor "$path"
 done
-runtime=$(rg -o '/renderer/(assets/)?runtime([.][a-f0-9]{64})?[.]js' dist/renderer/index.html | head -n 1)
+runtime=$(rg -o '/renderer/assets/runtime[.][a-f0-9]{64}[.]js' dist/renderer/index.html)
 test -n "$runtime"
 for path in /renderer/ "$runtime" /renderer/index.html; do
   status 404 public "$path"
@@ -115,10 +117,9 @@ else
   status 404 public /api/telemetry/v1/template-counts
   status 404 editor /api/telemetry/v1/template-uses
 fi
-if [ -d dist/editor-examples ]; then
-  example=$(find dist/editor-examples -name '*.svg' | head -n 1)
-  test -n "$example"
-  status 200 editor "${example#dist}"
-  status 404 editor /editor-examples/untrusted.svg
-fi
+example=$(find dist/editor-examples -name '*.svg' | head -n 1)
+test -n "$example"
+status 200 editor "${example#dist}"
+cmp "$example" "$scratch/response"
+status 404 editor /editor-examples/untrusted.svg
 node scripts/check-deployed-browser.mjs --split

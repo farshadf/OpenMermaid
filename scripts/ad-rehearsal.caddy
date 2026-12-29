@@ -7,4 +7,4 @@
 	default_bind 127.0.0.1
 }
 
-import ../ops/caddy/openmermaid.caddy
+import {$OPEN_MERMAID_TEST_PROFILE}
