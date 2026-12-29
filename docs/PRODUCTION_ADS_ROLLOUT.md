@@ -2,12 +2,14 @@
 
 Production activation remains blocked pending the readiness checks below. See the
 [V2 strategy](V2_PLAN.md) and [agency implementation tasks](V2_IMPLEMENTATION_PLAN.md#phase-4-prepare-agency-advertising).
-This runbook covers operations. Planned V2 changes still need implementation and verification.
+This runbook covers operations. The only implemented agency mode is the
+[local simulation](ADVERTISING.md#simulated-consent-states). The validator rejects real IDs and
+hostnames for serving. Steps involving live inventory are future gates, not enabled commands.
 
-**Supported provider:** Google AdSense
+**Proposed provider:** Google AdSense
 
-**Supported inventory:** One manually positioned `content-stripe` on each guide and template detail
-page
+**Proposed inventory:** One manually positioned `content-stripe` on each explicitly approved
+guide and template detail page
 
 This runbook turns the agency-advertising architecture into an ordered production rollout. It does
 not authorize Auto ads, additional placements, another provider, advertising inside the editor, or
@@ -24,8 +26,8 @@ live checks pass.
 
 1. **Provider-compatible referrer policy on inventory pages.** Google states that its Privacy &
    Messaging solution may not appear when the site's referrer policy suppresses the cross-origin
-   referrer. Open Mermaid currently sends and declares `Referrer-Policy: no-referrer`. Implement
-   `strict-origin-when-cross-origin` only on agency-eligible public guide/template detail pages.
+   referrer. The simulation sends and declares `strict-origin-when-cross-origin` only on
+   agency-eligible public guide/template detail pages. Confirm the same on the chosen live edge.
    Preserve `no-referrer` on the editor, renderer, fragment shares, telemetry requests, and all
    ad-off artifacts. Update the build, Caddy, portable-header, metadata, and deployment tests
    together. See Google's
@@ -40,6 +42,9 @@ live checks pass.
 4. **Production-origin request capture.** Prove that no Mermaid source, document metadata, URL
    fragment, editor state, product-telemetry identifier, or custom user identifier reaches Google
    or any nested advertising vendor.
+5. **Production adapter and CSP.** Resolve the [nonce and public edge design](ADVERTISING.md#csp-and-supply-chain-posture)
+   and verify the supported CMP bootstrap, vendor destinations and script sequence. A separate,
+   reviewed implementation is required. Never bypass the test-domain lock to use real IDs.
 
 Record the commit and test evidence that closes each blocker. Do not work around a failed CMP by
 weakening the editor hostname, adding a cross-origin editor bridge, or disabling privacy choices.
@@ -73,7 +78,8 @@ Advertising approval should begin from a substantive, reachable, ad-free product
 3. Confirm automatic HTTPS for both hostnames.
 4. Verify:
 
-   - public `/editor/` returns a path-preserving `308` to the editor hostname;
+   - public `/editor/` redirects to the editor hostname preserving path and query (use a temporary
+     redirect during migration and `308` only after verifying local library continuity);
    - public `/renderer/` returns `404`;
    - the editor hostname serves `/editor/`, `/renderer/`, and required assets;
    - the editor hostname returns `404` for public guides and templates;
@@ -109,7 +115,11 @@ In AdSense:
 1. Complete account, identity, payment, tax, and contact requirements.
 2. Add the canonical public site. Do not add the editor hostname as advertising inventory.
 3. Use the [ownership meta tag](https://support.google.com/adsense/answer/12131223) if available.
-   V2-12 plans a verification-only home page option. The current off build omits `ads.txt`.
+   With the indexed two-host foundation inputs from step 2, set `PUBLIC_ADSENSE_VERIFICATION`
+   to the account-provided `ca-pub-` value (16 digits) and rebuild and verify with ads off.
+   Leave all serving inputs unset. Only the public home receives the meta tag; no
+   `ads.txt`, CMP, unit or advertising manifest is emitted. Omit this variable entirely for a
+   clean ad-off build. Remove a verification tag only when provider instructions permit.
    Keep the site's public content, navigation, policies, and ownership information complete while
    it is reviewed.
 4. Resolve every Policy center or site-readiness issue.
@@ -164,34 +174,49 @@ These identifiers are public configuration rather than secret API credentials, b
 production-specific. Supply them through the controlled release environment and do not commit
 live values to `.env.example`, tests, screenshots, or issue reports.
 
-Do not paste an entire provider-generated script into an Astro page. The reviewed adapter constructs
-the official asynchronous loader from the validated identifiers.
+Do not paste a provider script into an Astro page. A future approved adapter must follow the
+current provider instructions. The rehearsal does not contact Google.
 
-## 6. Build the agency artifact
+## 6. Rehearse the agency artifact locally
 
-Use a clean reviewed commit and the final production origins:
+Use a clean reviewed commit and the synthetic inputs below. These indexed fixtures are for local
+testing only. Never publish the resulting site, seller file, manifest or container images.
+Use a clean shell with all serving inputs and optional ownership verification unset.
 
 ```bash
-export PUBLIC_SITE_URL=https://PUBLIC_HOSTNAME
-export PUBLIC_EDITOR_ORIGIN=https://EDITOR_HOSTNAME
+export PUBLIC_SITE_URL=https://openmermaid.test
+export PUBLIC_EDITOR_ORIGIN=https://app.openmermaid.test
 export PUBLIC_INDEX_SITE=true
 export PUBLIC_TELEMETRY_MODE=off
+export PUBLIC_AD_MODE=off
+pnpm build:release
+pnpm test:metadata
+pnpm exec playwright test advertising -c playwright.advertising.config.ts --project=chromium
+docker build --iidfile reports/off.iid .
+
 export PUBLIC_AD_MODE=agency
 export PUBLIC_AD_PROVIDER=google-adsense
-export PUBLIC_ADSENSE_CLIENT=ca-pub-REPLACE_WITH_16_DIGITS
-export PUBLIC_ADSENSE_SLOT=REPLACE_WITH_SLOT_DIGITS
+export PUBLIC_ADSENSE_CLIENT=ca-pub-1234567890123456
+export PUBLIC_ADSENSE_SLOT=1234567890
 
 pnpm build:release
 pnpm test:advertising
 pnpm test:metadata
 pnpm test:independence
+node scripts/test-advertising-mutations.mjs
+pnpm exec playwright test advertising -c playwright.advertising.config.ts
+docker build --iidfile reports/agency.iid .
+sh scripts/rehearse-advertising.sh "$(cat reports/off.iid)" "$(cat reports/agency.iid)"
 pnpm test:licenses
 pnpm sbom
 ```
 
-Check the actual hostnames and account values manually. The current validator checks ID syntax
-and rejects a public hostname ending in `.example`. It cannot establish account ownership or
-verify every placeholder. An unindexed agency build or a shared hostname must fail.
+The rehearsal uses Linux, local Docker, Chromium, a pinned Caddy binary, disposable local TLS and
+loopback ports 18380 and 18381. The same browser profile checks an ad-off → simulated agency →
+ad-off switch. Inspect the matched performance samples printed by the browser suite separately
+from field measurements. Also run the placeholder and combined profiles in the
+[implementation plan](V2_IMPLEMENTATION_PLAN.md#select-a-build-profile). Before any live release,
+replace this simulation with a separately reviewed candidate and record its real evidence.
 
 Inspect the result before packaging:
 
@@ -216,7 +241,7 @@ The build emits one `DIRECT` line. Compare it with the approved account record. 
 If the relationship or seller list differs, update the generator and its tests before deployment.
 Do not edit the verified artifact.
 
-## 7. Verify the edge configuration
+## 7. Verify the edge configuration (future approved candidate only)
 
 Configure the host-installed Caddy environment:
 
