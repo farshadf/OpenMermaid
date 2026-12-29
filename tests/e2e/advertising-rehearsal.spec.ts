@@ -32,7 +32,7 @@ const cmp = `window.simulatedConsent=change=>{
 async function intercept(page: Page, scenario: string) {
   const seen: string[] = [];
   const errors: string[] = [];
-  const { promise: unitGate, resolve: releaseUnit } = Promise.withResolvers<void>();
+  const { promise: unitGate, resolve: releaseUnit } = Promise.withResolvers<boolean>();
   await page.context().route('**/*', async (route) => {
     const request = route.request();
     const { origin, pathname } = new URL(request.url());
@@ -127,7 +127,7 @@ test('withdrawal before a queued unit arrives prevents rendering or a second req
   await expect(slot).toHaveAttribute('data-ad-state', 'queued');
   await choices.click();
   await page.getByRole('button', { name: 'withdrawn' }).click();
-  releaseUnit();
+  releaseUnit(true);
   await page.waitForFunction(() => 'simulatedUnit' in window);
   await expect(slot).toHaveAttribute('data-ad-state', 'withdrawn');
   await expect(slot).toBeEmpty();
@@ -168,7 +168,7 @@ async function measure(page: Page, scenario: string) {
     const unit = document.querySelector('[data-agency-ad-slot]');
     const rect = unit?.getBoundingClientRect();
     const visible =
-      rect && rect.width && rect.height
+      rect?.width && rect.height
         ? (Math.max(0, Math.min(innerWidth, rect.right) - Math.max(0, rect.left)) *
             Math.max(0, Math.min(innerHeight, rect.bottom) - Math.max(0, rect.top))) /
           (rect.width * rect.height)
