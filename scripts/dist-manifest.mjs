@@ -93,11 +93,19 @@ async function collectFiles(root, directory = root) {
 }
 
 function createManifest(files) {
+  const adMode = process.env.PUBLIC_AD_MODE ?? 'off';
+  const inventorySha256 =
+    files.find((f) => f.path === 'openmermaid-advertising-manifest.json')?.sha256 ?? null;
+  if (
+    !['off', 'placeholder', 'agency'].includes(adMode) ||
+    (adMode === 'off') !== (inventorySha256 === null)
+  )
+    throw new Error('Advertising mode does not match inventory presence.');
   return {
     schemaVersion: 2,
     algorithm: 'sha256',
     manifestPath: manifestFilename,
-    buildProfile,
+    buildProfile: { ...buildProfile, adMode, inventorySha256 },
     fileCount: files.length,
     totalBytes: files.reduce((total, file) => total + file.bytes, 0),
     files,
@@ -113,6 +121,10 @@ function validateManifestShape(manifest) {
     manifest.manifestPath !== manifestFilename ||
     typeof manifest.buildProfile !== 'object' ||
     manifest.buildProfile === null ||
+    !['off', 'placeholder', 'agency'].includes(manifest.buildProfile.adMode) ||
+    (manifest.buildProfile.adMode === 'off'
+      ? manifest.buildProfile.inventorySha256 !== null
+      : !sha256Pattern.test(manifest.buildProfile.inventorySha256)) ||
     !['off', 'aggregate'].includes(manifest.buildProfile.telemetryMode) ||
     typeof manifest.buildProfile.telemetryCatalogVersion !== 'string' ||
     manifest.buildProfile.telemetryCatalogVersion.length === 0 ||
@@ -156,6 +168,8 @@ function compareManifests(actual, expected) {
   validateManifestShape(actual);
 
   if (
+    actual.buildProfile.adMode !== expected.buildProfile.adMode ||
+    actual.buildProfile.inventorySha256 !== expected.buildProfile.inventorySha256 ||
     actual.buildProfile.telemetryMode !== expected.buildProfile.telemetryMode ||
     actual.buildProfile.telemetryCatalogVersion !== expected.buildProfile.telemetryCatalogVersion ||
     actual.fileCount !== expected.fileCount ||

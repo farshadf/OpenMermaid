@@ -1,3 +1,4 @@
+import { isApprovedDetail } from '../src/lib/advertising/contracts.ts';
 import { access, readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 
@@ -170,9 +171,7 @@ for (const file of pages) {
   const relative = path.relative(dist.pathname, file);
   const html = await readFile(file, 'utf8');
   const agencyRoute =
-    adMode === 'agency' &&
-    (/^guides\/[^/]+\/index\.html$/u.test(relative) ||
-      /^templates\/[^/]+\/index\.html$/u.test(relative));
+    adMode === 'agency' && isApprovedDetail('/' + relative.replace(/index\.html$/u, ''));
   if (
     !html.includes('<link rel="canonical"') &&
     relative !== 'renderer/index.html' &&
@@ -183,8 +182,9 @@ for (const file of pages) {
   if (!html.includes('<meta name="description"') && relative !== 'renderer/index.html') {
     errors.push(`${relative}: missing description metadata`);
   }
-  if (!/<meta\b[^>]*name=["']referrer["'][^>]*content=["']no-referrer["'][^>]*>/iu.test(html)) {
-    errors.push(`${relative}: missing no-referrer document policy`);
+  const referrer = agencyRoute ? 'strict-origin-when-cross-origin' : 'no-referrer';
+  if (!html.includes(`<meta name="referrer" content="${referrer}"`)) {
+    errors.push(`${relative}: missing ${referrer} document policy`);
   }
   if (relative !== 'renderer/index.html' && relative !== '404.html') {
     const canonicals = [...html.matchAll(/<link\b[^>]*rel=["']canonical["'][^>]*>/giu)];
@@ -217,12 +217,11 @@ for (const file of pages) {
     )?.[1];
   if (csp === undefined) {
     errors.push(`${relative}: missing build-derived Content Security Policy`);
-  } else if (!agencyRoute && /script-src[^;]*'unsafe-inline'/iu.test(csp)) {
+  } else if (/script-src[^;]*'unsafe-inline'/iu.test(csp)) {
     errors.push(`${relative}: script-src must not allow arbitrary inline scripts`);
   } else {
-    const expectedConnection = agencyRoute
-      ? 'https:'
-      : aggregateTelemetryEnabled && aggregateTelemetryConnectionRoutes.has(relative)
+    const expectedConnection =
+      aggregateTelemetryEnabled && aggregateTelemetryConnectionRoutes.has(relative)
         ? "'self'"
         : "'none'";
     if (!new RegExp(`(?:^|;)\\s*connect-src\\s+${expectedConnection}(?:;|$)`, 'u').test(csp)) {

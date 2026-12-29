@@ -1,3 +1,4 @@
+import { isApprovedDetail, simulatedProviderOrigin } from '../src/lib/advertising/contracts.ts';
 import { createHash } from 'node:crypto';
 import { readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -60,22 +61,23 @@ function policyFor(html, relative) {
   }
   if (
     adMode === 'agency' &&
+    isApprovedDetail('/' + relative.replace(/index\.html$/u, '')) &&
     html.includes('data-ad-provider="google-adsense"') &&
     html.includes('data-ad-placement="content-stripe"')
   ) {
     return [
       "default-src 'none'",
-      `script-src 'strict-dynamic' 'unsafe-inline' 'unsafe-eval' ${hashes.join(' ')} https: http:`.trim(),
+      `script-src ${hashes.join(' ')} ${simulatedProviderOrigin}/consent.js ${simulatedProviderOrigin}/unit.js`,
       "script-src-attr 'none'",
       "style-src 'self' 'unsafe-inline'",
       "style-src-elem 'self' 'unsafe-inline'",
       "style-src-attr 'unsafe-inline'",
-      "img-src 'self' data: blob: https:",
-      'font-src data: https:',
-      'connect-src https:',
-      'frame-src https:',
-      'worker-src blob: https:',
-      'media-src https:',
+      "img-src 'self' data: blob:",
+      "font-src 'none'",
+      "connect-src 'none'",
+      "frame-src 'none'",
+      "worker-src 'none'",
+      "media-src 'none'",
       "object-src 'none'",
       "manifest-src 'none'",
       "base-uri 'none'",

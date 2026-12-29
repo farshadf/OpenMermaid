@@ -78,7 +78,17 @@ const aggregateTelemetryRoute =
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
     <meta name="robots" content={robots} />
-    <meta name="referrer" content="no-referrer" />
+    <meta
+      name="referrer"
+      content={agencyEligible && import.meta.env.PUBLIC_AD_MODE === 'agency'
+        ? 'strict-origin-when-cross-origin'
+        : 'no-referrer'}
+    />
+    {
+      Astro.url.pathname === '/' && import.meta.env.PUBLIC_ADSENSE_VERIFICATION && (
+        <meta name="google-adsense-account" content={import.meta.env.PUBLIC_ADSENSE_VERIFICATION} />
+      )
+    }
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f6f7fb" />
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#00052e" />

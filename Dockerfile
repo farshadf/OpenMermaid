@@ -19,6 +19,11 @@ COPY --chown=0:0 --chmod=0444 ops/docker/renderer-security-headers.conf /etc/ngi
 COPY --chown=0:0 --chmod=0555 ops/docker/healthcheck.sh /usr/local/bin/openmermaid-healthcheck
 COPY --chown=0:0 dist/ /usr/share/nginx/html/
 
+# Only the checked agency artifact has explicit detail-route overrides. Never
+# interpret raw header text as configuration; accept literal safe paths only.
+RUN awk '/^\// {route=$1} /Referrer-Policy: strict-origin-when-cross-origin/ {if(route !~ /^\/(guides|templates)\/[a-z0-9-]+\/(index\.html)?$/) exit 1; print route " strict-origin-when-cross-origin;"}' \
+      /usr/share/nginx/html/_headers > /etc/nginx/approved-referrers.conf
+
 USER 101:101
 EXPOSE 8080
 

@@ -39,6 +39,8 @@ try {
   assert.equal(firstManifest.schemaVersion, 2);
   assert.deepEqual(firstManifest.buildProfile, {
     telemetryMode: 'off',
+    adMode: 'off',
+    inventorySha256: null,
     telemetryCatalogVersion: '11.16.0-v2',
   });
   assert.equal(firstManifest.fileCount, 2);
@@ -56,6 +58,7 @@ try {
     'Mismatched telemetry deployment profile verification',
   );
 
+  assertFailure(run('verify', { PUBLIC_AD_MODE: 'agency' }), 'Mismatched agency profile');
   assertSuccess(run('write'), 'Repeated manifest write');
   assert.equal(
     await readFile(manifestPath, 'utf8'),
