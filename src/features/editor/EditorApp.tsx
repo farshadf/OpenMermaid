@@ -1118,9 +1118,7 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
     return (
       <main class="editor-loading" aria-busy={!ready}>
         <div>
-          <span class="editor-loading__mark" aria-hidden="true">
-            {en.appMark}
-          </span>
+          <span class="editor-loading__mark" aria-hidden="true" />
           <p>{ready ? en.editor.shell.loadingFailure : en.editor.shell.loading}</p>
         </div>
       </main>
@@ -1143,16 +1141,12 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
         </button>
         {hostBridge.capabilities.externalNavigation ? (
           <a class="app-brand" href={publicHref()} aria-label={en.editor.shell.homeLabel}>
-            <span class="app-brand__mark" aria-hidden="true">
-              {en.appMark}
-            </span>
+            <span class="app-brand__mark" aria-hidden="true" />
             <span class="app-brand__label">{en.appName}</span>
           </a>
         ) : (
           <span class="app-brand" aria-label={en.appName}>
-            <span class="app-brand__mark" aria-hidden="true">
-              {en.appMark}
-            </span>
+            <span class="app-brand__mark" aria-hidden="true" />
             <span class="app-brand__label">{en.appName}</span>
           </span>
         )}

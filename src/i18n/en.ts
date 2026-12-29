@@ -1,7 +1,6 @@
 export const en = {
   locale: 'en',
   appName: 'Open Mermaid',
-  appMark: 'OM',
   editor: {
     title: 'Diagram editor',
     library: 'Local library',

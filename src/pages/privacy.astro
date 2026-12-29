@@ -12,7 +12,7 @@ const agencyAdvertisingEnabled = import.meta.env.PUBLIC_AD_MODE === 'agency';
 ---
 
 <BaseLayout
-  title="Privacy"
+  title="Privacy Policy"
   description="How the standalone Open Mermaid browser application stores, processes, shares, and exports diagram data."
   canonicalPath="/privacy/"
   breadcrumbs={breadcrumbs}
@@ -20,26 +20,58 @@ const agencyAdvertisingEnabled = import.meta.env.PUBLIC_AD_MODE === 'agency';
   <div class="shell">
     <Breadcrumbs items={breadcrumbs} />
     <header class="page-hero page-hero--compact measure">
-      <p class="eyebrow">Version 1 privacy notice</p>
-      <h1>Privacy</h1>
+      <p class="eyebrow">Open Mermaid · Wise Media LLC</p>
+      <h1>Privacy Policy</h1>
       <p class="lede">
         Diagram content stays on this device unless you explicitly share or export it.
       </p>
-      <p class="muted">Last updated: 2026-07-28</p>
+      <p class="muted">Last updated: <time datetime="2026-12-28">December 28, 2026</time></p>
+      <p>
+        <a href="#storage">Delete local data</a> · <a href="#advertising">Advertising choices</a> · <a
+          href="#contact">Contact us</a>
+      </p>
     </header>
 
     <article class="measure policy-copy">
       <section>
-        <h2>Plain-language summary</h2>
+        <h2>Who operates Open Mermaid?</h2>
         <p>
-          The standalone Open Mermaid application is delivered as static site files. It has no
-          account system and no application server that receives your diagram source. It does not
-          include session replay, AI services, or ChatGPT connectivity in version 1. An optional
-          first-party aggregate template-usage system is described below when it is available on
-          this deployment. Public guide and template pages may use agency advertising when this
-          deployment enables it; the editor remains on an isolated origin.
+          Wise Media LLC operates Open Mermaid. This policy covers our public website at
+          openmermaid.org and browser editor at app.openmermaid.org. You do not need an account. The
+          editor renders diagrams in your browser. We do not receive a copy of your diagram when you
+          type, import a file, preview a diagram or save it locally.
         </p>
       </section>
+      {
+        !agencyAdvertisingEnabled && (
+          <section id="advertising">
+            <h2>Advertising and cookies</h2>
+            <p>
+              We are not currently serving Google ads. A verification tag on our homepage identifies
+              our publisher account. It does not load advertising scripts or set cookies. We do not
+              use advertising cookies for editing diagrams or counting template uses.
+            </p>
+            <p>
+              We plan to support Open Mermaid with Google AdSense on selected public guides and
+              template pages, not in the editor. If we enable advertising, Google and its
+              advertising partners may receive IP addresses, browser and device information, page
+              addresses, consent signals and ad interactions to deliver and measure ads and detect
+              fraud. Where permitted by your choices and applicable law, they may use cookies to
+              personalize ads based on visits to this and other websites.
+            </p>
+            <p>
+              Before enabling ads, we will update this policy and provide applicable consent,
+              withdrawal and opt-out controls. Sharing template counts does not give consent to
+              advertising. You can also review{' '}
+              <a href="https://policies.google.com/technologies/partner-sites">
+                how Google uses data
+              </a>
+              and manage personalized ads in{' '}
+              <a href="https://myadcenter.google.com/">My Ad Center</a>.
+            </p>
+          </section>
+        )
+      }
       {
         agencyAdvertisingEnabled && (
           <section id="advertising">
@@ -75,7 +107,7 @@ const agencyAdvertisingEnabled = import.meta.env.PUBLIC_AD_MODE === 'agency';
               boundary necessarily receives an IP address while handling a request. The hosting
               provider may keep ordinary access logs. The collector does not log request bodies or
               store IP addresses with usage. Public counts are published no earlier than a later UTC
-              day, thresholded, and rounded lower bounds such as “100+,” so they describe reported
+              day, only after at least 20 reports. Rounded figures such as “100+” describe reported
               uses rather than unique people or every use. Because this unauthenticated endpoint has
               no account or stable identifier, automated clients can imitate a valid report. These
               values are directional rather than audited analytics.
@@ -92,12 +124,12 @@ const agencyAdvertisingEnabled = import.meta.env.PUBLIC_AD_MODE === 'agency';
               IDs for deduplication, expiring after eight days. Expired records are removed on
               subsequent activity. Lifetime totals contain only the catalogue version, allowlisted
               template ID, and count; they remain until the operator deletes the dedicated telemetry
-              volume.
+              records.
             </p>
           </section>
         )
       }
-      <section>
+      <section id="storage">
         <h2>Data stored in your browser</h2>
         <p>
           Open Mermaid uses IndexedDB to keep named documents, Mermaid source, appearance choices,
@@ -109,9 +141,10 @@ const agencyAdvertisingEnabled = import.meta.env.PUBLIC_AD_MODE === 'agency';
           limits, and any device backup policy you use.
         </p>
         <p>
-          You can delete individual documents or explicitly clear Open Mermaid’s local data.
-          Clearing browser site data, using automated cleanup, or losing the browser profile can
-          also remove it. Export important source to a file you control.
+          You can delete individual documents or choose <strong>Clear local data</strong> in the editor’s
+          Documents panel. We cannot recover deleted files. Clearing browser site data, using automated
+          cleanup, or losing the browser profile can also remove it. Export important source to a file
+          you control.
         </p>
       </section>
       <section>
@@ -137,9 +170,12 @@ const agencyAdvertisingEnabled = import.meta.env.PUBLIC_AD_MODE === 'agency';
         <h2>Network requests</h2>
         <p>
           The browser requests the HTML, CSS, JavaScript, and other static assets needed to load the
-          site. The hosting provider can receive ordinary request information such as IP address,
-          user agent, requested path, time, and security logs under its own policy. Open Mermaid
-          makes no session-replay, remote-font, or runtime-CDN request. {
+          site. We use Hostinger to deliver and protect these services. Its servers may process your
+          IP address, browser information, requested path and time for delivery, troubleshooting and
+          abuse prevention. Hosting logs and backups follow the provider’s retention practices and
+          are separate from your browser data. See <a
+            href="https://www.hostinger.com/legal/privacy-policy">Hostinger’s privacy policy</a
+          >. Open Mermaid makes no session-replay, remote-font, or runtime-CDN request. {
             aggregateTelemetryEnabled
               ? 'The catalogue retrieves the public aggregate-count snapshot described above; a template-usage event is sent only after you enable sharing.'
               : 'This deployment makes no network analytics or outbound telemetry request.'
@@ -177,21 +213,24 @@ const agencyAdvertisingEnabled = import.meta.env.PUBLIC_AD_MODE === 'agency';
         </p>
       </section>
       <section>
-        <h2>Future optional modes</h2>
+        <h2>Your privacy choices and rights</h2>
         <p>
-          ChatGPT, AI, cloud sync, and collaboration are not part of this standalone notice. If
-          introduced as separately deployed optional capabilities, each must explain which
-          user-selected content leaves the device, which service receives it, why, and how long it
-          is retained before the user connects it.
+          Depending on where you live, you may have rights to access, correct, delete or obtain a
+          copy of personal information, restrict or object to processing, withdraw consent or
+          complain to a data protection authority. To make a request, email us below. We may ask for
+          information needed to verify your request. We cannot access documents stored only in your
+          browser.
         </p>
       </section>
-      <section>
-        <h2>Questions</h2>
+      <section id="contact">
+        <h2>Contact Wise Media LLC</h2>
         <p>
-          A contact channel for privacy questions will be published here before production launch.
-          Do not send private diagram content, credentials, vulnerability details, or other
-          sensitive data through public channels.
+          Email <a href="mailto:info@wise-media.info">info@wise-media.info</a> for privacy questions or
+          requests. We use your email address and message to respond and keep correspondence as needed
+          to handle your request and meet legal obligations. Please do not include diagram source, shared
+          links, passwords or other sensitive information.
         </p>
+        <p>We will post changes here and update the date above.</p>
       </section>
     </article>
   </div>

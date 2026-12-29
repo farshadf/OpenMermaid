@@ -14,9 +14,9 @@
   <rect width="1200" height="630" fill="url(#signal-grid)" />
   <circle cx="1035" cy="82" r="245" fill="#34fcff" opacity=".06" />
   <circle cx="85" cy="590" r="210" fill="#1742d1" opacity=".16" />
-  <g transform="translate(86 90)">
-    <rect width="96" height="96" rx="8" fill="#1742d1" />
-    <path d="M18 73V25l15 24 16-24 16 24 15-24v48" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" />
+  <g transform="translate(86 90) scale(.8)">
+    <path fill="#7794FF" d="M119 80C127 42 101 10 65 10 21 10 1 62 31 96 24 96 21 94 18 92 33 112 60 100 66 74L77 77Q76 89 71 95C98 76 119 88 116 104 113 119 93 121 91 108 96 114 104 111 104 105 104 97 92 98 79 109 62 123 48 128 29 118A62 62 0 1 1 122 81Q119 85 119 80Z"/>
+    <path fill="#08C9AA" d="M65 77C66 58 39 65 48 30 57 41 72 37 75 56 82 38 100 47 111 39 109 72 83 60 78 80Z"/>
   </g>
   <text x="86" y="280" fill="#ffffff" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="82" font-weight="400" letter-spacing="-3">Open Mermaid</text>
   <text x="90" y="360" fill="#c8cbe2" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="38">Private, fast Mermaid diagrams</text>
