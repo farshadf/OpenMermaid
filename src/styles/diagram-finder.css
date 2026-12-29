@@ -1,0 +1,128 @@
+.diagram-finder {
+  --df-ink: var(--color-text, var(--text));
+  --df-muted: var(--color-muted, var(--text-muted));
+  --df-line: var(--color-border, var(--border));
+  --df-accent: var(--color-brand-strong, var(--accent-strong));
+  --df-tint: var(--color-accent, var(--accent-soft));
+  --df-bg: var(--color-surface, var(--surface-raised));
+  container-type: inline-size;
+  color: var(--df-ink);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.diagram-finder :is(header, .finder-actions) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.diagram-finder header {
+  justify-content: space-between;
+  margin-block-end: 1rem;
+}
+.diagram-finder :is(h2, h3, p) {
+  margin: 0;
+  color: inherit;
+  font-size: inherit;
+}
+.diagram-finder h2 {
+  font-size: clamp(1.1rem, 3cqi, 1.5rem);
+  line-height: 1.25;
+  scroll-margin-block-start: 6rem;
+}
+.diagram-finder small {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--df-accent);
+}
+.diagram-finder button {
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--df-accent);
+  background: var(--df-bg);
+  border: 1px solid var(--df-line);
+  border-radius: 0.375rem;
+  min-block-size: 44px;
+  padding: 0.5rem 0.75rem;
+  cursor: pointer;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.diagram-finder .finder-primary {
+  color: #fff;
+  background: #1742d1;
+  border-color: #1742d1;
+}
+.diagram-finder button:hover {
+  color: var(--df-accent);
+  background: var(--df-tint);
+  border-color: currentColor;
+}
+.diagram-finder :focus-visible {
+  outline: 3px solid var(--df-accent);
+  outline-offset: 2px;
+}
+.diagram-finder :is(.finder-options, .finder-results) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 0.75rem;
+}
+.diagram-finder .finder-options {
+  margin-block-end: 1rem;
+}
+.diagram-finder .finder-options button {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  color: var(--df-ink);
+  text-align: start;
+}
+.diagram-finder img {
+  background: #fff;
+  border-radius: 0.25rem;
+  object-fit: contain;
+  flex: none;
+  padding: 0.25rem;
+  width: 35%;
+  height: 4rem;
+}
+.diagram-finder article {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  min-inline-size: 0;
+  font-size: 0.95rem;
+  padding: 1rem;
+  border: 1px solid var(--df-line);
+  border-radius: 0.5rem;
+  background: var(--df-bg);
+}
+.diagram-finder h3 {
+  font-size: 1.15rem;
+}
+.diagram-finder article p {
+  color: var(--df-muted);
+}
+.diagram-finder article .finder-actions {
+  margin-block-start: auto;
+}
+.diagram-finder .finder-preview img {
+  display: block;
+  width: 100%;
+  height: 10rem;
+  margin-block-end: 0.25rem;
+}
+.diagram-finder .finder-expanded {
+  grid-column: 1 / -1;
+}
+.diagram-finder .finder-expanded img {
+  height: auto;
+  max-height: 60dvh;
+}
+@container (min-width: 53rem) {
+  .diagram-finder .finder-options {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
