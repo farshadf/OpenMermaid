@@ -11,16 +11,16 @@ The public and editor fixtures are `https://openmermaid.test` and `https://app.o
 Local TLS, intercepted test scripts and synthetic account inputs only. The test seller relationship
 is `DIRECT`; it says nothing about who sells the inventory or who controls a future account.
 
-| Profile | Artifact manifest SHA-256 | Local image ID |
-| --- | --- | --- |
-| Ownership-only, ads off | `a5350430d1ff2638ac6faca7ef2042901f90905b499abb9dc29ff2420e6cb87a` | `sha256:e4f65683e91d61d253a144c5e1a51203ca57f1bb9dddf35a9835e06d7cb08251` |
+| Profile                            | Artifact manifest SHA-256                                          | Local image ID                                                            |
+| ---------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------- |
+| Ownership-only, ads off            | `a5350430d1ff2638ac6faca7ef2042901f90905b499abb9dc29ff2420e6cb87a` | `sha256:e4f65683e91d61d253a144c5e1a51203ca57f1bb9dddf35a9835e06d7cb08251` |
 | Earlier synthetic rollback fixture | `2b8bf65639e7fcaec459aaa4d2468ac959879d7dd39ac81d713967037fb53783` | `sha256:8aa6b11e053a61a2fac5033511d9d52c3720a286ecac8c9d3214dd8e85363fbd` |
+| Verified synthetic rerun           | `6251e1d0af93c48955c3748c8081121a4d6883430d99ad99ad05a44151ab54be` | `sha256:083bdcedfeab0bb16ca0c73f4b2fbff56d6ab9de9356744062ec1ccad3d8ed14` |
 
-Both image manifest hashes were read back from the containers. The browser-tested synthetic
-artifact differs from the earlier rollback fixture by eight bytes per inventory page. Its digest
-is `6251e1d0af93c48955c3748c8081121a4d6883430d99ad99ad05a44151ab54be`.
-The earlier switch does not prove rollback for this artifact. Use the manifest arguments added
-in `fcdaa23` to bind all subsequent switch checks to reviewed artifacts.
+The browser-tested synthetic artifact differs from the earlier rollback fixture by eight bytes
+per inventory page. The earlier switch does not prove rollback for this artifact. The rerun
+used the mandatory manifest arguments from `7d950c5`. It verified the manifest inside each
+running container during all three steps and passed with the browser-tested synthetic artifact.
 
 The ownership-only and browser-tested agency artifacts passed integrity verification.
 The indexed agency artifact passed metadata checks
@@ -28,7 +28,9 @@ for 54 HTML files, 44 approved placements and 148 file records. Seven configurat
 The mutation harness rejected missing, duplicated, extra, malformed and mismatched placements,
 provider/account and route discrepancies, and seller and header tampering in disposable copies.
 The ownership-only artifact passed the advertising scan with the home verification meta and
-without advertising inventory. The production defaults remain off.
+without advertising inventory. Chromium verified the canonical home, template and editor and
+observed no provider or consent requests. All eleven negative mutations in `fdb47b2` failed
+validation as intended. The production defaults remain off.
 
 ## V2-14 and V2-15
 
@@ -38,6 +40,14 @@ SVG export, public navigation and snapshot import. Simulated consent covered acc
 managed, restricted and withdrawn choices, timeouts, blocking, outage, missing fill and size
 rejection. The test measured slot geometry at 320, 390, 710 and 1440 CSS px. The intercepted
 browser requests did not expose the diagram canary or foreign cookies.
+
+The extended suite in `fdb47b2` passed 16 tests each on desktop and mobile WebKit 2311,
+including withdrawal while loading. Three cases per project were skipped by design (ownership
+on ad-off only, two Chromium probes). The saved Playwright HTML report recorded zero flaky or
+unexpected results. An ignored shell wrapper was edited during this run and returned 127 after
+the completed tests; use the unchanged CI configuration for release acceptance. This Linux
+WebKit run used locally supplied shared libraries. Real Safari and iOS devices remain untested.
+Separate Chromium and Firefox probes also passed the in-flight withdrawal scenario.
 
 The Playwright report attaches a JSON sample for each Chromium scenario. Decoded bytes include
 the page and observed resource entries. Layout-shift entries are summed for diagnostics, not
