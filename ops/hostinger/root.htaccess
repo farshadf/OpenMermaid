@@ -1,0 +1,23 @@
+# No PHP, SPA fallback or directory listings. Install into an empty website.
+Options -Indexes -MultiViews
+DirectoryIndex index.html
+ErrorDocument 404 /404.html
+RewriteEngine On
+RewriteRule "(^|/)\.(?!well-known/)" - [F,L]
+@ENTRY@
+RewriteCond %{HTTPS} !=on [OR]
+RewriteCond %{HTTP_HOST} !^@HOST@$ [NC]
+RewriteRule ^(.*)$ https://@ORIGIN@/$1 [R=308,L]
+
+Header always set Strict-Transport-Security "max-age=31536000"
+Header always set Content-Security-Policy "frame-ancestors 'self'"
+Header always set Referrer-Policy "no-referrer"
+Header always set Permissions-Policy "accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=(), fullscreen=(self), clipboard-write=(self)"
+Header always set X-Content-Type-Options "nosniff"
+Header always set X-Frame-Options "SAMEORIGIN"
+Header always set Cross-Origin-Opener-Policy "same-origin"
+Header always set Cross-Origin-Resource-Policy "same-origin"
+Header always set Cache-Control "public, max-age=0, must-revalidate"
+<Files "404.html">
+  Header always set X-Robots-Tag "noindex, nofollow"
+</Files>

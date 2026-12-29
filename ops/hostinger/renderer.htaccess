@@ -1,0 +1,6 @@
+# The opaque sandbox must be able to load the application-owned runtime.
+Header always unset X-Frame-Options
+Header always unset Cross-Origin-Opener-Policy
+Header always unset Cross-Origin-Resource-Policy
+Header always set Permissions-Policy "accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()"
+Header always set X-Robots-Tag "noindex, nofollow"
