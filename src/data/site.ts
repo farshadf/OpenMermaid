@@ -7,6 +7,7 @@ export const publicNavigation = [
   { href: '/editor/', label: 'Editor' },
   { href: '/templates/', label: 'Templates' },
   { href: '/guides/', label: 'Guides' },
+  { href: '/tools/', label: 'Tools' },
   { href: '/about/', label: 'About' },
 ] as const;
 

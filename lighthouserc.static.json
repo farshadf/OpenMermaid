@@ -11,7 +11,9 @@
         "http://localhost/guides/flowcharts/",
         "http://localhost/about/",
         "http://localhost/privacy/",
-        "http://localhost/security/"
+        "http://localhost/security/",
+        "http://localhost/tools/",
+        "http://localhost/tools/clean/"
       ],
       "numberOfRuns": 3,
       "settings": {

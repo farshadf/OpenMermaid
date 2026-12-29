@@ -430,3 +430,4 @@ if (errors.length > 0) {
 }
 
 console.log(`Built-site metadata and route checks passed for ${pages.length} HTML files.`);
+await import('./check-discovery.mjs');

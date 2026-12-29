@@ -13,6 +13,11 @@ const staticRoutes = [
   '/privacy/',
   '/security/',
   '/performance/',
+  '/tools/',
+  '/tools/validate/',
+  '/tools/clean/',
+  '/tools/svg/',
+  '/tools/png/',
 ];
 
 for (const route of staticRoutes) {
