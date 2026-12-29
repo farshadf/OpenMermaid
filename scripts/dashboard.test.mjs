@@ -70,7 +70,7 @@ test('operator jobs require an exact origin, token and known action', async (t) 
 });
 
 const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
-async function makePackage(t, mutate, legacy = false) {
+async function makePackage(t, mutate, legacy = false, images = []) {
   const reports = await mkdtemp(join(tmpdir(), 'om-handoff-'));
   t.after(() => rm(reports, { recursive: true, force: true }));
   const paths = [
@@ -81,9 +81,11 @@ async function makePackage(t, mutate, legacy = false) {
     'app.openmermaid.org/renderer/index.html',
     'app.openmermaid.org/renderer/.htaccess',
     'openmermaid.org/robots.txt',
+    ...images,
   ];
   if (!legacy) paths.push('app.openmermaid.org/robots.txt');
   function content(path) {
+    if (path.endsWith('.webp')) return 'diagram';
     if (!path.endsWith('/robots.txt')) return path;
     const policy = 'User-agent: *\nAllow: /\nDisallow: /renderer/\n';
     return path.startsWith('app.')
@@ -152,6 +154,31 @@ test('authenticated local jobs stage independent verified pairs, retaining earli
     );
   }
   assert.equal((await readdir(join(reports, 'handoffs'))).length, 3);
+});
+
+test('only accepts digest-named thumbnails shared by both package roots', async (t) => {
+  const name = '_assets/thumb-' + digest('diagram').slice(0, 24) + '.webp';
+  const pair = ['openmermaid.org/' + name, 'app.openmermaid.org/' + name];
+  const valid = await makePackage(t, undefined, false, pair);
+  const receipt = await releaseJob('verify-package', valid.packageId, valid.reports);
+  assert.equal(receipt.files, 10);
+  for (const paths of [
+    pair.slice(0, 1),
+    pair.map((path) => path.replace('_assets/', 'images/')),
+    pair.map((path) => path.replace(name, '_assets/thumb-' + '0'.repeat(24) + '.webp')),
+    pair.map((path) => path.replace(name, '_assets/other.webp')),
+  ]) {
+    const bad = await makePackage(t, undefined, false, paths);
+    await assert.rejects(
+      releaseJob('stage-update', bad.packageId, bad.reports),
+      /Invalid package record|Mismatched thumbnail pair/u,
+    );
+  }
+  await writeFile(join(valid.base, pair[0]), 'changed');
+  await assert.rejects(
+    releaseJob('stage-rollback', valid.packageId, valid.reports),
+    /File digest mismatch/u,
+  );
 });
 
 test('never stage mismatched, unsafe or altered package files', async (t) => {

@@ -16,6 +16,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 import { promisify } from 'node:util';
+import { isThumbnail } from './hostinger-assets.mjs';
 
 const root = new URL('../', import.meta.url);
 const run = promisify(execFile);
@@ -100,16 +101,24 @@ export async function verifyPackage(path, profile, expectedDigest) {
       ![pub, editor].includes(host) ||
       typeof name !== 'string' ||
       !name.split('/').every((part) => /^[\w.-]+$/u.test(part) && part !== '.' && part !== '..') ||
-      (!(aggregate && name === 'usage.php') &&
-        !/(?:\.(?:html|txt|js|css|png|svg|xml)|(?:^|\/)\.htaccess)$/u.test(name)) ||
       records.has(key) ||
       typeof sha256 !== 'string' ||
-      !/^[a-f0-9]{64}$/u.test(sha256)
+      !/^[a-f0-9]{64}$/u.test(sha256) ||
+      (!(aggregate && name === 'usage.php') &&
+        !isThumbnail(name, sha256) &&
+        !/(?:\.(?:html|txt|js|css|png|svg|xml)|(?:^|\/)\.htaccess)$/u.test(name))
     )
       throw Error('Invalid package record');
     records.set(key, sha256);
     for (let i = key.indexOf('/'); i !== -1; i = key.indexOf('/', i + 1))
       directories.add(key.slice(0, i));
+  }
+  for (const { host, path: name, sha256 } of data.files) {
+    if (
+      isThumbnail(name, sha256) &&
+      records.get((host === pub ? editor : pub) + '/' + name) !== sha256
+    )
+      throw Error('Mismatched thumbnail pair');
   }
   for (const required of [
     ...(aggregate ? [pub + '/usage.php', editor + '/usage.php'] : []),

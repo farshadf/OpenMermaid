@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { prepareTransition, exerciseTransition } from './hostinger-transition.mjs';
+import { isThumbnail } from './hostinger-assets.mjs';
 import {
   packageHostinger,
   publicHost as pub,
@@ -222,6 +223,11 @@ async function smokeApache(result, files) {
         (f) => f.host === host && f.path.endsWith('.js') && f.path.startsWith('_assets/'),
       );
       assert.match(request(host, '/' + asset.path, 200), /max-age=31536000, immutable/iu);
+      const thumbnail = files.find((f) => f.host === host && isThumbnail(f.path, f.sha256));
+      assert(thumbnail, 'Missing catalogue thumbnails for ' + host);
+      const image = request(host, '/' + thumbnail.path, 200);
+      assert.match(image, /Content-Type: image\/webp/iu);
+      assert.match(image, /max-age=31536000, immutable/iu);
     }
     const runtime = '/' + files.find((f) => f.path.startsWith('renderer/assets/runtime.')).path;
     const example = '/' + files.find((f) => f.path.startsWith('editor-examples/')).path;

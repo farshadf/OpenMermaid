@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { lstat, mkdir, mkdtemp, readFile, rename, writeFile, rm, readdir } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { isThumbnail } from './hostinger-assets.mjs';
 
 const project = fileURLToPath(new URL('../', import.meta.url));
 export const staging = process.env.PUBLIC_SITE_URL === 'https://test.openmermaid.org';
@@ -130,7 +131,7 @@ async function split(root, records) {
       )
     ) {
       editor.set(name, data);
-    } else if (/^(?:favicon\.svg|og-default\.png|_assets\/thumb-[a-f0-9]{24}\.webp)$/u.test(name)) {
+    } else if (name === 'favicon.svg' || name === 'og-default.png' || isThumbnail(name, sha256)) {
       editor.set(name, data);
       content.set(name, data);
     } else if (publicRoute(name)) {
