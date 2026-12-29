@@ -5,6 +5,13 @@
   "type": "module",
   "license": "MIT",
   "packageManager": "pnpm@10.34.5",
+  "pnpm": {
+    "overrides": {
+      "mermaid@11.16.1>dompurify": "$dompurify",
+      "mermaid@11.16.1>es-toolkit": "1.53.1",
+      "mermaid@11.16.1>katex": "0.18.2"
+    }
+  },
   "engines": {
     "node": ">=24 <25",
     "pnpm": ">=10 <11"
@@ -62,10 +69,10 @@
     "@codemirror/search": "6.7.1",
     "@codemirror/state": "6.7.1",
     "@codemirror/view": "6.43.6",
-    "dompurify": "3.4.12",
+    "dompurify": "3.5.2",
     "fflate": "0.8.3",
     "idb": "8.0.3",
-    "mermaid": "11.16.0",
+    "mermaid": "11.16.1",
     "preact": "10.29.7",
     "web-vitals": "5.3.0"
   },
