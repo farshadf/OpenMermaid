@@ -6,7 +6,7 @@ immutable snapshot links, sanitized SVG or PNG export, and privacy-preserving pe
 diagnostics without requiring an account, application backend, API key, ChatGPT connection, or
 runtime CDN.
 
-> Project status: v1 is under active development. Do not treat the current name, example domain, or preview deployment as launch clearance. Complete the release checklist, including name/domain/trademark review, before a public launch.
+> V2 is under verification. The [release checklist](docs/RELEASE_CHECKLIST.md) covers name, domain, and launch approvals. Production advertising is disabled.
 
 ## V2 plans
 
@@ -23,7 +23,7 @@ runtime CDN.
 - **Fast public pages.** Landing, guide, template, and policy pages are prerendered and do not ship Mermaid or CodeMirror JavaScript.
 - **Accessible authoring, honest claims.** The application targets WCAG 2.2 AA for its shell and preserves source, but does not claim arbitrary user-authored diagrams are automatically accessible.
 
-## V1 capabilities
+## V2 capabilities
 
 - Strict TypeScript, Astro static output, and one Preact editor island
 - CodeMirror 6 source editing, search, history, diagnostics, keyboard commands, and maintained Mermaid snippets
@@ -32,6 +32,8 @@ runtime CDN.
 - Imports for `.mmd`, `.mermaid`, text, and Mermaid-fenced Markdown
 - Source, sanitized SVG, and PNG exports at 1x/2x/3x with transparent, light, or dark backgrounds
 - Sandboxed live preview with bounded rendering, stale-result suppression, and last-valid-preview retention
+- Exact guide and template drafts with a source-matched example image while the interactive renderer starts
+- Local validation, source cleanup, SVG and PNG workflows under `/tools/`
 - Fragment snapshot sharing with compressed and decompressed size limits
 - Static templates, substantive guides, canonical metadata, structured data, sitemap, robots policy, and `llms.txt`
 - Lighthouse CI, opt-in local Web Vitals history, and an optional aggregate CrUX reporting workflow
@@ -40,7 +42,7 @@ runtime CDN.
 - Simulated agency advertising on approved public detail pages, isolated from the
   editor by a separate hostname and disabled in the default build
 
-Version 1 deliberately excludes accounts, a document backend, cloud sync, collaboration, public
+The standalone application excludes accounts, a document backend, cloud sync, collaboration, public
 galleries, general-purpose analytics, session replay, identity tracking, AI, ChatGPT code, active
 editor advertising, service workers/offline guarantees, PDF, JPEG, and a visual drag-and-drop
 builder. Aggregate template-use reporting and the public-content agency simulation are optional
@@ -88,9 +90,12 @@ pnpm test:metadata      # links, metadata, chunks, robots, and sitemap
 pnpm test:advertising   # mode, routes, provider isolation, and manifest
 pnpm test:deployment    # hardened Docker image and Caddy HTTP contract
 pnpm test:deployment:browser # deployed editor/renderer smoke (needs Chromium)
+pnpm test:split-deployment # disposable dual-host test; rebuilds dist, use another checkout
 pnpm test:independence  # standalone dependency/environment contract
 pnpm test:licenses      # dependency-license policy
 pnpm sbom               # CycloneDX software bill of materials
+pnpm performance:editor # local cold and warm browser measurements
+pnpm performance:library # search, persistence and recovery up to 1,000 documents
 pnpm performance:crux   # optional aggregate production field report
 ```
 
@@ -180,7 +185,7 @@ Automated dependency updates are configured with Dependabot. Release CI runs fro
 
 A future ChatGPT App can be a separately deployed widget and MCP service that imports the shared contracts. It may accept explicit source or an Open Mermaid URL from the active chat, open a fullscreen-capable editor, and return a result only after an explicit **Send to chat** action. It cannot depend on arbitrary transcript access or scrape `chatgpt.com/share` pages. See [docs/FUTURE_INTEGRATIONS.md](docs/FUTURE_INTEGRATIONS.md).
 
-AI generation, if introduced, must use separately approved funding, user-supplied credentials, or another non-owner-funded model and enter through the same validated document-creation path. There is no speculative AI interface in v1.
+AI generation, if introduced, must use separately approved funding, user-supplied credentials, or another non-owner-funded model and enter through the same validated document-creation path. The editor has no AI interface.
 
 ## License and affiliation
 

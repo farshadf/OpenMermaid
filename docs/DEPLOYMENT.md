@@ -3,8 +3,8 @@
 Open Mermaid ships as a static `dist/` artifact. No Node process, database, account service, API
 key, OpenAI/ChatGPT connection, or server-side rendering is required for the application runtime.
 An optional aggregate template-use profile adds a separately packaged same-origin collector; the
-static application remains fully functional without it. Agency advertising is another explicit
-artifact mode and requires distinct public-content and editor hostnames.
+static application remains fully functional without it. Agency mode accepts only simulated
+identifiers and test origins. The production release profile keeps advertising off.
 
 Use [PRODUCTION_ADS_ROLLOUT.md](PRODUCTION_ADS_ROLLOUT.md) before building or promoting an
 agency-enabled artifact. A valid build is necessary but is not provider, consent, legal, or
@@ -19,29 +19,33 @@ operational approval.
 - final distinct HTTPS editor origin with no path component
 - explicit decision to enable indexing
 - explicit `PUBLIC_TELEMETRY_MODE=off|aggregate` decision; unset defaults to `off`
-- explicit `PUBLIC_AD_MODE=off|placeholder|agency` decision; unset defaults to `off`
+- `PUBLIC_AD_MODE=off`; placeholders are unindexed layout previews only
 - one canonical domain decision recorded according to `DOMAIN_SELECTION.md`
 - completed name, domain, trademark, privacy, security, license, accessibility, and browser review
 
-Build from a clean checkout:
+Build from a clean checkout. Replace both example origins with cleared hostnames. Keep the
+same exported values for every artifact check. Run split-host, telemetry, and advertising
+rehearsals in separate checkouts because those commands replace their own `dist/`.
 
 ```bash
 corepack enable
-pnpm install --frozen-lockfile
-PUBLIC_SITE_URL=https://diagrams.example.org \
-PUBLIC_EDITOR_ORIGIN=https://app.diagrams.example.org \
-PUBLIC_INDEX_SITE=true \
-PUBLIC_TELEMETRY_MODE=off \
-PUBLIC_AD_MODE=off \
+pnpm install --frozen-lockfile --ignore-scripts
+export PUBLIC_SITE_URL=https://diagrams.example.org
+export PUBLIC_EDITOR_ORIGIN=https://app.diagrams.example.org
+export PUBLIC_INDEX_SITE=true
+export PUBLIC_TELEMETRY_MODE=off
+export PUBLIC_AD_MODE=off
 pnpm build:release
+pnpm test:artifact
 pnpm test:metadata
 pnpm test:independence
 pnpm test:licenses
 pnpm sbom
-pnpm test:deployment:browser
+OPEN_MERMAID_RETAIN_VERIFIED_IMAGE=true pnpm test:deployment:browser
+sha256sum dist/openmermaid-artifact-manifest.json pnpm-lock.yaml
 ```
 
-Archive `dist/`, the commit identifier, lockfile, test report, license report, SBOM, and artifact checksum together. Deploy exactly the tested artifact; do not rebuild it inside a provider with different tool versions.
+After a successful check, use the printed `open-mermaid:verified-…` tag for the container inventory and image scan. Verify the image ID before promotion. Archive `dist/`, the commit identifier, lockfile, test report, license report, SBOMs, image ID and artifact checksum together. Deploy exactly the tested artifact; do not rebuild it inside a provider with different tool versions.
 
 ## Preview deployments
 

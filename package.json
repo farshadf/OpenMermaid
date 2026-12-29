@@ -41,7 +41,7 @@
     "test:independence": "node scripts/check-independence.mjs",
     "test:licenses": "node scripts/check-licenses.mjs",
     "test:compliance": "pnpm test:licenses && pnpm sbom",
-    "test:all": "pnpm check && pnpm test:coverage && pnpm test:e2e && pnpm test:metadata && pnpm test:independence && pnpm test:deployment:browser && pnpm test:compliance",
+    "test:all": "pnpm check && pnpm test:coverage && pnpm test:artifact-contract && pnpm test:metadata && pnpm test:independence && playwright test && pnpm test:deployment:browser && pnpm test:compliance",
     "audit": "pnpm audit --prod",
     "lighthouse": "pnpm lighthouse:static && pnpm lighthouse:editor",
     "lighthouse:static": "lhci autorun --config=lighthouserc.static.json",
