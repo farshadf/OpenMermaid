@@ -6,30 +6,45 @@ Development checkpoint, not a production authorization. Default profile: unindex
 
 The [editor timing report](evidence/V2_EDITOR.md) separates the preserved V1 measurements from candidate results. The reference guide failures and invalid same-page share measurements are not successful launches.
 
-The build including the native composition fix (`56cdbdd`, before subsequent rehearsal and documentation changes) checked 166 source files without diagnostics. It emitted 63 HTML pages. Metadata and discovery checks covered 61 canonical URLs, 48 maintained examples and 212 artifact records. The independence check confirmed both optional services were off. Editor JS totaled 221,909 gzip bytes across chunks; the full isolated renderer was 957,573 gzip bytes. These are bundle sizes, not startup transfers. The 220 unit checks passed. This checkpoint does not establish final release readiness.
+## Release candidate 2.0.0-rc.1
 
-| ID  | Change and current evidence                                                                                                                      | Remaining release evidence                                              |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------- |
-| 01  | Chromium harness, `pnpm performance:editor`; smoke captures separate image and live metrics                                                      | Matched full matrix, negative controls                                  |
-| 02  | CrUX origin routing, local diagnostics and history, unit and Chromium checks                                                                     | Field data unavailable, check indexed build                             |
-| 03  | Dual-host Caddy isolation and legacy continuity, off and aggregate worktree tests                                                                | Repeat after merge, owner inventory of legacy origins                   |
-| 04  | Editor-only preference, persistent template creation guard, aggregate proxy                                                                      | Repeat collector and browser gates on integrated source                 |
-| 05  | Immediate explicit work, 80 ms typing delay with backoff, native composition capture                                                             | Full scheduling, export and security regressions                        |
-| 06  | Fingerprinted private runtime, manifest assertions, stale asset retry                                                                            | Reproducibility, delivery profiles                                      |
-| 07  | Full renderer retained as control                                                                                                                | Prototype decision and ADR                                              |
-| 08  | [Reference and candidate library measurements](evidence/V2_LIBRARY.md), 30 cases                                                                 | Integrated workspace regression suite                                   |
-| 09  | Deferred example index, digest assets, share precedence                                                                                          | Exhaustive route handoff and storage failure                            |
-| 10  | Early frame, static preview, latest-edit handoff. Four launch tests passed in Chromium, Firefox, WebKit and emulated mobile WebKit after IME fix | Cold timings, real devices                                              |
-| 11  | Image dimensions, task links, syntax help                                                                                                        | Accessibility and manual review                                         |
-| 12  | Verification-only build and agency gates                                                                                                         | Actual owner, domain and account checks                                 |
-| 13  | Explicit 44-page inventory and synthetic contract                                                                                                | Integrated negative and combined profiles                               |
-| 14  | Consent and failure simulations                                                                                                                  | Integrated browser matrix and later real CMP review                     |
-| 15  | Worktree off → simulation → off rehearsal                                                                                                        | Repeat with integrated image digests                                    |
-| 16  | Three new recipes and one guide, catalogue v3                                                                                                    | Thumbnail and catalogue verification                                    |
-| 17  | Validator, cleaner, SVG and PNG launchers, Chromium checks                                                                                       | Integrated utility matrix; formatting deferred pending round-trip proof |
-| 18  | Generated machine index, canonical, sitemap and reachability checks                                                                              | Indexed profile, lab results, editorial follow-up                       |
-| 19  | [Approval and rollback model](V2_PLAN.md#release-statechart)                                                                                     | No live activation authorized                                           |
-| 20  | Retain one proposed stripe; no traffic evidence                                                                                                  | No expansion without separate review                                    |
+Application checkpoint `f2642da` includes the patched dependencies, regenerated diagrams, storage recovery and catalogue changes. The operator dashboard, packaging and later test harnesses are separate from the browser artifact. Node 24.18.0, pnpm 10.34.5, frozen script-free install. Lock SHA-256: `58d52d8daaaf1a443339894c7f53fea03f0bcb2246eb57f7f46dcad4d61d9058`.
+
+| Local profile                             | SHA-256                                                            | Evidence                                                                                                        |
+| ----------------------------------------- | ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| Unindexed default manifest                | `a50fd565e03836136236595791eb1c7d7121ac5a4d5055edca6e9c48f3f06322` | Two identical builds, 212 files, 6,906,859 bytes                                                                |
+| Indexed .org manifest                     | `4f2555a47f7f807a55de558aeb578a8b97d73c35a9673fc92755a39efd9af9d0` | Metadata and independence, 212 files, 6,910,760 bytes                                                           |
+| [Hostinger roots](HOSTINGER.md) inventory | `9d6d7ddf2cadf907fa35fc6c9611e9a1b0ef0b65a653f04ce99de9f153588a4a` | 142 public and 88 editor files. Repeat packaging, negative tests and loopback Apache checks passed              |
+| Initial static container, rejected        | `8efdd89c18877cf3c0fc91ad193b7acf8286598eec077d95a95e1dfc8e39af4c` | Caddy and Chromium passed. Grype 0.124.0 with 2026-12-28 database failed the high-severity gate. Do not promote |
+
+Both application profiles are ad-off and telemetry-off. The default artifact passed discovery (63 HTML documents, 61 canonical pages), 48 example checks, bundle budgets and independence. The default JavaScript total across application chunks is 224,930 gzip bytes, not the startup transfer. CSS is 11,539 bytes; Vitals bootstrap 2,287 and deferred runtime 5,930. The isolated full renderer is 961,521 bytes at gzip level 9. The benchmark uses default gzip settings.
+
+The [private local dashboard](OPERATIONS.md) is not part of either static root. Three boundary tests and a Chromium verification job passed. At 320 CSS pixels the page had no horizontal overflow. Remote monitoring, registry checks and uploads do not run on page load. No live hosting, account or traffic evidence is implied.
+
+| ID  | Local evidence                                                                                              | Remaining gate                                             |
+| --- | ----------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| 01  | V1 360 observations plus 30 corrected share trials                                                          | Candidate matrix and negative controls                     |
+| 02  | Local diagnostics and opt-out sync, two mocked CrUX checks for split routing and missing data               | Field data unavailable                                     |
+| 03  | Caddy split origins, legacy continuity, opt-in and ad-off profiles passed at `1b12091`                      | Owner inventory of prior origins and real TLS              |
+| 04  | Editor-only preference, one POST across reload, collector persistence and threshold checks                  | Separate collector image review before enabling            |
+| 05  | Immediate explicit work, typing backoff, IME fix, cross-engine launch tests                                 | Integrated scheduling and export regression                |
+| 06  | Content hashes, stale asset retry, deterministic builds and artifact integrity checks                       | Confirm actual host caching                                |
+| 07  | Full renderer control and [family prototype](RENDERER_EXPERIMENT.md), cross-engine cache and fallback smoke | Timing decision and ADR                                    |
+| 08  | [Library measurements](evidence/V2_LIBRARY.md), 30 cases and recovery checks                                | Integrated workspace suite                                 |
+| 09  | 48 exact Chromium launches with digest, both widths, quota failures and share precedence                    | Integrated cross-engine repeat                             |
+| 10  | Early frame, matching preview, latest-edit handoff, standalone launch matrix                                | Cold timings, real devices                                 |
+| 11  | [Catalogue and accessibility](evidence/V2_CATALOGUE.md), 52 Chromium checks including one rerun             | Human screen-reader and actual zoom review                 |
+| 12  | Passive verification-only fixture and invalid input gates                                                   | Actual owner, domain and account checks                    |
+| 13  | 44 explicitly approved synthetic placements and mutation suite                                              | Real vendor review                                         |
+| 14  | [Simulated consent and failure matrix](V2_AD_REHEARSAL.md)                                                  | Real CMP, mobile and reporting checks                      |
+| 15  | Digest-bound off → simulation → off, also tested with aggregate                                             | Repeat on final image                                      |
+| 16  | Three recipes and troubleshooting guide, 40 individually matched thumbnails                                 | Editorial review and launch                                |
+| 17  | Four local tools, keyboard and cleanup flows                                                                | Formatting intentionally deferred pending round-trip proof |
+| 18  | Indexed and unindexed discovery, canonical and machine indexes                                              | Lab scores, publication and search evidence                |
+| 19  | [Release statechart](V2_PLAN.md#release-statechart), local rehearsals                                       | No live activation authorized                              |
+| 20  | Retain one proposed stripe; no evidence for expansion                                                       | Matched real traffic and revenue periods                   |
+
+No previous production artifact has been identified. For first publication, rollback means restoring the previous hosting state, not deploying a synthetic fixture. For upgrades retain both previous roots, routing, inventory and previous editor origin. Never roll back browser data. The optional services remain independent of editor access.
 
 ## Editorial record
 
