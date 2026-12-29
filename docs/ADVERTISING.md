@@ -16,6 +16,9 @@ For the ordered account, consent, build, deployment, verification, monitoring, a
 procedure, use [PRODUCTION_ADS_ROLLOUT.md](PRODUCTION_ADS_ROLLOUT.md). Its launch blockers are
 mandatory even when the agency build contract passes.
 
+The [local rehearsal evidence](V2_AD_REHEARSAL.md) records what the simulation verified and
+what remains open. Never reuse those fixture identifiers on production origins.
+
 ## Non-negotiable boundary
 
 Agency code and editor storage must use different hostnames:
@@ -147,17 +150,17 @@ Agency code must never receive from Open Mermaid:
 The enforced hostname split, route allowlist, absence of a cross-origin message bridge, host-only
 cookie policy, and browser request-capture tests protect this boundary.
 
-## Google AdSense adapter
+## Proposed Google AdSense adapter
 
-The first adapter uses a manually positioned horizontal AdSense unit. Open Mermaid does not use
-Auto ads or a tag manager. The provider bootstrap:
+The proposed integration would use a manually positioned horizontal AdSense unit. Open Mermaid
+does not use Auto ads or a tag manager. A future approved provider bootstrap would:
 
-1. finds the typed `google-adsense` placement;
-2. compares `location.origin` with the build-time public origin;
-3. validates the public publisher ID shape;
-4. creates the official asynchronous AdSense loader;
-5. queues the reviewed ad unit once;
-6. retains the reserved box on loader failure.
+1. find the typed `google-adsense` placement;
+2. compare `location.origin` with the build-time public origin;
+3. validate the public publisher ID against the approved account;
+4. follow the approved CMP and asynchronous AdSense loader sequence;
+5. queue the reviewed ad unit once, only when permitted;
+6. retain the reserved box on loader failure.
 
 Do not place AdSense inside an application-created iframe. Google's publisher policy does not
 permit that integration, and cross-domain frames can interfere with provider viewability
