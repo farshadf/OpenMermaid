@@ -32,7 +32,6 @@ const jsonLd = {
   headline: guide.title,
   description: guide.description,
   dateModified: guide.updatedAt,
-  datePublished: guide.updatedAt,
   inLanguage: 'en',
   isAccessibleForFree: true,
   url: new URL(canonicalPath, Astro.site).toString(),
@@ -57,6 +56,7 @@ const jsonLd = {
     <header class="page-hero page-hero--compact">
       <p class="eyebrow">Mermaid guide · {guide.readingMinutes} minute read</p>
       <h1>{guide.title}</h1>
+      <a class="button" href={editorHref(`?guide=${guide.slug}`)}>Edit this example</a>
       <p class="lede">{guide.description}</p>
       <p class="muted">Reviewed {guide.updatedAt}</p>
     </header>
@@ -72,12 +72,8 @@ const jsonLd = {
           assetPath={`/examples/guides/${guide.slug}.svg`}
         />
         <SourceBlock source={guide.source} />
-        <p class="callout">
-          The source-faithful rendering above is generated and sanitized at release time, so this
-          guide ships no Mermaid or editor JavaScript. Open it in the editor for live feedback.
-        </p>
         <div class="button-row">
-          <a class="button" href={editorHref()}>Try it in the editor</a>
+          <a class="button" href={editorHref(`?guide=${guide.slug}`)}>Try it in the editor</a>
           <a class="button-secondary" href="/templates/">Browse templates</a>
         </div>
       </section>
