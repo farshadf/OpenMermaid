@@ -12,6 +12,7 @@ runtime CDN.
 
 - [V2 strategy and service review](docs/V2_PLAN.md) records the performance baseline, business assumptions, and six delivery phases.
 - [V2 implementation plan](docs/V2_IMPLEMENTATION_PLAN.md) defines the work items, dependencies, tests, and release decisions. Start with V2-01.
+- [V2 verification ledger](docs/V2_VERIFICATION.md) tracks integrated checks, local experiments and owner decisions.
 
 ## Product principles
 
