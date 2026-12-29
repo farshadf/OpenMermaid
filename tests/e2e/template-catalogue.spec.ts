@@ -47,7 +47,15 @@ for (const colorScheme of ['light', 'dark'] as const) {
     for (const slug of ['release-gantt-recipe', 'oauth-code-recipe', 'order-schema-recipe']) {
       const thumbnail = page.locator(`[data-slug="${slug}"] img`);
       await expect(thumbnail).toHaveAttribute('src', `/examples/templates/${slug}.svg`);
-      await thumbnail.scrollIntoViewIfNeeded();
+      // Scroll the layout box, not a deferred descendant. WebKit can treat
+      // the latter as visible while it is still below the viewport.
+      await page
+        .locator(`[data-slug="${slug}"]`)
+        .evaluate((card) => card.scrollIntoView({ block: 'center', behavior: 'instant' }));
+      await expect(thumbnail).toBeInViewport();
+      await expect
+        .poll(() => thumbnail.evaluate((img: HTMLImageElement) => img.naturalWidth))
+        .toBeGreaterThan(0);
       await thumbnail.evaluate(async (img: HTMLImageElement) => img.decode());
       await expect(thumbnail).toBeVisible();
       if (process.env.OPEN_MERMAID_CAPTURE_CATALOGUE === 'true') {

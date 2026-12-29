@@ -33,3 +33,24 @@ The pilot covers 40 existing examples and one guided recipe. Search, Diagram Fin
 - The integration coverage run passed at 86.55% statements, 81.32% branches, 85.71% functions and 88.20% lines for the configured scope. The default coverage directory was not writable. Use a fresh directory with `pnpm test:coverage --maxWorkers=2 --coverage.reportsDirectory=<directory>`.
 
 **Open:** Run the [first-time user trial](V3_PILOT.md) before multiplying the forms. No participants have been scored. Complete the remaining browser, manual accessibility, performance and deployment rehearsals before a release decision. Keep production unchanged.
+
+## Pilot hardening
+
+At `87eee10`, the first click after typing survived search blur. The usage event was split from the public catalogue so the editor package no longer pulled in the public UI when counts were enabled. All 32 focused pilot checks passed across Chromium, Firefox, WebKit and mobile WebKit, including failed saves, incoming snapshots and axe checks. Earlier broad Chromium and Firefox testing had 246 passes, 99 skips and one timeout opening a guide. That exhaustive test passed in isolation over all 49 examples. The full browser matrix still needs a clean release run.
+
+Local release rehearsals used the application at `998237e` with the build, catalogue and Hostinger test changes included in `87eee10`. Both production-shaped builds passed metadata, independence, artifact validation and `node scripts/test-hostinger.mjs --apache --browser`. Each ID below is the SHA-256 of the package inventory covering both hosts. They are **not deployment approvals**.
+
+| Profile                                          | Package inventory SHA-256                                          |
+| ------------------------------------------------ | ------------------------------------------------------------------ |
+| Static, telemetry and advertising off            | `7399cb48c6bf24507eebe8107fd505cb84fc7d41baed291b9d0d6dd19ce9aee6` |
+| Opt-in aggregate, ownership tag, advertising off | `03d6cfa7fe21f91752cec7026358a369d3dfa6458722d6d3d420fe2cd9965f21` |
+
+Apache denied PHP execution on loopback. The browser rehearsal simulated unavailable counts and exercised search, preview, customization and saving across origins. The separate collector suite passed with a temporary PHP 8.5 CLI and PDO SQLite. The host PHP 8.4 CLI lacked the driver. Dependency licenses and SBOM generation passed. No upload, provider, DNS or dashboard changes were made.
+
+## Catalogue stress test
+
+The [Studio benchmark](PERFORMANCE_MEASUREMENT.md#templates-studio) initially measured 183 ms search p95 and 37.5 ms answer p95 with HTTP caching enabled. An earlier intercepted run disabled caching and is not comparable. Reusing normalized search tokens and deferring offscreen layout brought search below budget. The optimized noindex manifest is `6e549f55177d35c1c95cee030e5b88898da05bc319c175c1744670e513ee9db5`. The eager catalogue graph is 13,774 raw and 5,711 gzip bytes. Build, metadata, independence and 151 template unit tests passed.
+
+Three runs measured search p95 of 83.2, 67.2 and 67.6 ms and answer p95 of 51.8, 49.3 and 34.4 ms. With the additional render timing checks, a fourth run measured 66.7 and 49.5 ms, respectively. Cold Finder opening took 137 ms. Guided preview was ready at 1,222 ms and four edits took 173 to 214 ms each at 4× slowdown. These are local measurements on repeated examples, not field evidence.
+
+The earlier `87eee10` desktop Gantt smoke sample took 119 ms to source and 369 ms to live preview cold, then 54 ms and 295 ms warm. Do not infer a release improvement from individual samples. Rerun the full comparison, Lighthouse, complete browser suite, both package profiles and rollback rehearsal against the eventual candidate.

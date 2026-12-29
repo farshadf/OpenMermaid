@@ -4,6 +4,14 @@ Open Mermaid measures performance in three layers. Each layer answers a differen
 
 ## 1. Lab regression gates
 
+### Templates Studio
+
+Run `pnpm performance:studio` after building the default noindex profile. The harness verifies the manifest and serves the built application on loopback. It repeats existing cards with distinct test IDs to simulate 200 entries, preserving the browser cache. This exercises layout and matching cost, not the editorial quality or download weight of 200 distinct diagrams. It does not modify the built site.
+
+Chromium runs at 1440 × 900 and 4× CPU slowdown. The script replays 50 queries, including corrections and clearing the search, then cycles through 50 first-question answers, returning to the start between choices. Two animation frames approximate the next paint. The command fails if either warm p95 exceeds 100 ms. It reports cold Finder opening separately. The release measurement waits for the live renderer and the expected date after each of four edits. It does not count a cached example image as a render.
+
+Run on an otherwise idle machine. Review raw milliseconds, browser, workload and artifact hash in `reports/v3-performance/`. Do not substitute this synthetic test for field INP, task completion trials, or a release benchmark of the actual expanded catalogue.
+
 ### Editor comparisons
 
 Run `pnpm performance:editor` on each verified default artifact, in separate worktrees on the same quiet machine. Keep the benchmark code, browser version, fixtures and hardware fixed. Run the V2 harness from the artifact's working directory; use `--legacy` only for the V1 reference that opens the wrong guide. Keep the Git revision of the built source alongside the manifest digest, especially if the harness lives in a different checkout. The script does not rebuild. The default run writes raw cold/warm samples to `reports/v2-performance/` for all three profiles, twelve scenarios and five repetitions each (360 observations). Check the final count before accepting either report.

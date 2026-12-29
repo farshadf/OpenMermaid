@@ -30,10 +30,11 @@ export async function startServer(manifest, profile, rendererDelay, experiments 
   const requests = [];
   // Experimental assets stay in memory. Never write them to a release artifact.
   for (const [path, contents] of experiments) {
-    if (!path.startsWith('/renderer/')) throw new Error('Unexpected experiment path');
+    if (!path.startsWith('/renderer/') && path !== '/templates/')
+      throw new Error('Unexpected experiment path');
     const data = gzipSync(contents);
     assets.set(path, {
-      mime: path === '/renderer/' ? types['.html'] : types['.js'],
+      mime: path.endsWith('/') ? types['.html'] : types['.js'],
       data,
       etag: '"' + createHash('sha256').update(contents).digest('hex') + '"',
     });

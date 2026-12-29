@@ -20,14 +20,27 @@ export function normalizeCatalogueText(value: string): string {
   );
 }
 
-function indexItem<T extends SearchItem>(item: T) {
+// The search fields are readonly. Reuse their normalized tokens across keystrokes
+// without retaining a discarded picker or depending on mutable usage counts.
+const index = new WeakMap<SearchItem, ReturnType<typeof tokenize>>();
+
+function tokenize(item: SearchItem) {
   const name = normalizeCatalogueText(item.name);
   const directive = normalizeCatalogueText(item.directive);
   const aliases = item.aliases.map(normalizeCatalogueText);
   const words = [name, directive, ...aliases, normalizeCatalogueText(item.searchText)]
     .join(' ')
     .split(' ');
-  return { item, name, directive, aliases, words };
+  return { name, directive, aliases, words };
+}
+
+function indexItem<T extends SearchItem>(item: T) {
+  let fields = index.get(item);
+  if (!fields) {
+    fields = tokenize(item);
+    index.set(item, fields);
+  }
+  return { item, ...fields };
 }
 
 function score(
