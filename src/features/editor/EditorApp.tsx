@@ -152,6 +152,7 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
   const [renderRevision, setRenderRevision] = useState(0);
   const [rendererActive, setRendererActive] = useState(false);
   const [tool, setTool] = useState<EditorTool>();
+  const [ToolLauncher, setToolLauncher] = useState<typeof import('./ToolLauncher').ToolLauncher>();
   const [exampleDigest, setExampleDigest] = useState<string>();
   const [retryLaunch, setRetryLaunch] = useState(false);
   const [pngScale, setPngScale] = useState<PngScale>(2);
@@ -205,6 +206,23 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
     toastSequenceRef.current += 1;
     setToast({ id: toastSequenceRef.current, message, ...options });
   }, []);
+
+  useEffect(() => {
+    if (!tool) return;
+    let cancelled = false;
+    void import('./ToolLauncher')
+      .then(({ ToolLauncher: Launcher }) => {
+        if (!cancelled) setToolLauncher(() => Launcher);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setTool(undefined);
+        showToast('Could not load this tool. Reopen the tool link to retry.', { tone: 'error' });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [tool, showToast]);
 
   useEffect(() => {
     if (toast === undefined) return;
@@ -1263,6 +1281,18 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
         </div>
       </main>
 
+      {tool && ToolLauncher && (
+        <ToolLauncher
+          tool={tool}
+          onClose={() => setTool(undefined)}
+          onCreate={async (source) => {
+            const created = await createDocument({ source });
+            if (!created) return false;
+            setMobilePane('preview');
+            return true;
+          }}
+        />
+      )}
       <TemplateDialog
         open={dialog === 'templates'}
         templates={templateCatalog ?? []}

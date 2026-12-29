@@ -1,0 +1,42 @@
+---
+import Breadcrumbs from '../../components/static/Breadcrumbs.astro';
+import { tools } from '../../data/tools';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+const breadcrumbs = [
+  { href: '/', label: 'Home' },
+  { href: '/tools/', label: 'Tools' },
+];
+---
+
+<BaseLayout
+  title="Mermaid tools"
+  description="Validate Mermaid, review pasted source and convert diagrams to SVG or PNG using the local editor."
+  breadcrumbs={breadcrumbs}
+>
+  <div class="shell">
+    <Breadcrumbs items={breadcrumbs} />
+    <header class="page-hero page-hero--compact">
+      <h1>Mermaid tools</h1>
+      <p class="lede">
+        Pick a task to see a worked example. Enter your own source only in the editor, where it
+        stays on this device.
+      </p>
+    </header>
+    <div class="resource-grid">
+      {
+        tools.map((tool) => (
+          <article class="resource-card">
+            <h2>
+              <a href={`/tools/${tool.id}/`}>{tool.title}</a>
+            </h2>
+            <p>{tool.summary}</p>
+            <a class="text-link" href={`/tools/${tool.id}/`}>
+              {tool.action} →
+            </a>
+          </article>
+        ))
+      }
+    </div>
+  </div>
+</BaseLayout>
