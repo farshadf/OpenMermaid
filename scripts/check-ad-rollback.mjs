@@ -1,10 +1,14 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { chromium, expect } from '@playwright/test';
 
-const [off, agency] = process.argv.slice(2);
+const [off, agency, offDigest, agencyDigest] = process.argv.slice(2);
 for (const id of [off, agency]) assert.match(id, /^sha256:[0-9a-f]{64}$/u);
 assert.notEqual(off, agency);
+if (offDigest || agencyDigest) {
+  for (const digest of [offDigest, agencyDigest]) assert.match(digest, /^[0-9a-f]{64}$/u);
+}
 const site = 'https://openmermaid.test';
 const editor = 'https://app.openmermaid.test';
 const source = 'flowchart LR\n  Keep --> RollbackCanary';
@@ -61,6 +65,7 @@ try {
     container = docker(
       'run',
       '--detach',
+      '--pull=never',
       '--read-only',
       '--cap-drop=ALL',
       '--security-opt=no-new-privileges',
@@ -71,6 +76,19 @@ try {
       id,
     );
     const active = id === agency;
+    const manifest = execFileSync('docker', [
+      'exec',
+      container,
+      'cat',
+      '/usr/share/nginx/html/openmermaid-artifact-manifest.json',
+    ]);
+    const digest = createHash('sha256').update(manifest).digest('hex');
+    assert.equal(
+      JSON.parse(manifest.toString('utf8')).buildProfile.adMode,
+      active ? 'agency' : 'off',
+    );
+    const expected = active ? agencyDigest : offDigest;
+    if (expected) assert.equal(digest, expected, 'Image contains a stale or unverified artifact');
     await expect
       .poll(async () => (await page.goto(site + '/healthz').catch(() => null))?.status(), {
         timeout: 45000,
@@ -122,7 +140,7 @@ try {
     assert.equal(count, index === 0 ? 0 : 2);
     assert.deepEqual(violations, []);
     assert.deepEqual(await context.cookies(), []);
-    console.log('Verified', active ? 'synthetic agency' : 'off', id);
+    console.log('Verified', active ? 'synthetic agency' : 'off', id, 'manifest', digest);
   }
 } finally {
   stop();
