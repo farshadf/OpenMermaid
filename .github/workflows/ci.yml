@@ -269,14 +269,15 @@ jobs:
       - name: Install frozen dependencies without lifecycle scripts
         run: pnpm install --frozen-lockfile --ignore-scripts
 
-      - name: Install Chromium for network-isolated rehearsals
-        run: pnpm exec playwright install --with-deps chromium
+      - name: Install browsers for network-isolated rehearsals
+        run: pnpm exec playwright install --with-deps chromium firefox webkit
 
       - name: Verify ownership without serving and capture ad-off control
         run: |
           pnpm build:release
           pnpm test:metadata
           pnpm exec playwright test advertising -c playwright.advertising.config.ts --project=chromium
+          sha256sum dist/openmermaid-artifact-manifest.json | cut -d' ' -f1 > reports/off.sha256
           docker build --iidfile reports/off.iid .
         env:
           PUBLIC_SITE_URL: https://openmermaid.test
@@ -296,9 +297,10 @@ jobs:
           pnpm test:metadata
           pnpm test:independence
           node scripts/test-advertising-mutations.mjs
-          pnpm exec playwright test advertising -c playwright.advertising.config.ts --project=chromium
+          pnpm exec playwright test advertising -c playwright.advertising.config.ts
+          sha256sum dist/openmermaid-artifact-manifest.json | cut -d' ' -f1 > reports/agency.sha256
           docker build --iidfile reports/agency.iid .
-          sh scripts/rehearse-advertising.sh "$(cat reports/off.iid)" "$(cat reports/agency.iid)"
+          sh scripts/rehearse-advertising.sh "$(cat reports/off.iid)" "$(cat reports/agency.iid)" "$(cat reports/off.sha256)" "$(cat reports/agency.sha256)"
         env:
           PUBLIC_SITE_URL: https://openmermaid.test
           PUBLIC_EDITOR_ORIGIN: https://app.openmermaid.test

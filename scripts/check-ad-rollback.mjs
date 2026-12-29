@@ -7,9 +7,8 @@ import { TelemetryCollector, loadCollectorConfig } from '../services/telemetry/s
 const [off, agency, offDigest, agencyDigest] = process.argv.slice(2);
 for (const id of [off, agency]) assert.match(id, /^sha256:[0-9a-f]{64}$/u);
 assert.notEqual(off, agency);
-if (offDigest || agencyDigest) {
-  for (const digest of [offDigest, agencyDigest]) assert.match(digest, /^[0-9a-f]{64}$/u);
-}
+for (const digest of [offDigest, agencyDigest]) assert.match(digest, /^[0-9a-f]{64}$/u);
+assert.notEqual(offDigest, agencyDigest);
 const site = 'https://openmermaid.test';
 const editor = 'https://app.openmermaid.test';
 const aggregate = process.env.PUBLIC_TELEMETRY_MODE === 'aggregate';
@@ -118,7 +117,7 @@ try {
     assert.equal(profile.adMode, active ? 'agency' : 'off');
     assert.equal(profile.telemetryMode, aggregate ? 'aggregate' : 'off');
     const expected = active ? agencyDigest : offDigest;
-    if (expected) assert.equal(digest, expected, 'Image contains a stale or unverified artifact');
+    assert.equal(digest, expected, 'Image contains a stale or unverified artifact');
     await expect
       .poll(async () => (await page.goto(site + '/healthz').catch(() => null))?.status(), {
         timeout: 45000,
