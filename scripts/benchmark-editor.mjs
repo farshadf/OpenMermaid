@@ -321,6 +321,9 @@ async function runPair(browser, profile, scenario, server, run, report) {
       url += new URL(href, server.origin).search;
     }
     for (const cache of ['cold', 'warm']) {
+      // Successful share import consumes the hash. Navigating back to the
+      // same path with a hash can otherwise reuse the old document and clock.
+      if (cache === 'warm' && scenario.id === 'share') await page.goto('about:blank');
       // Keep a restored V1 document from satisfying the next import probe.
       const marker =
         cache === 'warm' && ['import', 'complex', 'recovery'].includes(scenario.id)
@@ -366,6 +369,10 @@ async function runPair(browser, profile, scenario, server, run, report) {
       page.off('pageerror', onError);
       await init.dispose();
       sample.requests = server.requests.slice();
+      if (!sample.requests.some(({ asset }) => asset === '/editor/')) {
+        sample.outcome = 'failed';
+        sample.errors.push('missing-document-navigation');
+      }
       sample.resources = await Promise.all(
         page.frames().map((f) =>
           f

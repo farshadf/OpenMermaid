@@ -1,11 +1,13 @@
 import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
-const [referencePath, candidatePath] = process.argv.slice(2);
+const release = process.argv.includes('--release');
+const repair = process.argv.find((arg) => arg.startsWith('--reference-share='));
+const [referencePath, candidatePath] = process.argv.slice(2).filter((arg) => !arg.startsWith('--'));
 assert(referencePath, 'Usage: node scripts/compare-editor.mjs reference.json [candidate.json]');
 const read = async (path) => JSON.parse(await readFile(path, 'utf8'));
 const reference = await read(referencePath);
 const candidate = candidatePath ? await read(candidatePath) : undefined;
-if (candidate) {
+function checkSettings(other) {
   for (const key of [
     'browser',
     'availableCpus',
@@ -16,8 +18,26 @@ if (candidate) {
     'hideSvg',
     'repetitions',
   ]) {
-    assert.deepEqual(candidate[key], reference[key], 'Incomparable ' + key);
+    assert.deepEqual(other[key], reference[key], 'Incomparable ' + key);
   }
+}
+if (candidate) checkSettings(candidate);
+if (repair) {
+  const replay = await read(repair.slice('--reference-share='.length));
+  checkSettings(replay);
+  assert.equal(replay.commit, reference.commit);
+  assert.equal(replay.manifestSha256, reference.manifestSha256);
+  const shares = reference.samples.filter((sample) => sample.id === 'share');
+  const key = ({ profile, id, cache, run }) => [profile, id, cache, run].join('/');
+  assert.deepEqual(replay.samples.map(key), shares.map(key), 'Replay must replace all share pairs');
+  assert(
+    shares.length > 0 && shares.every((s) => s.cache !== 'warm' || !s.requests.length),
+    'Only replace legacy share samples without a warm document navigation',
+  );
+  assert(replay.samples.every((s) => s.requests.some((r) => r.asset === '/editor/')));
+  const pairs = new Map(replay.samples.map((s) => [key(s), s]));
+  reference.samples = reference.samples.map((s) => pairs.get(key(s)) ?? s);
+  console.log('Reference share pairs replayed:', replay.startedAt, replay.samples.length);
 }
 const metricNames = [
   'shell',
@@ -65,6 +85,53 @@ const show = (value) => (value ? [value.median, value.worst, value.n].join(' / '
 const groups = (report) => Object.groupBy(report.samples, groupKey);
 const base = groups(reference);
 const next = candidate && groups(candidate);
+if (release) {
+  assert(next, 'Release comparison requires two reports');
+  assert.equal(reference.repetitions, 5);
+  assert.equal(reference.hideSvg, false);
+  assert.equal(reference.rendererDelay, 0);
+  assert.equal(reference.gzip, true);
+  const expected = [];
+  for (const profile of ['desktop', 'phone', 'slow']) {
+    for (const id of [
+      'flowchart',
+      'sequence',
+      'gantt',
+      'guide',
+      'new',
+      'share',
+      'complex',
+      'recovery',
+      'import',
+      'library1',
+      'library100',
+      'library1000',
+    ]) {
+      for (const cache of ['cold', 'warm']) expected.push(groupKey({ profile, id, cache }));
+    }
+  }
+  assert.deepEqual(Object.keys(base).sort(), expected.sort(), 'Missing release scenarios');
+  for (const report of [reference, candidate]) {
+    for (const { id, ms, outcome, requests } of report.samples) {
+      assert(
+        requests.some(({ asset }) => asset === '/editor/'),
+        id + ': missing document navigation',
+      );
+      if (outcome !== 'ok') continue;
+      const metrics = [
+        'shell',
+        'source',
+        ...(id.startsWith('library') ? ['list'] : ['visible', 'live']),
+      ];
+      if (['flowchart', 'sequence', 'gantt'].includes(id)) metrics.push('edit', 'burst');
+      if (id === 'import') metrics.push('import', 'export');
+      if (id === 'recovery') metrics.push('recovery');
+      for (const metric of metrics) {
+        assert(Number.isFinite(ms[metric]) && ms[metric] >= 0, id + ': missing ' + metric);
+      }
+    }
+  }
+}
 if (next) {
   assert(reference.samples.length && candidate.samples.length, 'Empty benchmark report');
   assert(reference.repetitions > 0, 'Empty repeat set');
