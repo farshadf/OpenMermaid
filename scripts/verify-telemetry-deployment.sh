@@ -263,6 +263,12 @@ if (failures.length > 0) {
 NODE
 
 docker exec "$telemetry_container" sh -c 'test ! -w /app/src/server.ts && test -w /data'
+docker exec "$telemetry_container" sh -c '
+  for tool in npm npx corepack yarn yarnpkg; do
+    if command -v "$tool" >/dev/null; then exit 1; fi
+  done
+  test ! -d /usr/local/lib/node_modules/npm && test ! -d /usr/local/lib/node_modules/corepack
+'
 docker exec "$telemetry_container" sh -c \
   'awk '\''$1 == "CapEff:" { exit $2 == "0000000000000000" ? 0 : 1 }'\'' /proc/1/status'
 
