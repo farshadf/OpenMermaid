@@ -164,6 +164,34 @@ test('catalogue search, facets, sorting, grouping, URL state, and clear action c
   expect(new URL(page.url()).searchParams.get('group')).toBe('none');
 });
 
+test('narrowing a search keeps the matching preview attached and restores all tiles on clear', async ({
+  page,
+}) => {
+  await page.goto('/templates/');
+  const search = page.getByLabel('Search the catalogue');
+  await search.fill('api');
+  const grid = page.locator('[data-template-group="all"] .catalogue-grid');
+  await expect(grid.locator('[data-template-card]')).toHaveCount(2);
+  const retained = await grid.evaluate((element) => {
+    const input = document.querySelector('#template-query');
+    const card = element.querySelector('[data-slug="api-retry-recipe"]');
+    if (!(input instanceof HTMLInputElement) || !card) throw Error('Missing search or API card');
+    const observer = new MutationObserver(() => undefined);
+    observer.observe(element, { childList: true });
+    input.value = 'api retry';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    const removed = observer.takeRecords().flatMap((record) => [...record.removedNodes]);
+    observer.disconnect();
+    return element.isConnected && card.isConnected && !removed.includes(card);
+  });
+  expect(retained).toBe(true);
+  await expect(grid.locator('[data-template-card]')).toHaveCount(1);
+  await expect(search).toBeFocused();
+  await search.fill('');
+  await expect(page.locator('[data-template-group]')).toHaveCount(5);
+  expect(await page.locator('[data-template-card]').evaluateAll(tileUrls)).toEqual(expectedTiles);
+});
+
 test('automatic grouping keeps search order identical to the editor picker', async ({ page }) => {
   const picker = await page.context().newPage();
   await page.goto('/templates/');

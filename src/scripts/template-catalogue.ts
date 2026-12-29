@@ -54,6 +54,20 @@ function allowedData<T extends string>(
   return value;
 }
 
+// Keep the existing order when narrowing a search. Detaching the whole grid
+// discards layout for every thumbnail, even if the same cards still match.
+function reconcileChildren(parent: HTMLElement, ordered: HTMLElement[]): void {
+  const keep = new Set<Element>(ordered);
+  for (const child of [...parent.children]) {
+    if (!keep.has(child)) child.remove();
+  }
+  let cursor = parent.firstElementChild;
+  for (const child of ordered) {
+    if (cursor === child) cursor = child.nextElementSibling;
+    else parent.insertBefore(child, cursor);
+  }
+}
+
 function initializeCatalogue(root: HTMLElement): void {
   const form = requiredElement(root, '[data-template-controls]', HTMLFormElement);
   const results = requiredElement(root, '[data-template-results]', HTMLElement);
@@ -175,7 +189,7 @@ function initializeCatalogue(root: HTMLElement): void {
     if (!chips.contains(document.activeElement)) renderChips();
     // Reparenting cards drops keyboard focus when late aggregate counts arrive.
     const focused = results.contains(document.activeElement) ? document.activeElement : null;
-    const fragment = document.createDocumentFragment();
+    const sections: HTMLElement[] = [];
 
     const grouping = resultGrouping(state);
     const groups =
@@ -190,24 +204,33 @@ function initializeCatalogue(root: HTMLElement): void {
       );
       if (groupCards.length === 0) continue;
 
-      const section = document.createElement('section');
-      section.className = 'catalogue-group';
-      section.dataset.templateGroup = groupValue;
-      const headingRow = document.createElement('div');
-      headingRow.className = 'catalogue-group__heading';
-      const heading = document.createElement('h2');
-      heading.textContent = label;
-      const groupCount = document.createElement('span');
-      groupCount.textContent = String(groupCards.length);
-      headingRow.append(heading, groupCount);
-      const grid = document.createElement('div');
-      grid.className = 'catalogue-grid';
-      grid.append(...groupCards.map((card) => card.element));
-      section.append(headingRow, grid);
-      fragment.append(section);
+      const section =
+        results.querySelector<HTMLElement>(`[data-template-group="${groupValue}"]`) ??
+        document.createElement('section');
+      if (!section.hasChildNodes()) {
+        section.className = 'catalogue-group';
+        section.dataset.templateGroup = groupValue;
+        const row = document.createElement('div');
+        row.className = 'catalogue-group__heading';
+        row.append(document.createElement('h2'), document.createElement('span'));
+        const grid = document.createElement('div');
+        grid.className = 'catalogue-grid';
+        section.append(row, grid);
+      }
+      const heading = requiredElement(section, 'h2', HTMLElement);
+      const count = requiredElement(section, '.catalogue-group__heading span', HTMLElement);
+      if (heading.textContent !== label) heading.textContent = label;
+      if (count.textContent !== String(groupCards.length))
+        count.textContent = String(groupCards.length);
+      const grid = requiredElement(section, '.catalogue-grid', HTMLElement);
+      reconcileChildren(
+        grid,
+        groupCards.map((card) => card.element),
+      );
+      sections.push(section);
     }
 
-    results.replaceChildren(fragment);
+    reconcileChildren(results, sections);
     results.hidden = visibleCards.length === 0;
     noResults.hidden = visibleCards.length !== 0;
     if (focused instanceof HTMLElement) {
