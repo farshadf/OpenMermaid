@@ -136,8 +136,8 @@ async function verifyReporting(context) {
   const page = await context.newPage();
   const reports = [];
   const counts = page.waitForResponse(site + '/api/telemetry/v1/template-counts');
-  page.on('response', (response) => {
-    if (response.url().endsWith('/template-uses')) reports.push(response);
+  page.on('request', (request) => {
+    if (request.url().endsWith('/template-uses')) reports.push(request);
   });
   await page.goto(site + '/templates/');
   assert.equal((await counts).status(), 200);
@@ -153,6 +153,11 @@ async function verifyReporting(context) {
   await expect(toggle).toBeVisible();
   await expect(toggle).not.toBeChecked();
   await toggle.check();
+  await page.goto(editor + '/editor/?guide=flowcharts', { waitUntil: 'networkidle' });
+  const input = page.getByLabel('Mermaid diagram source');
+  await expect(input).toHaveValue(/Issue reported/u);
+  await expect(page).toHaveURL(editor + '/editor/');
+  assert.equal(reports.length, 0, 'Guide launches are not template applications');
   const reported = page.waitForResponse(editor + '/api/telemetry/v1/template-uses');
   await page.goto(editor + '/editor/?template=sequence-starter');
   const response = await reported;
@@ -165,9 +170,26 @@ async function verifyReporting(context) {
   await page.reload({ waitUntil: 'networkidle' });
   await expect(page.locator('#document-title')).toHaveValue('Sequence diagram');
   assert.equal(reports.length, 1);
+
+  // Fail only document writes: the telemetry queue must stay writable so an
+  // erroneous event cannot be masked by the simulated quota failure.
+  await page.addInitScript((origin) => {
+    if (location.origin !== origin) return;
+    IDBDatabase.prototype.transaction = new Proxy(IDBDatabase.prototype.transaction, {
+      apply(target, database, args) {
+        if (database.name === 'openmermaid' && args[1] === 'readwrite')
+          throw new DOMException('Full', 'QuotaExceededError');
+        return Reflect.apply(target, database, args);
+      },
+    });
+  }, editor);
+  await page.goto(editor + '/editor/?template=gantt-starter', { waitUntil: 'networkidle' });
+  await expect(page.getByRole('button', { name: 'Retry opening example' })).toBeVisible();
+  await expect(page.locator('#document-title')).toHaveValue('Sequence diagram');
+  assert.equal(reports.length, 1, 'A failed document save must not count as a template use');
   await page.close();
   console.log(
-    'Public counts, public preference isolation, editor-only reporting and reload passed.',
+    'Public counts, preference isolation, editor-only reporting, guide, reload and quota checks passed.',
   );
 }
 
