@@ -135,4 +135,32 @@ Keep expansion beyond 20 guided tasks and deployment on hold for the [review reg
 
 A repeat on the revised build passed at both simulated sizes. Search / Finder p95 was 87.1 / 41.4 ms at 100 and 78.8 / 35.0 ms at 200. Two guided edits in the 100-entry run took 401–429 ms; all four in the 200-entry run took 163–186 ms. Investigate the slower samples in the editor comparison before expanding the library.
 
-Next: repeat the full browser, Lighthouse, editor comparison, aggregate and split-host package checks on the final candidate. Earlier pilot package hashes do not identify this build. Keep the two local origins separate from production and leave ad serving off.
+## Hostinger rollback and V3 preview identity, 2026-12-29
+
+Local only. The deployment receipt identifies `c7287fd` as the previous pair. No live inspection, upload or provider change. Candidate `f244d7e`, frozen offline install with scripts disabled, Node 24.16.0, pnpm 10.34.5, Apache 2.4.66 and Playwright Chromium. Ad serving off in every package. Release owner approval is pending.
+
+| Profile               | Public / editor files | Artifact manifest SHA-256                                          | Paired inventory SHA-256                                           |
+| --------------------- | --------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------ |
+| V3 counts + ownership | 245 / 178             | `0a82af98194506bcc926a3064f2671c73721702c6a28a5d074ebafdd4f279881` | `7142633285bcf1a08c965194c916326bbb14409698ef624ddd0b9ca1998bc537` |
+| V3 static fallback    | 234 / 168             | `406b0df0a4f0c276214590f3661db366c16d8179a8c4332b3a402d3c539065af` | `bdfdbc1c8b03a7f553c18ded7bcbee5c9e03a304d55d71c062c1e3512aea4ad4` |
+| V3 private test       | 234 / 168             | `6ccc9cdc89c77d30dff5031929d37d8ed7aaf2519e634fe7a9628c13bc358854` | `a91f1cae04b1de88d2406fb23410b13cd0227c3b43b4a748f0217333694a5cb3` |
+| V2 receipt (previous) | 151 / 99              | `1397aaae9bd6433ff7040cf4285d63d9050fc1165156e965f23482ed86d1e59e` | `7668359839319dc54caa92fc6a9dd10db8076cc1cde812ed4949d756cbae7be0` |
+
+Each inventory covers both host roots, including hidden rules. Recomputed its SHA-256 and checked every listed file against its digest. Follow the [Hostinger runbook](HOSTINGER.md#rehearse-an-update-and-rollback) with the receipt inventory above, not the static fallback, for a production rollback rehearsal.
+
+- The first rehearsal at `53d303b` rejected a WebP inventory record. `e401e86` requires matching content-addressed thumbnails on both hosts. The next rehearsal stopped on an immutable collision: the corrected journey heading had changed SVG bytes but retained its V2 source. `f244d7e` keys editor images by SVG bytes. The header still binds source and Mermaid version. Public example paths are unchanged.
+- For each V3 profile, ran the runbook build, metadata, independence, artifact, `node scripts/test-hostinger.mjs --apache --browser` and package commands. Passed HTTP and HTTPS routing, headers, thumbnail caching, host separation, direct and guided launches, local save, reload, SVG/PNG downloads, fresh legacy share and deliberate tampering checks. The aggregate profile also passed the PHP collector harness with PDO SQLite.
+- The receipt-to-aggregate browser test retained 87 previous files on update and 224 candidate files on restore. The old picker, the new picker, Finder, guided form and saved draft worked across the switches. This is a loopback test, not proof of provider caching, live PHP behavior or recovery of private production counts.
+- A separate local stripe review used intercepted provider responses on the existing 44-route inventory. Routing, nonce rotation, consent changes, blocking, GPC, shutdown and byte-identical restoration passed. No provider measurement or approval was tested. Do not deploy the review artifact.
+
+### Browser coverage by revision
+
+The clean noindex checkout at `53d303b` passed the full Chromium and Firefox projects (366 passed, 136 skipped). After changing the preview keys, all 14 Chromium launch checks passed at `f244d7e`, including source and decoded preview checks for all 66 examples. The first full unit run then identified 48 outdated assertions equating source and image digests. `105be0d` changes the test only: the frozen V2 source fixtures remain intact and preview bytes are checked separately. All 49 focused legacy checks passed.
+
+### Clean build and collector checks
+
+- At `105be0d`, `pnpm check`, examples, metadata, independence, artifact, artifact contract, CI configuration, operations and coverage passed. All 641 unit tests passed. Configured coverage: statements 88.97%, branches 85.89%, functions 87.39%, lines 90.14%. The production dependency audit reported no known vulnerabilities. The three measurement guard tests and the PHP operations health checks passed separately.
+- Default noindex, counts and ads off: 81 HTML pages, 328 files. Manifest SHA-256 `3e1cc6ad6c7e93d09a031473bcb906eabeb40e22235a062e27190e83f301a71f`. The same-checkout rebuild matched every digest. A separate checkout differed only in the generated editor island UID. Do not mix artifacts from different checkouts.
+- The default Docker/Caddy loopback browser smoke passed with the sandboxed renderer. The separate aggregate build at `f244d7e` passed three Chromium tests: minimal opt-in reporting and GPC, saved-copy-only counts with stable retry identity, and continued editing on collector failure with queue clearing on opt-out. The Docker aggregate deployment test passed persistence, deduplication, delayed counts and the Caddy API boundary checks.
+
+Before expanding or releasing, finish browser and performance qualification, [task review](V3_TASK_REGISTER.md), [independent trials](V3_PILOT.md), manual accessibility and actual device checks. No change to release authorization.
