@@ -330,4 +330,16 @@ if compose logs --no-color 2>&1 | rg --ignore-case --quiet '\[(alert|crit|emerg|
   exit 1
 fi
 
+verified_image=$(docker inspect --format '{{.Image}}' "$app_container")
+echo "Verified static image: $verified_image"
+# Retain the exact running image for the CI inventory and vulnerability gates.
+# Ordinary local checks continue to clean up their temporary image tag.
+if [ "${OPEN_MERMAID_RETAIN_VERIFIED_IMAGE:-false}" = true ]; then
+  verified_tag="open-mermaid:verified-${verified_image#sha256:}"
+  docker tag "$verified_image" "$verified_tag"
+  echo "Retained $verified_tag"
+  if [ -n "${GITHUB_OUTPUT:-}" ]; then
+    printf 'image=%s\n' "$verified_tag" >> "$GITHUB_OUTPUT"
+  fi
+fi
 echo "Deployment verification passed: Compose hardening, static policy, and Caddy edge are healthy."
