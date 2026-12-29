@@ -1,4 +1,6 @@
 ---
+import { readFile } from 'node:fs/promises';
+
 interface Props {
   id: string;
   title: string;
@@ -11,12 +13,28 @@ const { id, title, description, kind = 'flow', assetPath } = Astro.props;
 const titleId = `${id}-title`;
 const descriptionId = `${id}-description`;
 const arrowId = `${id}-arrow`;
+const svg = assetPath ? await readFile(`public${assetPath}`, 'utf8') : '';
+const viewBox = /\bviewBox="([^"]+)"/u.exec(svg)?.[1]?.split(/\s+/u).map(Number);
+const width = viewBox?.[2];
+const height = viewBox?.[3];
+// Mermaid's info diagram is text-only and has no intrinsic aspect ratio.
+if (assetPath && (!width || !height) && !svg.includes('aria-roledescription="info"')) {
+  throw new Error(`Missing viewBox in ${assetPath}`);
+}
 ---
 
 <figure class="static-diagram">
   {
     assetPath ? (
-      <img src={assetPath} alt={description} loading="lazy" decoding="async" />
+      <img
+        src={assetPath}
+        alt={description}
+        width={width ? Math.round(width) : undefined}
+        height={height ? Math.round(height) : undefined}
+        style={!viewBox ? 'block-size: 14rem' : undefined}
+        loading="eager"
+        decoding="async"
+      />
     ) : (
       <svg
         viewBox="0 0 720 320"
