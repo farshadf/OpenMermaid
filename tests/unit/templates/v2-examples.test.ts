@@ -1,0 +1,42 @@
+import { createHash } from 'node:crypto';
+import { expect, it } from 'vitest';
+
+import { diagramTemplates } from '../../../src/data/templates';
+import { guides } from '../../../src/data/guides';
+import { parseLaunch, resolveExample } from '../../../src/features/editor/launch';
+import { editorExamples } from '../../../src/lib/site/editor-examples';
+import inventory from '../../fixtures/v2-examples.json';
+
+// Frozen at b6f212f. Review changes to old URLs and source separately from new additions.
+it('retains every V2 template, guide, and legacy starter link in the reference set', () => {
+  expect(new Set(inventory.map(({ launch }) => launch)).size).toBe(48);
+  expect(inventory.filter(({ kind }) => kind === 'starter')).toHaveLength(34);
+  expect(inventory.filter(({ kind }) => kind === 'recipe')).toHaveLength(6);
+  expect(inventory.filter(({ kind }) => kind === 'guide')).toHaveLength(8);
+});
+
+it.each(inventory)('keeps the V2 example and launch contract for $slug', (row) => {
+  const kind = row.kind === 'guide' ? 'guide' : 'template';
+  const original = (kind === 'guide' ? guides : diagramTemplates).find(
+    ({ slug }) => slug === row.slug,
+  );
+  if (!original) throw new Error('Missing V2 example: ' + row.slug);
+  if ('kind' in original) {
+    expect(original.kind).toBe(row.kind);
+    expect(original.maturity).toBe(row.maturity);
+  }
+  expect(original.source.trimStart().split(/\s/u)[0]).toBe(row.directive);
+  expect(createHash('sha256').update(original.source).digest('hex')).toBe(row.digest);
+  expect(row.launch).toBe('/editor/?' + kind + '=' + row.slug);
+  if (row.kind === 'starter') expect(row.legacy).toBe(row.launch.replace(/-starter$/u, ''));
+  for (const link of row.legacy ? [row.launch, row.legacy] : [row.launch]) {
+    const request = parseLaunch(new URL(link, 'https://example.test'));
+    if (request.kind !== kind) throw new Error('Broken launch: ' + link);
+    expect(resolveExample(request, editorExamples)).toMatchObject({
+      kind,
+      slug: row.slug,
+      digest: row.digest,
+      source: original.source,
+    });
+  }
+});

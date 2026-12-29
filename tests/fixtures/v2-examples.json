@@ -1,0 +1,412 @@
+[
+  {
+    "slug": "flowchart-starter",
+    "kind": "starter",
+    "directive": "flowchart",
+    "maturity": "stable",
+    "digest": "beecbcd6081d922a8c635a0ddd9316ff4a42a67b2fa7315149078de1005afef2",
+    "launch": "/editor/?template=flowchart-starter",
+    "legacy": "/editor/?template=flowchart"
+  },
+  {
+    "slug": "sequence-starter",
+    "kind": "starter",
+    "directive": "sequenceDiagram",
+    "maturity": "stable",
+    "digest": "7f7511218cf915ae6ba82db12df43cd5369d2cae06ffac6d633e5ea344749fe0",
+    "launch": "/editor/?template=sequence-starter",
+    "legacy": "/editor/?template=sequence"
+  },
+  {
+    "slug": "class-starter",
+    "kind": "starter",
+    "directive": "classDiagram",
+    "maturity": "stable",
+    "digest": "6742fec4a8b53171c154e527d92240dd6903c9872671e23ce7ef421fdc55b049",
+    "launch": "/editor/?template=class-starter",
+    "legacy": "/editor/?template=class"
+  },
+  {
+    "slug": "state-starter",
+    "kind": "starter",
+    "directive": "stateDiagram-v2",
+    "maturity": "stable",
+    "digest": "19939108d3da2c2d13c150429a81dfaa8dd9cf4719fc8e174eb50223ec677bfb",
+    "launch": "/editor/?template=state-starter",
+    "legacy": "/editor/?template=state"
+  },
+  {
+    "slug": "er-starter",
+    "kind": "starter",
+    "directive": "erDiagram",
+    "maturity": "stable",
+    "digest": "796e71babc7f93f5106689b49d1a9ab2435944b6075c00a8874d3b7b65e75621",
+    "launch": "/editor/?template=er-starter",
+    "legacy": "/editor/?template=er"
+  },
+  {
+    "slug": "journey-starter",
+    "kind": "starter",
+    "directive": "journey",
+    "maturity": "stable",
+    "digest": "251e0b629d1e255fb210b789a00d30722c38c9229865b93cdf187bfe3df13e29",
+    "launch": "/editor/?template=journey-starter",
+    "legacy": "/editor/?template=journey"
+  },
+  {
+    "slug": "gantt-starter",
+    "kind": "starter",
+    "directive": "gantt",
+    "maturity": "stable",
+    "digest": "181986cddf45d1c61ef56a80d9021596e04b06a8618331be2df988cef0183a9b",
+    "launch": "/editor/?template=gantt-starter",
+    "legacy": "/editor/?template=gantt"
+  },
+  {
+    "slug": "pie-starter",
+    "kind": "starter",
+    "directive": "pie",
+    "maturity": "stable",
+    "digest": "7977ce543bd3de886a0059a918f9b65e39fe16ca152784d8cc1506925dde0544",
+    "launch": "/editor/?template=pie-starter",
+    "legacy": "/editor/?template=pie"
+  },
+  {
+    "slug": "quadrant-starter",
+    "kind": "starter",
+    "directive": "quadrantChart",
+    "maturity": "stable",
+    "digest": "d3c07b3b21fd076eeb86d3d47dd3f7d454c6c40b02caebbb0361ea3c73e374d0",
+    "launch": "/editor/?template=quadrant-starter",
+    "legacy": "/editor/?template=quadrant"
+  },
+  {
+    "slug": "requirement-starter",
+    "kind": "starter",
+    "directive": "requirementDiagram",
+    "maturity": "stable",
+    "digest": "29265929baa8174dc6d15fa9737a750dbf786e4f9cbb716457c1c6b74c949d36",
+    "launch": "/editor/?template=requirement-starter",
+    "legacy": "/editor/?template=requirement"
+  },
+  {
+    "slug": "gitgraph-starter",
+    "kind": "starter",
+    "directive": "gitGraph",
+    "maturity": "experimental",
+    "digest": "d51b628a3693d3adb3ff9a27f5dfb3ad34ccceba0903c15f6880e4623a7efe1a",
+    "launch": "/editor/?template=gitgraph-starter",
+    "legacy": "/editor/?template=gitgraph"
+  },
+  {
+    "slug": "info-starter",
+    "kind": "starter",
+    "directive": "info",
+    "maturity": "stable",
+    "digest": "06271baf49532c879aa3c58b48671884bcc858f09197412d682750496c33e1e1",
+    "launch": "/editor/?template=info-starter",
+    "legacy": "/editor/?template=info"
+  },
+  {
+    "slug": "event-modeling-starter",
+    "kind": "starter",
+    "directive": "eventmodeling",
+    "maturity": "stable",
+    "digest": "b31db63325f209fe2c99c9399023653b585863979300eae90b2e78b5b63c5245",
+    "launch": "/editor/?template=event-modeling-starter",
+    "legacy": "/editor/?template=event-modeling"
+  },
+  {
+    "slug": "swimlane-starter",
+    "kind": "starter",
+    "directive": "swimlane-beta",
+    "maturity": "beta",
+    "digest": "bcc6300100ea470cc68ca5dfeb00c04130b4ea2c4b2d1bc965814b42b0d57a90",
+    "launch": "/editor/?template=swimlane-starter",
+    "legacy": "/editor/?template=swimlane"
+  },
+  {
+    "slug": "treeview-starter",
+    "kind": "starter",
+    "directive": "treeView-beta",
+    "maturity": "beta",
+    "digest": "b9d8ca5a2c663f3de97c96aa9d9caf9302afb25a6f33242f410fe6e5fff02cbf",
+    "launch": "/editor/?template=treeview-starter",
+    "legacy": "/editor/?template=treeview"
+  },
+  {
+    "slug": "ishikawa-starter",
+    "kind": "starter",
+    "directive": "ishikawa-beta",
+    "maturity": "beta",
+    "digest": "774400ae0db0f1133b7da0e94fe1d4b283ed31774d373e8a5c041e83f40b2dc6",
+    "launch": "/editor/?template=ishikawa-starter",
+    "legacy": "/editor/?template=ishikawa"
+  },
+  {
+    "slug": "venn-starter",
+    "kind": "starter",
+    "directive": "venn-beta",
+    "maturity": "beta",
+    "digest": "46339d245fd382bb308aff886c57f3c388eb7b25fb2e40b9d3fc5d94b7e4f63e",
+    "launch": "/editor/?template=venn-starter",
+    "legacy": "/editor/?template=venn"
+  },
+  {
+    "slug": "wardley-starter",
+    "kind": "starter",
+    "directive": "wardley-beta",
+    "maturity": "beta",
+    "digest": "68c449148b7ba448c361144a8387645e77451fd6a449816dd4ea341c8ebdb58c",
+    "launch": "/editor/?template=wardley-starter",
+    "legacy": "/editor/?template=wardley"
+  },
+  {
+    "slug": "cynefin-starter",
+    "kind": "starter",
+    "directive": "cynefin-beta",
+    "maturity": "beta",
+    "digest": "b81c693e2a8f1c328a387d60485afe8b7728444cb7a79ccc56a0c4cc69d4b2fb",
+    "launch": "/editor/?template=cynefin-starter",
+    "legacy": "/editor/?template=cynefin"
+  },
+  {
+    "slug": "railroad-starter",
+    "kind": "starter",
+    "directive": "railroad-beta",
+    "maturity": "beta",
+    "digest": "19c6a116a8a7c8652d6a61b31c8a78159d9ba855372037166624019de88b46aa",
+    "launch": "/editor/?template=railroad-starter",
+    "legacy": "/editor/?template=railroad"
+  },
+  {
+    "slug": "railroad-ebnf-starter",
+    "kind": "starter",
+    "directive": "railroad-ebnf-beta",
+    "maturity": "beta",
+    "digest": "db6e9da8f8bb6e610d4724bb19008d5c15423efd277555e15c156bf45f44842d",
+    "launch": "/editor/?template=railroad-ebnf-starter",
+    "legacy": "/editor/?template=railroad-ebnf"
+  },
+  {
+    "slug": "railroad-abnf-starter",
+    "kind": "starter",
+    "directive": "railroad-abnf-beta",
+    "maturity": "beta",
+    "digest": "4400650bc8adc8382b5fd4d66e7dd7071604b9036f71e9c98370781fe74b5a88",
+    "launch": "/editor/?template=railroad-abnf-starter",
+    "legacy": "/editor/?template=railroad-abnf"
+  },
+  {
+    "slug": "railroad-peg-starter",
+    "kind": "starter",
+    "directive": "railroad-peg-beta",
+    "maturity": "beta",
+    "digest": "2efda687c27bdda3c833a173a7df1924686b373c8fc5fbb85f08b2493daf676e",
+    "launch": "/editor/?template=railroad-peg-starter",
+    "legacy": "/editor/?template=railroad-peg"
+  },
+  {
+    "slug": "incident-triage-recipe",
+    "kind": "recipe",
+    "directive": "flowchart",
+    "maturity": "stable",
+    "digest": "e67411ca4be95af4f0ebad3056befb8a8c931f7e255d9c5fe1c8f2668a4a491a",
+    "launch": "/editor/?template=incident-triage-recipe"
+  },
+  {
+    "slug": "api-retry-recipe",
+    "kind": "recipe",
+    "directive": "sequenceDiagram",
+    "maturity": "stable",
+    "digest": "01b2f2eae75bb2cfbf934ef1ac1acb703c9990a7166f46fe35133c9cc507a43e",
+    "launch": "/editor/?template=api-retry-recipe"
+  },
+  {
+    "slug": "release-gate-recipe",
+    "kind": "recipe",
+    "directive": "stateDiagram-v2",
+    "maturity": "stable",
+    "digest": "ed4f319079f3c88779cd2d86571d93d6003a8e0560a1123821888c5d85b6a8da",
+    "launch": "/editor/?template=release-gate-recipe"
+  },
+  {
+    "slug": "sankey-starter",
+    "kind": "starter",
+    "directive": "sankey",
+    "maturity": "stable",
+    "digest": "9fe355dec77a16a305d1d4c7e267acbc86afec9d7b828188f59cd0114164b40b",
+    "launch": "/editor/?template=sankey-starter",
+    "legacy": "/editor/?template=sankey"
+  },
+  {
+    "slug": "xychart-starter",
+    "kind": "starter",
+    "directive": "xychart",
+    "maturity": "stable",
+    "digest": "16b5e1140920d70b8d681ff99e22eead5bfab4441942155ff754ad75af419d96",
+    "launch": "/editor/?template=xychart-starter",
+    "legacy": "/editor/?template=xychart"
+  },
+  {
+    "slug": "block-starter",
+    "kind": "starter",
+    "directive": "block",
+    "maturity": "stable",
+    "digest": "1443d38b83b08b2a71675502a407f0274578fe5355a5e3f155b17c6c7673d925",
+    "launch": "/editor/?template=block-starter",
+    "legacy": "/editor/?template=block"
+  },
+  {
+    "slug": "packet-starter",
+    "kind": "starter",
+    "directive": "packet",
+    "maturity": "stable",
+    "digest": "c706d00e7b0c6b9a1b44de0df6d972e67d73a553887b7126e780ea8039c2b0c1",
+    "launch": "/editor/?template=packet-starter",
+    "legacy": "/editor/?template=packet"
+  },
+  {
+    "slug": "kanban-starter",
+    "kind": "starter",
+    "directive": "kanban",
+    "maturity": "stable",
+    "digest": "064a5db1149760c966c4a40fd4a14b1b5f030d26d61a3cb7c3b49afc86a50022",
+    "launch": "/editor/?template=kanban-starter",
+    "legacy": "/editor/?template=kanban"
+  },
+  {
+    "slug": "architecture-starter",
+    "kind": "starter",
+    "directive": "architecture-beta",
+    "maturity": "beta",
+    "digest": "e12105e3c1075234eab57d61988c7a5e58aa1db52973f52ef6862a5baefb0a62",
+    "launch": "/editor/?template=architecture-starter",
+    "legacy": "/editor/?template=architecture"
+  },
+  {
+    "slug": "mindmap-starter",
+    "kind": "starter",
+    "directive": "mindmap",
+    "maturity": "experimental",
+    "digest": "b019823a73b4953280c9d644cc515cb182c8abe5a8a24caff2c5e91fb4f8438e",
+    "launch": "/editor/?template=mindmap-starter",
+    "legacy": "/editor/?template=mindmap"
+  },
+  {
+    "slug": "timeline-starter",
+    "kind": "starter",
+    "directive": "timeline",
+    "maturity": "experimental",
+    "digest": "1889ef8d851a871d72d30291826160071ed6975b82272060d4eb07ea1a7c0bd6",
+    "launch": "/editor/?template=timeline-starter",
+    "legacy": "/editor/?template=timeline"
+  },
+  {
+    "slug": "c4-starter",
+    "kind": "starter",
+    "directive": "C4Context",
+    "maturity": "experimental",
+    "digest": "4901ab565a34f86f82d7039bca7c508b7430248b47cb237c4468c5476ac6213c",
+    "launch": "/editor/?template=c4-starter",
+    "legacy": "/editor/?template=c4"
+  },
+  {
+    "slug": "radar-starter",
+    "kind": "starter",
+    "directive": "radar-beta",
+    "maturity": "beta",
+    "digest": "6ec0c35e28a434560dd8d8ddb484be9911d9195cb1fc89f47b6050e757de8cad",
+    "launch": "/editor/?template=radar-starter",
+    "legacy": "/editor/?template=radar"
+  },
+  {
+    "slug": "treemap-starter",
+    "kind": "starter",
+    "directive": "treemap-beta",
+    "maturity": "beta",
+    "digest": "8563bae10c859484a95fb948b8e009a0d698d21e93f5672e30d738a1906d85b2",
+    "launch": "/editor/?template=treemap-starter",
+    "legacy": "/editor/?template=treemap"
+  },
+  {
+    "slug": "release-gantt-recipe",
+    "kind": "recipe",
+    "directive": "gantt",
+    "maturity": "stable",
+    "digest": "997639426455655443d06479aa808b34701c9c4d6bd23c4d62c65d1d3679ef5c",
+    "launch": "/editor/?template=release-gantt-recipe"
+  },
+  {
+    "slug": "oauth-code-recipe",
+    "kind": "recipe",
+    "directive": "sequenceDiagram",
+    "maturity": "stable",
+    "digest": "130c996d8e64d41af1001244aea985b7f1f08be1dec2c8de7d651577ed14eaf8",
+    "launch": "/editor/?template=oauth-code-recipe"
+  },
+  {
+    "slug": "order-schema-recipe",
+    "kind": "recipe",
+    "directive": "erDiagram",
+    "maturity": "stable",
+    "digest": "350ae9b023089f1c200167adb8e7582979a3a980f1c98f1ed8743a6fe8ad89f4",
+    "launch": "/editor/?template=order-schema-recipe"
+  },
+  {
+    "slug": "mermaid-basics",
+    "kind": "guide",
+    "directive": "flowchart",
+    "digest": "ef088d7d0ed3663d492293f350904f907c9649f3fb4cf0afcbc84848dcc35099",
+    "launch": "/editor/?guide=mermaid-basics"
+  },
+  {
+    "slug": "flowcharts",
+    "kind": "guide",
+    "directive": "flowchart",
+    "digest": "899b14bdae38f75b50684cfeea98fd9867d5b2ba1aac31cb301ffc2c0b281791",
+    "launch": "/editor/?guide=flowcharts"
+  },
+  {
+    "slug": "sequence-diagrams",
+    "kind": "guide",
+    "directive": "sequenceDiagram",
+    "digest": "258e55c689416d0ceed120a82ad755e88df0cdc73afbce30381cd96039ff7487",
+    "launch": "/editor/?guide=sequence-diagrams"
+  },
+  {
+    "slug": "choosing-a-diagram",
+    "kind": "guide",
+    "directive": "flowchart",
+    "digest": "0c1b98da5d90f9b43b26875abf27705956d953894bce126b08216549b4f074bd",
+    "launch": "/editor/?guide=choosing-a-diagram"
+  },
+  {
+    "slug": "accessible-diagrams",
+    "kind": "guide",
+    "directive": "flowchart",
+    "digest": "948452f5d19b0ffa26e210c8caff501492d0424289e3879d0bd80a1e41915ca0",
+    "launch": "/editor/?guide=accessible-diagrams"
+  },
+  {
+    "slug": "privacy-first-sharing",
+    "kind": "guide",
+    "directive": "flowchart",
+    "digest": "d64e08fda556e6958ba35864c121505720f5873cdf56df61bfe81869fa3e38ca",
+    "launch": "/editor/?guide=privacy-first-sharing"
+  },
+  {
+    "slug": "exporting-diagrams",
+    "kind": "guide",
+    "directive": "flowchart",
+    "digest": "0196bae9689a117d18ce6aee45c7ecc9259996aa2cdc0f0b2bd78f25be265f84",
+    "launch": "/editor/?guide=exporting-diagrams"
+  },
+  {
+    "slug": "troubleshoot-mermaid",
+    "kind": "guide",
+    "directive": "flowchart",
+    "digest": "463f8de95424fb6cfcb192bfdb41a7f3562347efa69b6686a67dd5243c06b526",
+    "launch": "/editor/?guide=troubleshoot-mermaid"
+  }
+]
