@@ -2,7 +2,10 @@ import { MAX_DOCUMENT_SOURCE_LENGTH, MAX_DOCUMENT_TITLE_LENGTH } from '@lib/docu
 
 export type EditorTool = 'validate' | 'clean' | 'svg' | 'png';
 type ExampleKind = 'guide' | 'template';
-type RequestedExample = { kind: ExampleKind; slug: string };
+interface RequestedExample {
+  kind: ExampleKind;
+  slug: string;
+}
 export type EditorLaunch =
   { kind: 'plain' | 'share' | 'invalid' } | { kind: 'tool'; tool: EditorTool } | RequestedExample;
 export type EditorExample = RequestedExample & {

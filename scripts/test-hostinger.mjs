@@ -240,8 +240,10 @@ async function checkBrowser(tls) {
     ],
   });
   try {
-    const context = await browser.newContext({ ignoreHTTPSErrors: true, serviceWorkers: 'block' });
     const errors = [];
+    const context = await browser.newContext({ ignoreHTTPSErrors: true });
+    // Injecting a serviceWorker blocker reads a forbidden property in the opaque renderer.
+    context.on('serviceworker', () => errors.push('Unexpected service worker'));
     await context.route('**/*', (route) => {
       const url = new URL(route.request().url());
       if ([site, editor].includes(url.origin)) return route.continue();
