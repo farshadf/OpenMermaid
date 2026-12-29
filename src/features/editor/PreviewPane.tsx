@@ -8,6 +8,7 @@ import { Icon } from './Icon';
 
 interface PreviewPaneProps {
   readonly active: boolean;
+  readonly exampleDigest: string | undefined;
   readonly source: string;
   readonly revision: number;
   readonly theme: 'default' | 'neutral' | 'dark' | 'forest';
@@ -22,6 +23,7 @@ type RenderStatus = 'waiting' | 'rendering' | 'ready' | 'error';
 
 export function PreviewPane({
   active,
+  exampleDigest,
   source,
   revision,
   theme,
@@ -212,6 +214,16 @@ export function PreviewPane({
           aria-hidden={active ? undefined : 'true'}
           title={en.editor.previewPane.frameTitle}
         />
+        {exampleDigest && status !== 'ready' && status !== 'error' ? (
+          <img
+            class="example-preview"
+            alt={en.editor.previewPane.example}
+            src={`/editor-examples/${exampleDigest}.svg`}
+            onError={(event) => {
+              event.currentTarget.hidden = true;
+            }}
+          />
+        ) : null}
         {!active ? (
           <button class="preview-start-button" type="button" onClick={onActivate}>
             <Icon name="fit" size={18} />

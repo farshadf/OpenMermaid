@@ -1,6 +1,7 @@
 import preact from '@astrojs/preact';
 import sitemap from '@astrojs/sitemap';
 import { defineConfig } from 'astro/config';
+import { editorExamples } from './src/lib/site/editor-examples.ts';
 
 const site = process.env.PUBLIC_SITE_URL ?? 'https://openmermaid.example';
 const telemetryMode = process.env.PUBLIC_TELEMETRY_MODE ?? 'off';
@@ -33,6 +34,7 @@ export default defineConfig({
     syntaxHighlight: false,
   },
   vite: {
+    define: { __EDITOR_EXAMPLES__: JSON.stringify(editorExamples) },
     build: {
       chunkSizeWarningLimit: 600,
       sourcemap: false,

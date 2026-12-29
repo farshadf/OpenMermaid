@@ -66,6 +66,7 @@ export const en = {
       diagnosticSource: 'Mermaid',
     },
     previewPane: {
+      example: 'Example preview',
       controls: 'Preview controls',
       fitDiagram: 'Fit diagram',
       resetView: 'Reset view',
@@ -171,6 +172,10 @@ export const en = {
         'Open Mermaid stopped autosave instead of overwriting newer work. Load the version from the other tab, or preserve your current source in a separate local document.',
     },
     messages: {
+      unknownExample: 'This link does not identify a single supported example or tool.',
+      exampleUnavailable: 'The example could not be opened. Your current draft is unchanged.',
+      retryExample: 'Retry opening example',
+      guideOpened: 'Opened the guide example as a new diagram.',
       unreadableRecords: (count: number) =>
         `${String(count)} unreadable local record was skipped. Other diagrams remain available; clear local data only after exporting what you need.`,
       recoveredEdits: 'Recovered edits that had not reached IndexedDB before the page closed.',

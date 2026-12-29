@@ -1,9 +1,9 @@
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
-import { guides } from '../../data/guides';
-import { diagramTemplates } from '../../data/templates';
+import { guides } from '../../data/guides.ts';
+import { diagramTemplates } from '../../data/templates.ts';
 import type { EditorExample } from '../../features/editor/launch';
-import { MERMAID_VERSION } from '../documents/constants';
+import { MERMAID_VERSION } from '../documents/constants.ts';
 
 // Build only. Do not ship guide prose or derive a URL from user input.
 export const editorExamples: EditorExample[] = [
