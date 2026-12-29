@@ -62,6 +62,11 @@ for (const file of await htmlFiles(dist.pathname)) {
     (verifyHere && !tags[0]?.includes(`content="${verification}"`))
   )
     errors.push(relative + ': unexpected ownership tag.');
+  if (verifyHere && !errors.length) {
+    const canonical = new URL(process.env.PUBLIC_SITE_URL).href;
+    if (!html.includes(`<link rel="canonical" href="${canonical}"`))
+      errors.push('Ownership page does not match the configured canonical origin.');
+  }
   if (
     html.includes("'unsafe-eval'") ||
     (!(eligible && mode === 'agency') && html.includes('strict-origin-when-cross-origin'))

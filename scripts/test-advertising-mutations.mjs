@@ -23,6 +23,7 @@ try {
     [guide, 'data-ad-placement=', 'data-ad-placement="content-stripe" data-ad-placement='],
     [guide, 'data-ad-slot="', 'data-ad-slot="0'],
     [guide, 'strict-origin-when-cross-origin', 'no-referrer'],
+    ['editor/index.html', '<head>', '<head><meta name="google-adsense-account" content="bad">'],
     ['editor/index.html', '<head>', '<head><div data-ad-placement="content-stripe"></div>'],
     [manifest, '"accountHash": "', '"accountHash": "0'],
     [manifest, 'https://app.openmermaid.test', 'https://openmermaid.test'],
