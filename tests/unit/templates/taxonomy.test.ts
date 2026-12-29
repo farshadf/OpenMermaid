@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { customizerVersions } from '../../../src/data/template-taxonomy';
 import { guides } from '../../../src/data/guides.ts';
 import { diagramTemplates, type DiagramTemplate } from '../../../src/data/templates.ts';
 import { validateTemplateCatalogue } from '../../../src/data/template-validation.ts';
@@ -54,7 +55,7 @@ describe('template authoring contract', () => {
     );
     expect(() =>
       validateTemplateCatalogue(diagramTemplates, guides, {
-        'release-gantt-recipe': 1,
+        ...customizerVersions,
         missing: 1,
       }),
     ).toThrow(/Orphan customizer/u);

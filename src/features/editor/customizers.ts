@@ -11,6 +11,22 @@ const registry: {
     version: 1,
     load: async () => (await import('./GuidedSession')).GuidedSession,
   },
+  'release-gate-recipe': {
+    version: 1,
+    load: async () => (await import('./GuidedSession')).GateSession,
+  },
+  'incident-triage-recipe': {
+    version: 1,
+    load: async () => (await import('./GuidedSession')).TriageSession,
+  },
+  'api-retry-recipe': {
+    version: 1,
+    load: async () => (await import('./GuidedSession')).RetrySession,
+  },
+  'order-schema-recipe': {
+    version: 1,
+    load: async () => (await import('./GuidedSession')).OrderSession,
+  },
 };
 
 export function findCustomizer(slug: string) {

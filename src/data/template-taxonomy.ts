@@ -116,6 +116,10 @@ export type Difficulty = keyof typeof difficultyLabels;
 
 export const customizerVersions = {
   'release-gantt-recipe': 1,
+  'release-gate-recipe': 1,
+  'incident-triage-recipe': 1,
+  'api-retry-recipe': 1,
+  'order-schema-recipe': 1,
 } as const;
 
 export interface TemplateMetadata {

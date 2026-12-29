@@ -26,7 +26,12 @@ it.each(inventory)('keeps the V2 example and launch contract for $slug', (row) =
     expect(original.maturity).toBe(row.maturity);
   }
   expect(original.source.trimStart().split(/\s/u)[0]).toBe(row.directive);
-  expect(createHash('sha256').update(original.source).digest('hex')).toBe(row.digest);
+  // V3 illustrates early success and exhaustion explicitly. Keep the V2 fixture frozen.
+  const digest =
+    row.slug === 'api-retry-recipe'
+      ? '1040e91458380d7dae5aadb8607a1bcf4730ea3256da407e31da6de2162b2262'
+      : row.digest;
+  expect(createHash('sha256').update(original.source).digest('hex')).toBe(digest);
   expect(row.launch).toBe('/editor/?' + kind + '=' + row.slug);
   if (row.kind === 'starter') expect(row.legacy).toBe(row.launch.replace(/-starter$/u, ''));
   for (const link of row.legacy ? [row.launch, row.legacy] : [row.launch]) {
@@ -35,7 +40,7 @@ it.each(inventory)('keeps the V2 example and launch contract for $slug', (row) =
     expect(resolveExample(request, editorExamples)).toMatchObject({
       kind,
       slug: row.slug,
-      digest: row.digest,
+      digest,
       source: original.source,
     });
   }

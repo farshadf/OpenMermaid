@@ -3,7 +3,17 @@ import { useCallback, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { createTextSourceDownload, downloadBlob } from '@lib/import-export';
 import type { SanitizedSvg } from '@lib/rendering/sanitize';
 import { editorHref } from '@lib/site/origins';
-import { generateRelease, releaseDefaults, type ReleaseFields } from '@lib/templates/release-plan';
+import {
+  generateGate,
+  generateOrder,
+  generateRetry,
+  generateTriage,
+  gateDefaults,
+  orderDefaults,
+  retryDefaults,
+  triageDefaults,
+} from '@lib/templates/operations';
+import { generateRelease, releaseDefaults } from '@lib/templates/release-plan';
 import { Icon } from './Icon';
 import { PreviewPane } from './PreviewPane';
 import '@styles/guided-session.css';
@@ -18,28 +28,161 @@ interface GuidedSessionProps {
 }
 
 const labels = {
-  title: 'Release title',
-  freeze: 'Freeze date',
-  tests: 'Testing (days)',
-  notes: 'Release notes (days)',
-  weekdays: 'Exclude weekends',
-  discard: 'Discard your changes to this release plan?',
+  discard: 'Discard your changes to this diagram?',
   saveError: 'Could not create a document. Try again or download the source before closing.',
   downloadError: 'Could not start the download. Copy the generated source instead.',
 };
 const tabs = ['customize', 'preview'] as const;
 type Tab = (typeof tabs)[number];
 
-export function GuidedSession({
+type Control = { label: string; help?: string } & (
+  | { kind: 'text'; maxLength: number }
+  | { kind: 'date'; min: string; max: string }
+  | { kind: 'number'; min: number; max: number }
+  | { kind: 'select'; choices: Record<string, string> }
+  | { kind: 'checkbox' }
+);
+
+interface FormSpec<T extends object> {
+  heading: string;
+  legend: string;
+  intro: string;
+  defaults: Readonly<T>;
+  controls: {
+    [K in keyof T]: T[K] extends boolean
+      ? Extract<Control, { kind: 'checkbox' }>
+      : Exclude<Control, { kind: 'checkbox' }>;
+  };
+  generate: (
+    input: unknown,
+  ) =>
+    | { kind: 'invalid'; errors: Partial<Record<keyof T, string>> }
+    | { kind: 'valid'; title: string; source: string; explanation: string };
+}
+
+function defineForm<T extends object>(spec: FormSpec<T>) {
+  return function Session(props: GuidedSessionProps) {
+    return <GuidedForm {...props} spec={spec} />;
+  };
+}
+
+export const GuidedSession = defineForm({
+  heading: 'Plan a release',
+  legend: 'Release schedule',
+  intro: 'Both checks start after a one-day freeze. Launch waits for the longer check.',
+  defaults: releaseDefaults,
+  generate: generateRelease,
+  controls: {
+    title: { kind: 'text', label: 'Release title', maxLength: 24 },
+    freeze: { kind: 'date', label: 'Freeze date', min: '1900-01-01', max: '2099-12-31' },
+    tests: { kind: 'number', label: 'Testing (days)', min: 1, max: 30 },
+    notes: { kind: 'number', label: 'Release notes (days)', min: 1, max: 30 },
+    weekdays: { kind: 'checkbox', label: 'Exclude weekends' },
+  },
+});
+
+export const GateSession = defineForm({
+  heading: 'Check a release candidate',
+  legend: 'Release gate',
+  intro: 'Choose what the build must pass and where a blocked release goes next.',
+  defaults: gateDefaults,
+  generate: generateGate,
+  controls: {
+    gate: {
+      kind: 'select',
+      label: 'Release check',
+      choices: { all: 'All gates', tests: 'Automated tests', review: 'Manual review' },
+    },
+    failure: {
+      kind: 'select',
+      label: 'If a check fails',
+      choices: { rebuild: 'Fix and rebuild', stop: 'Stop this release' },
+    },
+    rollback: { kind: 'checkbox', label: 'Show rollback after release' },
+  },
+});
+
+export const TriageSession = defineForm({
+  heading: 'Route an incident',
+  legend: 'Incident response',
+  intro: 'Choose who handles each confirmed alert. Use role names rather than personal details.',
+  defaults: triageDefaults,
+  generate: generateTriage,
+  controls: {
+    severity: {
+      kind: 'select',
+      label: 'Severity rule',
+      choices: { impact: 'User impact (High or Low)', priority: 'Priority (P1 or P2)' },
+    },
+    lead: {
+      kind: 'text',
+      label: 'Escalation owner',
+      maxLength: 24,
+      help: 'Handles High or P1 alerts.',
+    },
+    responder: {
+      kind: 'text',
+      label: 'First responder',
+      maxLength: 24,
+      help: 'Handles Low or P2 alerts.',
+    },
+    escalate: { kind: 'checkbox', label: 'Escalate lower severity if unresolved' },
+  },
+});
+
+export const RetrySession = defineForm({
+  heading: 'Plan API retries',
+  legend: 'Retry policy',
+  intro: 'Count the first request as one attempt. A success ends the sequence immediately.',
+  defaults: retryDefaults,
+  generate: generateRetry,
+  controls: {
+    attempts: {
+      kind: 'number',
+      label: 'Maximum attempts',
+      min: 1,
+      max: 5,
+      help: 'Choose 1 for no retries or up to 5 attempts.',
+    },
+    delay: {
+      kind: 'number',
+      label: 'Initial delay (seconds)',
+      min: 1,
+      max: 60,
+      help: 'Start with 1 to 60 seconds. Each later wait doubles.',
+    },
+    fallback: {
+      kind: 'select',
+      label: 'After last failure',
+      choices: { error: 'Show error', queue: 'Queue for review' },
+    },
+  },
+});
+
+export const OrderSession = defineForm({
+  heading: 'Model order items',
+  legend: 'Order rules',
+  intro:
+    'Try an empty basket, then an order with two separate lines for the same product. Watch the line keys and relationship ends change.',
+  defaults: orderDefaults,
+  generate: generateOrder,
+  controls: {
+    drafts: { kind: 'checkbox', label: 'Allow empty draft orders' },
+    repeated: { kind: 'checkbox', label: 'Allow repeated products on separate lines' },
+  },
+});
+
+function GuidedForm<T extends object>({
+  spec,
   snapshotFailed,
   onCancel,
   onCreate,
   onDirtyChange,
   volatile,
   exampleDigest,
-}: GuidedSessionProps) {
+}: GuidedSessionProps & { spec: FormSpec<T> }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [fields, setFields] = useState(releaseDefaults);
+  const [fields, setFields] = useState(spec.defaults);
   const [tab, setTab] = useState<Tab>('customize');
   const [composing, setComposing] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -47,16 +190,14 @@ export function GuidedSession({
   const [revision, setRevision] = useState(1);
   const [lastValid, setLastValid] = useState<number>();
   const [failed, setFailed] = useState<number>();
-  const dirty =
-    fields.title !== releaseDefaults.title ||
-    fields.freeze !== releaseDefaults.freeze ||
-    fields.tests !== releaseDefaults.tests ||
-    fields.notes !== releaseDefaults.notes ||
-    fields.weekdays !== releaseDefaults.weekdays;
-
-  const result = generateRelease(fields);
+  let dirty = false;
+  for (const key in spec.defaults) {
+    if (fields[key] !== spec.defaults[key]) dirty = true;
+  }
+  const result = spec.generate(fields);
   const candidate = result.kind === 'valid' && !composing ? result : undefined;
-  const errors = result.kind === 'invalid' && !composing ? result.errors : {};
+  const errors: Partial<Record<keyof T, string>> =
+    result.kind === 'invalid' && !composing ? result.errors : {};
   const ready = revision === lastValid ? candidate : undefined;
   const renderFailed = failed === revision;
 
@@ -85,7 +226,7 @@ export function GuidedSession({
     setFailed(error ? rendered : undefined);
   }, []);
 
-  function edit(next: ReleaseFields) {
+  function edit(next: Readonly<T>) {
     setFields(next);
     setNotice('');
     setRevision((previous) => previous + 1);
@@ -118,31 +259,65 @@ export function GuidedSession({
     setSaving(false);
   }
 
-  function field(name: Exclude<keyof ReleaseFields, 'weekdays'>) {
+  function field(name: Extract<keyof T, string>) {
+    const control: Control = spec.controls[name];
     const id = 'guided-' + name;
     const error = errors[name];
-    const options =
-      name === 'freeze'
-        ? { type: 'date', min: '1900-01-01', max: '2099-12-31' }
-        : name === 'title'
-          ? { type: 'text' }
-          : { type: 'number', min: 1, max: 30, step: 1 };
+    const value = fields[name];
+    const initial = spec.defaults[name];
+    const props = {
+      id,
+      'aria-invalid': !!error,
+      'aria-describedby': error ? id + '-error' : control.help ? id + '-help' : undefined,
+    };
+    const change = (value: string | boolean) => edit({ ...fields, [name]: value });
     return (
-      <div class="guided-field">
-        <label for={id}>{labels[name]}</label>
-        <input
-          {...options}
-          class="text-input"
-          id={id}
-          autoComplete="off"
-          spellcheck={false}
-          required
-          value={fields[name]}
-          placeholder={releaseDefaults[name]}
-          aria-invalid={!!error}
-          aria-describedby={error ? id + '-error' : undefined}
-          onInput={(event) => edit({ ...fields, [name]: event.currentTarget.value })}
-        />
+      <div key={id} class="guided-field">
+        {control.kind === 'checkbox' ? (
+          <label class="guided-calendar">
+            <input
+              {...props}
+              type="checkbox"
+              checked={value === true}
+              onChange={(event) => change(event.currentTarget.checked)}
+            />
+            {control.label}
+          </label>
+        ) : (
+          <>
+            <label for={id}>{control.label}</label>
+            {control.kind === 'select' ? (
+              <select
+                {...props}
+                class="text-input"
+                value={String(value)}
+                onChange={(event) => change(event.currentTarget.value)}
+              >
+                {Object.entries(control.choices).map(([key, label]) => (
+                  <option key={key} value={key}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <input
+                {...props}
+                type={control.kind}
+                class="text-input"
+                autoComplete="off"
+                spellcheck={false}
+                required
+                {...(control.kind === 'text'
+                  ? { maxLength: control.maxLength }
+                  : { min: control.min, max: control.max, step: 1 })}
+                value={String(value)}
+                placeholder={String(initial)}
+                onInput={(event) => change(event.currentTarget.value)}
+              />
+            )}
+          </>
+        )}
+        {control.help && <small id={id + '-help'}>{control.help}</small>}
         {error && (
           <span id={id + '-error'} class="guided-error">
             {error}
@@ -152,6 +327,8 @@ export function GuidedSession({
     );
   }
 
+  const controls = [];
+  for (const key in spec.controls) controls.push(field(key));
   return (
     <dialog
       class="guided"
@@ -164,12 +341,12 @@ export function GuidedSession({
     >
       <header class="guided-header">
         <span class="app-brand__mark" aria-hidden="true" />
-        <h2 id="guided-heading">Plan a release</h2>
+        <h2 id="guided-heading">{spec.heading}</h2>
         <button class="button button--quiet" type="button" disabled={saving} onClick={cancel}>
           Cancel <Icon name="close" />
         </button>
       </header>
-      <div class="mobile-tabs" role="tablist" aria-label="Release plan">
+      <div class="mobile-tabs" role="tablist" aria-label={spec.legend}>
         {tabs.map((view) => (
           <button
             type="button"
@@ -209,28 +386,15 @@ export function GuidedSession({
           aria-labelledby="guided-customize-tab"
         >
           <fieldset disabled={saving} onBlurCapture={() => setComposing(false)}>
-            <legend>Release schedule</legend>
-            {field('title')}
-            {field('freeze')}
-            <p>Both checks start after a one-day freeze. Launch waits for the longer check.</p>
-            <div class="guided-checks">
-              {field('tests')}
-              {field('notes')}
-            </div>
-            <label class="guided-calendar">
-              <input
-                type="checkbox"
-                checked={fields.weekdays}
-                onChange={(event) => edit({ ...fields, weekdays: event.currentTarget.checked })}
-              />
-              {labels.weekdays}
-            </label>
+            <legend>{spec.legend}</legend>
+            <p>{spec.intro}</p>
+            {controls}
             <button
               class="button button--quiet"
               type="button"
               disabled={!dirty}
               onClick={() => {
-                if (window.confirm('Reset all fields to the example?')) edit(releaseDefaults);
+                if (window.confirm('Reset all fields to the example?')) edit(spec.defaults);
               }}
             >
               <Icon name="reset" size={16} /> Reset to example
@@ -280,10 +444,10 @@ export function GuidedSession({
             {composing
               ? 'Waiting for input…'
               : result.kind === 'invalid'
-                ? 'Correct the highlighted fields to update your plan.'
+                ? 'Correct the highlighted fields to update your diagram.'
                 : renderFailed
                   ? 'Preview unavailable. Retry in Preview or download the source.'
-                  : 'Checking your plan…'}
+                  : 'Checking your diagram…'}
           </>
         )}
         {renderFailed && (

@@ -694,7 +694,7 @@ const templateContent = [
     maturity: 'stable',
     summary: 'Coordinate detection, severity assessment, mitigation, and follow-up.',
     useWhen:
-      'Use this recipe to make the first decisions and handoffs in an incident response explicit.',
+      'Follow a confirmed alert through the high and low impact branches. Both responders mitigate the issue and schedule a review. An unconfirmed alert closes before paging anyone.',
     source: `flowchart TD
   Alert([Alert received]) --> Confirm{Real incident?}
   Confirm -->|No| Close[Document and close]
@@ -723,20 +723,25 @@ const templateContent = [
     diagramType: 'Sequence diagram recipe',
     maturity: 'stable',
     summary: 'Explain a bounded retry with backoff and a final user-visible failure.',
-    useWhen: 'Use this recipe to review which component owns retries and when an operation stops.',
+    useWhen:
+      'Trace a request that succeeds on the second attempt. It returns a result immediately, skipping the two-second delay and the final request.',
     source: `sequenceDiagram
-  autonumber
   participant Client
   participant Service
-  Client->>Service: Request
-  Service-->>Client: Temporary failure
-  loop At most 2 retries
-    Client->>Client: Wait with backoff
-    Client->>Service: Retry request
-    Service-->>Client: Result
-  end
-  Client-->>Client: Show final status`,
-    sourceDescription: 'A client retries a temporary service failure a bounded number of times.',
+  loop Up to 3 attempts
+    Client->>Service: Request
+    break Success
+      Service-->>Client: Return result and stop
+    end
+    Service-->>Client: Temporary failure
+    alt Last attempt
+      Client->>Client: Show error
+    else Retry available
+      Client->>Client: Retry waits 1s, 2s
+    end
+  end`,
+    sourceDescription:
+      'The client waits one second before its first retry and two before its second. Any success returns the result. Only three consecutive failures show an error.',
     commonErrors: [
       'State an actual retry limit; an unbounded loop hides failure behavior.',
       'Document idempotency and timeout details in supporting prose when they affect safety.',
@@ -754,7 +759,8 @@ const templateContent = [
     diagramType: 'State diagram recipe',
     maturity: 'stable',
     summary: 'Show which checks can advance or stop a release candidate.',
-    useWhen: 'Use this recipe for a compact release lifecycle with an explicit rollback state.',
+    useWhen:
+      'Start with a blocked candidate. The only way back to verification is to fix it, rebuild it and pass the checks again. After release, a regression can trigger rollback.',
     source: `stateDiagram-v2
   [*] --> Candidate
   Candidate --> Verified: all gates pass

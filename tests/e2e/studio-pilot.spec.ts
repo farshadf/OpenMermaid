@@ -8,6 +8,41 @@ import { encodeShareHash } from '../../src/lib/share/codec';
 
 const release = '/editor/?customize=release-gantt-recipe';
 
+test('guided keyboard tabs preserve edits and keep preview controls in reach at 320px', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'dark' });
+  await page.goto(release);
+  const form = page.getByRole('dialog', { name: 'Plan a release' });
+  const notes = form.getByLabel('Release notes (days)');
+  await notes.fill('6');
+  await expect(form).toContainText('March 8, 2027', { timeout: 20000 });
+  const customize = form.getByRole('tab', { name: 'Customize' });
+  const preview = form.getByRole('tab', { name: 'Preview' });
+  await customize.press('ArrowRight');
+  await expect(preview).toBeFocused();
+  await expect(preview).toHaveAttribute('aria-selected', 'true');
+  await expect(notes).toBeHidden();
+  await expect(form.getByRole('button', { name: 'Fit diagram' })).toBeEnabled();
+  const buttons = form.locator('.pane-actions button');
+  await expect(buttons).toHaveCount(5);
+  for (let index = 0; index < 5; index++) {
+    const button = buttons.nth(index);
+    await expect(button).toBeInViewport();
+    const bounds = await button.boundingBox();
+    expect(bounds?.width).toBeGreaterThanOrEqual(44);
+    expect(bounds?.height).toBeGreaterThanOrEqual(44);
+  }
+  await preview.press('Home');
+  await expect(customize).toBeFocused();
+  await expect(notes).toHaveValue('6');
+  expect(await form.evaluate((el) => el.scrollWidth)).toBeLessThanOrEqual(320);
+  page.once('dialog', (question) => question.dismiss());
+  await page.keyboard.press('Escape');
+  await expect(notes).toHaveValue('6');
+});
+
 test('a rejected incoming snapshot leaves the changed release form usable', async ({ page }) => {
   await page.goto(release);
   const form = page.getByRole('dialog', { name: 'Plan a release' });

@@ -348,6 +348,8 @@ export const taskMetadata = {
     tradeoff: 'The diagram cannot trace a parser on a particular input.',
   },
   'incident-triage-recipe': {
+    customizerId: 'incident-triage-recipe',
+    customizerVersion: 1,
     question: 'When should an alert page the incident lead?',
     objectiveIds: ['decisions', 'process'],
     scenarioIds: ['incident'],
@@ -359,10 +361,12 @@ export const taskMetadata = {
     aliases: ['incident response', 'severity assessment', 'alert escalation'],
     relatedSlugs: ['ishikawa-starter', 'swimlane-starter'],
     exercise:
-      'Rename Assign responder to Notify support. Trace the low-impact path through support and then mitigation.',
+      'Set the first responder to Support and enable escalation. Only unresolved low-impact alerts should reach the incident lead.',
     tradeoff: 'The chart assigns the first response but does not diagnose the cause.',
   },
   'api-retry-recipe': {
+    customizerId: 'api-retry-recipe',
+    customizerVersion: 1,
     question: 'Where does a client wait before trying a request again?',
     objectiveIds: ['interactions', 'process'],
     scenarioIds: ['api', 'incident'],
@@ -374,10 +378,13 @@ export const taskMetadata = {
     aliases: ['API retry', 'retry with backoff', 'temporary failure'],
     relatedSlugs: ['sequence-starter', 'incident-triage-recipe'],
     exercise:
-      'Change the loop label to At most 1 retry. Count the first request separately for a maximum of two attempts.',
-    tradeoff: 'The result arrow does not distinguish early success from a final failure.',
+      'Set maximum attempts to two. The second wait disappears. Count the first request and one retry, then trace where a second failure ends.',
+    tradeoff:
+      'This example covers temporary failures, not permanent errors or server-directed retry times.',
   },
   'release-gate-recipe': {
+    customizerId: 'release-gate-recipe',
+    customizerVersion: 1,
     question: 'Can a blocked release reach production without another check?',
     objectiveIds: ['decisions', 'process'],
     scenarioIds: ['release'],
@@ -389,7 +396,7 @@ export const taskMetadata = {
     aliases: ['release approval', 'go no go', 'rollback plan', 'deployment gates'],
     relatedSlugs: ['release-gantt-recipe', 'flowchart-starter'],
     exercise:
-      'Rename the failure transition to tests fail. Follow the return to Candidate and verify that the gate still applies.',
+      'Choose Automated tests, then Stop this release. A failed check now ends the release instead of sending the build back to Candidate.',
     tradeoff: 'Release states do not predict a launch date.',
   },
   'sankey-starter': {
@@ -601,6 +608,8 @@ export const taskMetadata = {
       'This example shows successful authorization, not a rejected sign-in or a session timeout.',
   },
   'order-schema-recipe': {
+    customizerId: 'order-schema-recipe',
+    customizerVersion: 1,
     question: 'Where should an order store the quantity of each product?',
     objectiveIds: ['relationships'],
     scenarioIds: ['orders', 'data'],
@@ -612,7 +621,7 @@ export const taskMetadata = {
     aliases: ['order items', 'line items', 'many to many', 'shopping cart schema'],
     relatedSlugs: ['er-starter', 'class-starter'],
     exercise:
-      'Change the line end of includes from |{ to o{. A draft purchase can now exist before its first line.',
+      'Allow empty draft orders. The line end changes from |{ to o{. Enable repeated products and check that line number replaces product ID in the key.',
     tradeoff: 'The composite key prevents two distinct lines for the same product in one purchase.',
   },
 } as const satisfies Record<TemplateSlug, TemplateMetadata>;
