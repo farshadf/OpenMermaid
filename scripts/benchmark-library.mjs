@@ -173,6 +173,17 @@ try {
           !localStorage.getItem('openmermaid:pending-draft:v1'),
       );
       sample.recovery = await page.evaluate(() => performance.now());
+      if (count > 50 && (await page.locator('.document-list[data-total]').count())) {
+        const rows = page.locator('.library-item');
+        if ((await rows.count()) !== 50) throw Error('Initial list was not bounded');
+        const next = page.getByRole('button', { name: 'Show more', exact: false });
+        await next.focus();
+        await next.press('Enter');
+        await page.waitForFunction(
+          () => document.activeElement === document.querySelectorAll('.library-item__button')[50],
+        );
+        if ((await rows.count()) !== 100) throw Error('Missing next page of documents');
+      }
       await page.close();
       samples.push(sample);
       console.log(sample);

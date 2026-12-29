@@ -46,6 +46,7 @@ export const en = {
       closeLocal: 'Close local library',
       close: 'Close library',
       searchPlaceholder: 'Search local diagrams',
+      more: (shown: number, total: number) => `Show more (${shown} of ${total})`,
       noMatches: 'No local diagrams match your search.',
       empty: 'No diagrams yet. Create one or choose a template.',
       modifiedRecently: 'Modified recently',

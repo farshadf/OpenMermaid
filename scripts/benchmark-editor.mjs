@@ -95,7 +95,7 @@ async function seed(page, scenario, origin) {
   );
 }
 
-function observe({ expected, id, slug, hideSvg }) {
+function observe({ expected, id, digest, hideSvg }) {
   if (top !== self) {
     if (hideSvg)
       new MutationObserver(() => {
@@ -129,7 +129,7 @@ function observe({ expected, id, slug, hideSvg }) {
       img?.complete &&
       img.naturalWidth &&
       img.getClientRects().length &&
-      img.src.includes(slug) &&
+      new URL(img.src).pathname === '/editor-examples/' + digest + '.svg' &&
       !obs.decoding
     ) {
       obs.decoding = true;
@@ -146,7 +146,11 @@ function observe({ expected, id, slug, hideSvg }) {
     }
     if (
       id.startsWith('library') &&
-      document.querySelectorAll('.library-item').length === Number(id.slice(7))
+      document.querySelector('.library-item') &&
+      Number(
+        document.querySelector('.document-list')?.dataset.total ??
+          document.querySelectorAll('.library-item').length,
+      ) === Number(id.slice(7))
     )
       obs.list ??= performance.now();
     if (!obs.done) requestAnimationFrame(frame);
@@ -325,7 +329,7 @@ async function runPair(browser, profile, scenario, server, run, report) {
       const init = await page.addInitScript(observe, {
         expected: scenario.source + marker,
         id: scenario.id,
-        slug,
+        digest: createHash('sha256').update(scenario.source).digest('hex'),
         hideSvg: process.argv.includes('--hide-svg'),
       });
       const sample = {
