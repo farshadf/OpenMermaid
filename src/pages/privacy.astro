@@ -72,13 +72,13 @@ const agencyAdvertisingEnabled = import.meta.env.PUBLIC_AD_MODE === 'agency';
             </p>
             <p>
               Events are sent to Open Mermaid's same-origin, self-hosted collector. Its network
-              boundary necessarily receives an IP address while handling a request, but access
-              logging is disabled and the address is not stored with usage. Public counts are
-              published no earlier than a later UTC day, thresholded, and rounded lower bounds such
-              as “100+,” so they describe reported uses rather than unique people or every use.
-              Because this unauthenticated endpoint has no account or stable identifier, automated
-              clients can imitate a valid report. These values are directional rather than audited
-              analytics.
+              boundary necessarily receives an IP address while handling a request. The hosting
+              provider may keep ordinary access logs. The collector does not log request bodies or
+              store IP addresses with usage. Public counts are published no earlier than a later UTC
+              day, thresholded, and rounded lower bounds such as “100+,” so they describe reported
+              uses rather than unique people or every use. Because this unauthenticated endpoint has
+              no account or stable identifier, automated clients can imitate a valid report. These
+              values are directional rather than audited analytics.
             </p>
             <a href={editorHref('?settings=telemetry')}>Manage sharing in editor settings</a>
             <p>
@@ -89,10 +89,10 @@ const agencyAdvertisingEnabled = import.meta.env.PUBLIC_AD_MODE === 'agency';
             </p>
             <p>
               Unsent browser events expire after seven days. The collector keeps only hashed event
-              IDs for eight days to deduplicate retries, per-day aggregate rows for 90 days, and
-              public snapshots for three days. Lifetime totals contain only the catalogue version,
-              allowlisted template ID, and count; they remain until the operator deletes the
-              dedicated telemetry volume.
+              IDs for deduplication, expiring after eight days. Expired records are removed on
+              subsequent activity. Lifetime totals contain only the catalogue version, allowlisted
+              template ID, and count; they remain until the operator deletes the dedicated telemetry
+              volume.
             </p>
           </section>
         )

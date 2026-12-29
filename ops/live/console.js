@@ -264,6 +264,8 @@ async function get(path) {
   if (!res.ok) throw Error('HTTP ' + res.status);
   return res.json();
 }
+const liveUsage = card('Published template uses', 'Waiting for the catalogue…');
+byId('usage').prepend(liveUsage);
 async function refresh() {
   if (byId('refresh').disabled) return;
   byId('refresh').disabled = true;
@@ -282,6 +284,26 @@ async function refresh() {
       showEvidence(data.value);
       evidence = data.value;
     } else problem += ' Evidence refresh failed. Previous results may be stale.';
+    try {
+      const { parseCounts } = await import('./insights.js');
+      const snapshot = parseCounts(JSON.stringify(latest?.usage));
+      const rows = Object.entries(snapshot.counts).sort((a, b) => b[1] - a[1]);
+      liveUsage.replaceChildren(
+        el('h2', 'Published template uses'),
+        el('p', 'Through the previous UTC day · ' + date(snapshot.generatedAt)),
+        rows.length
+          ? table(
+              ['Template', 'Reported uses'],
+              rows.map(([slug, n]) => [slug, n + '+']),
+            )
+          : el('p', 'No template has reached the publication threshold of 20 prior-day reports.'),
+      );
+    } catch {
+      liveUsage.replaceChildren(
+        el('h2', 'Published template uses'),
+        el('p', 'Live counts unavailable or stale.'),
+      );
+    }
     showOverview();
     byId('notice').textContent = latest
       ? 'Hostinger origin checks · ' +

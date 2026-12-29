@@ -78,8 +78,13 @@ async function verifyPackage(path, profile, expectedDigest) {
   const raw = await readFile(inventory);
   if (digest(raw) !== expectedDigest) throw Error('Inventory digest mismatch');
   const data = JSON.parse(raw);
+  const aggregate =
+    profile.PUBLIC_INDEX_SITE === 'true' && data.profile?.PUBLIC_TELEMETRY_MODE === 'aggregate';
   if (
-    !isDeepStrictEqual(data.profile, profile) ||
+    !isDeepStrictEqual(
+      data.profile,
+      aggregate ? { ...profile, PUBLIC_TELEMETRY_MODE: 'aggregate' } : profile,
+    ) ||
     typeof data.manifestSha256 !== 'string' ||
     !/^[a-f0-9]{64}$/u.test(data.manifestSha256) ||
     !Array.isArray(data.files)
@@ -95,7 +100,8 @@ async function verifyPackage(path, profile, expectedDigest) {
       ![pub, editor].includes(host) ||
       typeof name !== 'string' ||
       !name.split('/').every((part) => /^[\w.-]+$/u.test(part) && part !== '.' && part !== '..') ||
-      !/(?:\.(?:html|txt|js|css|png|svg|xml)|(?:^|\/)\.htaccess)$/u.test(name) ||
+      (!(aggregate && name === 'usage.php') &&
+        !/(?:\.(?:html|txt|js|css|png|svg|xml)|(?:^|\/)\.htaccess)$/u.test(name)) ||
       records.has(key) ||
       typeof sha256 !== 'string' ||
       !/^[a-f0-9]{64}$/u.test(sha256)
@@ -106,6 +112,7 @@ async function verifyPackage(path, profile, expectedDigest) {
       directories.add(key.slice(0, i));
   }
   for (const required of [
+    ...(aggregate ? [pub + '/usage.php', editor + '/usage.php'] : []),
     pub + '/index.html',
     pub + '/.htaccess',
     editor + '/.htaccess',

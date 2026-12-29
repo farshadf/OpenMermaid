@@ -13,8 +13,10 @@ const profile = {
   PUBLIC_EDITOR_ORIGIN: 'https://' + editorHost,
   PUBLIC_INDEX_SITE: String(!staging),
   PUBLIC_AD_MODE: 'off',
-  PUBLIC_TELEMETRY_MODE: 'off',
+  PUBLIC_TELEMETRY_MODE:
+    !staging && process.env.PUBLIC_TELEMETRY_MODE === 'aggregate' ? 'aggregate' : 'off',
 };
+const aggregate = profile.PUBLIC_TELEMETRY_MODE === 'aggregate';
 const digest = (data) => createHash('sha256').update(data).digest('hex');
 const config = (name) => readFile(join(project, 'ops/hostinger', name), 'utf8');
 // Authenticated previews must not opt into shared caches.
@@ -25,7 +27,9 @@ function verifyProfile(root) {
   for (const [key, value] of Object.entries(profile)) {
     if (process.env[key] !== value) throw new Error('Expected ' + key + '=' + value);
   }
-  if (process.env.PUBLIC_ADSENSE_VERIFICATION) throw new Error('Ownership tags are not supported.');
+  const verification = process.env.PUBLIC_ADSENSE_VERIFICATION;
+  if (verification && (staging || !/^ca-pub-\d{16}$/u.test(verification)))
+    throw new Error('Invalid production ownership tag.');
   for (const args of [
     ['dist-manifest.mjs', 'verify', '--root', root],
     ['check-advertising-build.mjs', pathToFileURL(root + '/').href],
@@ -63,7 +67,11 @@ function collectAssets(site, assets, isPublic) {
 
 function checkPage(name, source) {
   if (
-    !source.includes("connect-src 'none'") ||
+    !source.includes(
+      aggregate && ['templates/index.html', 'editor/index.html'].includes(name)
+        ? "connect-src 'self'"
+        : "connect-src 'none'",
+    ) ||
     !source.includes('http-equiv="Content-Security-Policy"')
   ) {
     throw new Error('Unexpected CSP: ' + name);
@@ -169,6 +177,26 @@ async function split(root, records) {
     '.htaccess',
     rules(editorHost, 'RewriteRule ^$ https://' + editorHost + '/editor/ [R=307,L]'),
   );
+  if (aggregate) {
+    const catalog = JSON.parse(
+      await readFile(join(project, 'services/telemetry/catalog.json'), 'utf8'),
+    );
+    const json = JSON.stringify(catalog);
+    if (!/^[a-zA-Z0-9.,:{}"[\]-]+$/u.test(json)) throw Error('Invalid catalogue');
+    const php = (await config('usage.php')).replace('@CATALOG@', json);
+    for (const site of [editor, content]) {
+      site.set('usage.php', php);
+      const path = site === editor ? '(counts|uses)' : 'counts';
+      site.set(
+        '.htaccess',
+        site.get('.htaccess').replace('# No PHP, SPA fallback', '# No SPA fallback') +
+          '\n<Files "usage.php">\nHeader always set Cache-Control "private, no-store"\n</Files>\n' +
+          'RewriteRule ^api/telemetry/v1/template-' +
+          path +
+          '$ usage.php [L]\n',
+      );
+    }
+  }
   for (const site of [content, editor]) site.set('_assets/.htaccess', immutable);
   editor.set('renderer/.htaccess', await config('renderer.htaccess'));
   editor.set('renderer/assets/.htaccess', immutable);

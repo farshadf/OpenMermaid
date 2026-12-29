@@ -50,7 +50,15 @@ node scripts/test-hostinger.mjs --apache --browser
 node scripts/package-hostinger.mjs
 ```
 
-Keep both outputs from the **same** manifest under `reports/hostinger/`. Archive their inventory, checksums, source revision, lockfile and tests outside the web roots. Keep local Web Vitals diagnostics; no aggregate collector or live provider belongs in this profile. Provider approval, consent and the [agency rollout](PRODUCTION_ADS_ROLLOUT.md) are separate work.
+Keep both outputs from the **same** manifest under `reports/hostinger/`. Archive their inventory, checksums, source revision, lockfile and tests outside the web roots.
+
+### Production opt-in counts and ownership
+
+The default commands above are the static rollback, **not** the current production profile. For production set `PUBLIC_TELEMETRY_MODE=aggregate` and supply the approved public `PUBLIC_ADSENSE_VERIFICATION` value before building, testing metadata, independence and integrity, and running `node scripts/package-hostinger.mjs`. Keep serving off. Ownership adds only a homepage meta tag. Never use the static dashboard build to refresh production inadvertently.
+
+Both sites need PHP 8.1+, public cURL and editor PDO SQLite. The packager binds the pinned catalogue into usage.php. Run `php tests/hostinger-usage.php` with pdo_sqlite. Upload handlers and rules first. Confirm both HTTPS /api/telemetry/v1/template-counts GETs return matching counts; only the editor accepts POST /api/telemetry/v1/template-uses. Upload fingerprinted assets before privacy, catalogue and editor HTML. Keep previous assets for rollback. Restore both old rules and pages to disable reporting; preserve private data separately per retention policy.
+
+Unlike the Docker collector, the editor stores SQLite outside public_html in a private sibling directory .openmermaid-usage. Dedupe hashes expire after eight days and are pruned on activity; only lifetime and pending counters, day and minute quotas accompany them. No raw event log, per-address rate table, visitor identifiers or daily history. Global and per-template quotas limit new events to 240 and 120 per minute respectively. Monitor disk growth and host throttling; the public handler forwards a fixed counts GET with no visitor headers. The host may keep standard access logs and backups. No field vitals are sent. Provider approval, consent and the [agency rollout](PRODUCTION_ADS_ROLLOUT.md) are separate work.
 
 Both rehearsals use Debian Apache 2, OpenSSL, curl and Playwright Chromium. Use `--apache` alone for HTTP and HTTPS checks, or omit both flags for package validation alone. Run the two profiles sequentially because the local virtual hosts use the same loopback ports. Browser tests use a self-signed certificate; they do not verify provider TLS or authentication.
 

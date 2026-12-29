@@ -24,6 +24,12 @@ test('isolated operations console: navigation, failures, reports and narrow layo
           checkedAt: new Date().toISOString(),
           ok: true,
           alerts: [],
+          usage: {
+            schemaVersion: 1,
+            catalogVersion: '11.16.0-v3',
+            generatedAt: new Date().toISOString(),
+            counts: { 'flowchart-starter': 20 },
+          },
           checks: Array.from({ length: 4 }, () => ({
             url: 'https://openmermaid.org/',
             status: 200,
@@ -68,6 +74,7 @@ test('isolated operations console: navigation, failures, reports and narrow layo
   for (const name of ['Performance', 'Usage', 'Advertising', 'Releases', 'Security', 'Overview']) {
     await page.getByRole('link', { name, exact: true }).click();
     await expect(page.locator('h1')).toHaveText(name);
+    if (name === 'Usage') await expect(page.locator('#usage')).toContainText('20+');
     await expect(page.locator('#' + name.toLowerCase() + ' h2').first()).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
       320,

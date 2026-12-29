@@ -2,6 +2,8 @@
 
 Run `pnpm dashboard` in a trusted private checkout and open http://127.0.0.1:4380 on the same computer. Stop it with Ctrl+C. Do not tunnel it, reverse proxy it, expose it on a LAN, or use it on a shared machine. The local user can execute the fixed project tasks. The server enforces a loopback Host, same-origin POST and per-process action token, not multi-user authentication. It serves only its own UI, this guide and status/action endpoints. No dashboard code ships in the public or editor sites.
 
+The hosted Usage tab retrieves the same delayed public count snapshot as the catalogue on refresh. A failed or stale feed does not imply zero uses. Imported comparisons remain local. For the active aggregate and ownership profile follow [Hostinger](HOSTINGER.md#production-opt-in-counts-and-ownership); local package preparation defaults to static/off.
+
 ## Run an update
 
 1. Refresh status. The checkout and the current local artifact are separate. A matching manifest proves file integrity, not provenance or a deployed version. Results last only for this session; rerun after any change.

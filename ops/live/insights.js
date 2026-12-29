@@ -362,7 +362,7 @@ function fixed(value) {
 export function insights(usageElement, adsElement) {
   const usage = card(
     usageElement,
-    'Template popularity',
+    'Compare a saved snapshot',
     'No visitor tracking. Paste an aggregate template-counts JSON snapshot, not events. Published figures are lower bounds, not users. Only this browser stores the latest import.',
   );
   const { field, input } = paste(

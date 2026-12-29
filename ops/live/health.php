@@ -136,7 +136,18 @@ if (PHP_SAPI !== 'cli') {
         exit;
     }
     try {
-        echo json_encode(opsHealthProbe(), JSON_THROW_ON_ERROR);
+        $report = opsHealthProbe();
+        try {
+            $handle = curl_init('https://openmermaid.org/api/telemetry/v1/template-counts');
+            curl_setopt_array($handle, [CURLOPT_RETURNTRANSFER=>true, CURLOPT_TIMEOUT_MS=>3500,
+                CURLOPT_MAXFILESIZE=>16384, CURLOPT_FOLLOWLOCATION=>false, CURLOPT_PROXY=>'']);
+            $body = curl_exec($handle);
+            if (curl_getinfo($handle,CURLINFO_RESPONSE_CODE) === 200 && $body && strlen($body)<=16384)
+                $report['usage'] = json_decode($body,false,5,JSON_THROW_ON_ERROR);
+        } catch (Throwable $ignored) {
+            // Count outages must not obscure origin failures.
+        }
+        echo json_encode($report, JSON_THROW_ON_ERROR);
     } catch (Throwable $error) {
         http_response_code(503);
         echo '{"error":"Health probe unavailable"}';
