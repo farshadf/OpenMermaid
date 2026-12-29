@@ -248,7 +248,7 @@ jobs:
   advertising-contract:
     name: Agency advertising artifact contracts
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -269,14 +269,36 @@ jobs:
       - name: Install frozen dependencies without lifecycle scripts
         run: pnpm install --frozen-lockfile --ignore-scripts
 
+      - name: Install Chromium for network-isolated rehearsals
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Verify ownership without serving and capture ad-off control
+        run: |
+          pnpm build:release
+          pnpm test:metadata
+          pnpm exec playwright test advertising -c playwright.advertising.config.ts --project=chromium
+          docker build --iidfile reports/off.iid .
+        env:
+          PUBLIC_SITE_URL: https://openmermaid.test
+          PUBLIC_EDITOR_ORIGIN: https://app.openmermaid.test
+          PUBLIC_INDEX_SITE: 'true'
+          PUBLIC_ADSENSE_VERIFICATION: ca-pub-1234567890123456
+
       - name: Build and verify inert placeholder inventory
-        run: pnpm build && pnpm test:advertising
+        run: pnpm build && pnpm test:advertising && pnpm exec playwright test advertising -c playwright.advertising.config.ts --project=chromium
         env:
           PUBLIC_AD_MODE: placeholder
           PUBLIC_INDEX_SITE: 'false'
 
       - name: Build and verify the agency release contract
-        run: pnpm build:release && pnpm test:advertising && node scripts/check-built-site.mjs && pnpm test:independence
+        run: |
+          pnpm build:release
+          pnpm test:metadata
+          pnpm test:independence
+          node scripts/test-advertising-mutations.mjs
+          pnpm exec playwright test advertising -c playwright.advertising.config.ts --project=chromium
+          docker build --iidfile reports/agency.iid .
+          sh scripts/rehearse-advertising.sh "$(cat reports/off.iid)" "$(cat reports/agency.iid)"
         env:
           PUBLIC_SITE_URL: https://openmermaid.test
           PUBLIC_EDITOR_ORIGIN: https://app.openmermaid.test

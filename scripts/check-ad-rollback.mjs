@@ -1,0 +1,130 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { chromium, expect } from '@playwright/test';
+
+const [off, agency] = process.argv.slice(2);
+for (const id of [off, agency]) assert.match(id, /^sha256:[0-9a-f]{64}$/u);
+assert.notEqual(off, agency);
+const site = 'https://openmermaid.test';
+const editor = 'https://app.openmermaid.test';
+const source = 'flowchart LR\n  Keep --> RollbackCanary';
+const violations = [];
+let count = 0;
+let container;
+const docker = (...args) => execFileSync('docker', args, { encoding: 'utf8' }).trim();
+const browser = await chromium.launch({
+  args: [
+    '--no-proxy-server',
+    '--host-resolver-rules=MAP openmermaid.test 127.0.0.1:18380, MAP app.openmermaid.test 127.0.0.1:18380, MAP * ~NOTFOUND',
+  ],
+});
+const stop = () => {
+  if (container) {
+    docker('rm', '-f', container);
+    container = undefined;
+  }
+};
+try {
+  const context = await browser.newContext({ ignoreHTTPSErrors: true });
+  await context.route('**/*', async (route) => {
+    const req = route.request();
+    const url = new URL(req.url());
+    if (
+      JSON.stringify([req.url(), await req.allHeaders(), req.postData()]).includes('RollbackCanary')
+    ) {
+      violations.push('private data');
+      return route.abort();
+    }
+    if ([site, editor].includes(url.origin)) return route.continue();
+    if (
+      url.href === 'https://provider.openmermaid.test/consent.js' &&
+      req
+        .frame()
+        .url()
+        .startsWith(site + '/')
+    ) {
+      count++;
+      return route.fulfill({
+        headers: { 'access-control-allow-origin': site },
+        contentType: 'application/javascript',
+        body: 'window.simulatedConsent=notify=>notify("denied")',
+      });
+    }
+    violations.push('unexpected destination');
+    return route.abort();
+  });
+  const page = await context.newPage();
+  const input = page.getByLabel('Mermaid diagram source');
+  let snapshot;
+  for (const [index, id] of [off, agency, off].entries()) {
+    stop();
+    container = docker(
+      'run',
+      '--detach',
+      '--read-only',
+      '--cap-drop=ALL',
+      '--security-opt=no-new-privileges',
+      '--tmpfs',
+      '/tmp:rw,noexec,nosuid,nodev,size=16m,mode=1777',
+      '-p',
+      '127.0.0.1:18381:8080',
+      id,
+    );
+    const active = id === agency;
+    await expect
+      .poll(async () => (await page.goto(site + '/healthz').catch(() => null))?.status(), {
+        timeout: 45000,
+      })
+      .toBe(200);
+    for (const path of ['/', '/guides/flowcharts/', '/templates/gantt-starter/', '/privacy/']) {
+      const inventory = active && (path.startsWith('/guides/') || path.startsWith('/templates/'));
+      const response = await page.goto(site + path);
+      assert.equal(response.status(), 200);
+      assert.equal(
+        response.headers()['referrer-policy'],
+        inventory ? 'strict-origin-when-cross-origin' : 'no-referrer',
+      );
+      assert.equal(await page.locator('[data-ad-placement]').count(), inventory ? 1 : 0);
+      if (inventory)
+        await expect(page.locator('[data-agency-ad-slot]')).toHaveAttribute(
+          'data-ad-state',
+          'denied',
+        );
+      else
+        assert.doesNotMatch(await response.text(), /provider\.openmermaid\.test|data-ad-provider/u);
+    }
+    for (const path of ['/ads.txt', '/openmermaid-advertising-manifest.json']) {
+      assert.equal((await page.goto(site + path)).status(), active ? 200 : 404);
+      assert.equal((await page.goto(editor + path)).status(), 404);
+    }
+    const response = await page.goto(editor + '/editor/');
+    assert.equal(response.status(), 200);
+    assert.equal(response.headers()['referrer-policy'], 'no-referrer');
+    if (index === 0) {
+      await input.fill(source);
+      await expect(page.locator('.save-state')).toHaveAttribute('data-state', 'saved', {
+        timeout: 15000,
+      });
+      await page.getByRole('button', { name: 'Share snapshot' }).click();
+      snapshot = await page.getByLabel('Share URL').inputValue();
+      assert.ok(snapshot.startsWith(editor + '/editor/#v1:'));
+    }
+    await expect(input).toHaveValue(source);
+    if (index === 2) {
+      // Exercise a fresh editor bootstrap, not an in-document hash change.
+      await page.goto('about:blank');
+      await page.goto(snapshot);
+      await expect(input).toHaveValue(source);
+      await expect.poll(() => new URL(page.url()).hash.length).toBe(0);
+      assert.equal(page.url(), editor + '/editor/');
+      await expect(page.locator('.library-item')).toHaveCount(2);
+    }
+    assert.equal(count, index === 0 ? 0 : 2);
+    assert.deepEqual(violations, []);
+    assert.deepEqual(await context.cookies(), []);
+    console.log('Verified', active ? 'synthetic agency' : 'off', id);
+  }
+} finally {
+  stop();
+  await browser.close();
+}
