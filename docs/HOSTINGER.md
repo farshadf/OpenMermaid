@@ -6,6 +6,31 @@ This is an operator procedure, not authorization. The hosting account, available
 
 ## Local qualification
 
+For **private testing**, use only these proposed, non-production roots in a separate checkout:
+
+```bash
+pnpm install --frozen-lockfile --ignore-scripts
+export PUBLIC_SITE_URL=https://test.openmermaid.org
+export PUBLIC_EDITOR_ORIGIN=https://app-test.openmermaid.org
+export PUBLIC_AD_MODE=off PUBLIC_TELEMETRY_MODE=off PUBLIC_INDEX_SITE=false
+unset PUBLIC_ADSENSE_VERIFICATION PUBLIC_AD_PROVIDER PUBLIC_ADSENSE_CLIENT PUBLIC_ADSENSE_SLOT
+pnpm build
+pnpm test:metadata
+pnpm test:independence
+node scripts/test-hostinger.mjs --apache --browser
+node scripts/package-hostinger.mjs
+```
+
+The optional Apache/Chromium rehearsal maps DNS to loopback. Staging output belongs in
+`reports/staging/`, not the release folder. Noindex headers and metadata do **not** control
+access. Require authenticated testing on both hosts, including all assets, before transferring
+the private build. Preserve host authentication directives when installing these rules. Test
+with synthetic diagrams only. Do not publish the operator dashboard with this artifact.
+If a deployment service cannot preserve the two origins, authenticated access and headers,
+leave the preview local until an appropriate target is available.
+
+### Production-shaped local rehearsal
+
 Build in a disposable clean checkout with Node 24 and pinned pnpm. These indexed inputs intentionally exercise production metadata locally; never upload a test artifact as a preview.
 
 ```bash
