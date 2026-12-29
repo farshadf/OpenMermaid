@@ -138,7 +138,7 @@ describe('IndexedDbDiagramRepository', () => {
       schemaVersion: 1,
       title: 'Legacy state diagram',
       source: 'stateDiagram-v2\n  [*] --> Ready',
-      createdWithMermaid: '11.16.0',
+      createdWithMermaid: '11.16.1',
       appearance: { theme: 'neutral', background: 'light' },
       revision: 4,
     });

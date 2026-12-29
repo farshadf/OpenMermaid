@@ -39,6 +39,16 @@ describe('diagram documents', () => {
     });
   });
 
+  it('keeps the original renderer version through migration, editing and sharing', () => {
+    const fresh = createDiagramDocument({ now: CREATED_AT });
+    expect(fresh.createdWithMermaid).toBe('11.16.1');
+    const existing = migrateDiagramDocument({ ...fresh, createdWithMermaid: '11.16.0' });
+    const updated = updateDiagramDocument(existing, { title: 'Retitled' }, UPDATED_AT);
+    expect(shareEnvelopeToDocument(documentToShareEnvelope(updated)).createdWithMermaid).toBe(
+      '11.16.0',
+    );
+  });
+
   it('migrates the unversioned pre-release document shape', () => {
     expect(
       migrateDiagramDocument({
@@ -56,7 +66,7 @@ describe('diagram documents', () => {
       id: 'legacy',
       title: 'Legacy flow',
       source: 'graph TD\n  A --> B',
-      createdWithMermaid: '11.16.0',
+      createdWithMermaid: '11.16.1',
       appearance: { theme: 'forest', background: 'light' },
       revision: 3,
       createdAt: CREATED_AT,

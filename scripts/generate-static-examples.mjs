@@ -4,6 +4,7 @@ import { dirname, resolve } from 'node:path';
 import { spawn } from 'node:child_process';
 
 import { chromium } from '@playwright/test';
+import mermaidPackage from 'mermaid/package.json' with { type: 'json' };
 
 import { guides } from '../src/data/guides.ts';
 import { diagramTemplates } from '../src/data/templates.ts';
@@ -124,7 +125,7 @@ async function main() {
 
       const outputPath = resolve(workspace, example.relativePath);
       await mkdir(dirname(outputPath), { recursive: true });
-      const header = `<!-- OpenMermaid source-sha256:${sourceDigest(example.source)} mermaid:11.16.0 -->\n`;
+      const header = `<!-- OpenMermaid source-sha256:${sourceDigest(example.source)} mermaid:${mermaidPackage.version} -->\n`;
       await writeFile(outputPath, `${header}${svg}\n`, 'utf8');
     }
   } catch (error) {
