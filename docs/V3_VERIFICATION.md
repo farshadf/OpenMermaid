@@ -73,3 +73,29 @@ These are lab checks of the pilot before the retry fixes. They do not measure fi
 At `fec7514`, the default local build passed metadata, bundle, independence and artifact checks. Its manifest SHA-256 is `f9cc8b3e7b5607e1b232c503399092c407f9038e165d44a8dbe0793d08da048d`. All 368 unit tests passed during hardening. The focused `studio-pilot` and `studio-recovery` suites passed 45 checks across Chromium, Firefox, WebKit and mobile WebKit. The renderer timeout ran only on Chromium, accounting for three skips.
 
 Before the fix, WebKit reused a failed form preload after a reload. A picker retry also reopened the catalogue instead of the chosen form. Both entry points now recover without changing the original document. A failed snapshot save keeps the edited form available for download. The focused runs do not replace the full browser suite, actual iOS Safari checks or the [five-person pilot](V3_PILOT.md). No participant results have been recorded.
+
+## Browser and package qualification
+
+At `fc84a8e`, the clean checkout passed a frozen offline install, `pnpm check`, `examples:check`, metadata, independence, licenses, and SBOM generation. Two builds in that checkout produced the same 227 records. The manifest digest was `72b7e6b357a764106f442812f962254474d25d0f9ed3b0b570898eedd0eb4f0b`. Build paths can change the editor island identifier. Compare repeated builds in the same checkout.
+
+The original checkout served the recovery candidate for two full Playwright runs with two workers. Chromium and Firefox passed 264 checks and skipped 100. Desktop and mobile WebKit passed 205 and skipped 159. Neither run had failures. Skips include browser-specific checks and disabled advertising profiles. Mobile WebKit does not establish real iOS Safari support.
+
+The [loopback rehearsal](HOSTINGER.md#rehearse-an-update-and-rollback) used the same application and the checks in `d5952a3`. Both candidate profiles passed metadata, independence, artifact, packaging, Apache, and Chromium checks. Each SHA-256 identifies the inventory for both roots.
+
+| Package                                                          | Inventory SHA-256                                                  |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Static candidate                                                 | `9f7c91f7001c2dae8245f8c5d640858a5a8450b46d13b49debfe76ba9250154b` |
+| Aggregate candidate with ownership tag                           | `0c5355f752c12be5906b38d7f20b6eb97a8f6b3bff3166d771e4f69a8aa01e50` |
+| Archived V2 pair from the local deployment receipt for `c7287fd` | `7668359839319dc54caa92fc6a9dd10db8076cc1cde812ed4949d756cbae7be0` |
+
+The aggregate candidate passed an update and rollback against each other pair. The V2 rehearsal retained 27 older assets on update and 45 newer assets on rollback. Both hosts served the expected HTML. Open tabs loaded deferred controls, and the restored editor rendered the new local draft. The PHP collector passed separate CLI checks with SQLite. Apache denied PHP execution. These tests did not touch live hosts or private data.
+
+## Search order
+
+At `f6ae2e3`, automatic grouping keeps category sections for browsing and ranks search results across categories. Previously, **chart** put the swimlane starter before the pie chart in the catalogue but not in the editor. A visitor can still select a grouping.
+
+The default build manifest is `6b393481e7685d91ccca4320a49b0b56b3d84382e9175baeaab02bcc299f09bd`. The build passed metadata, independence, and bundle checks. The catalogue script uses 13,842 raw bytes and 5,737 gzip bytes. All 158 template unit tests passed. The updated `template-catalogue.spec.ts` passed 61 checks with three skips across the four browser projects. On mobile, the test opens **Filters + sort** before it changes the group.
+
+After the build completed, `pnpm performance:studio` measured 77 ms for search and 53.5 ms for Finder answers at p95. Cold Finder took 167 ms. Guided preview took 1,397 ms and four edits took 223 to 229 ms each. The test used 200 simulated entries at 4× CPU slowdown. An earlier invocation during the build stopped before measurement because the manifest did not exist yet.
+
+The full browser and package results above predate the grouping change. Repeat them for the release candidate. No first-time participant results, manual screen reader review, physical iOS checks, or deployment approval are on record for V3.

@@ -64,6 +64,21 @@ Both rehearsals use Debian Apache 2, OpenSSL, curl and Playwright Chromium. Use 
 
 The [operator dashboard](OPERATIONS.md) is independent of both packages. A read-only copy at `ops.openmermaid.org` would require a third, access-controlled website. Keep the management process on loopback.
 
+### Rehearse an update and rollback
+
+1. Build the candidate with the production profile above. Keep the same environment for the test.
+2. Choose a previous inventory from a verified deployment receipt. Do not infer the deployed version from file dates.
+3. Copy the complete archive into `reports/hostinger/<inventory-sha256>/`. Include `package.json`, both host directories, and their hidden rules. Do not copy credentials or the private database.
+4. Replace the placeholder with the 64 lowercase hexadecimal digits from the receipt:
+
+```bash
+OM_PREVIOUS_PACKAGE='<inventory-sha256>' node scripts/test-hostinger.mjs --apache --browser
+```
+
+5. Check both inventory IDs in the output. Expect the previous, updated, and restored clients to pass. Record the IDs and results in the [verification record](V3_VERIFICATION.md).
+
+The test serves disposable copies on loopback. It retains fingerprinted assets on their original hosts and checks the HTML against each inventory. It also checks deferred controls and local document recovery. The test does not upload files, execute PHP, or validate the provider's caches. Test the collector separately. CI uses the static fallback as the previous pair. Repeat the test with the deployment receipt before release.
+
 ## Owner checks before any change
 
 1. Confirm control of the domain, the actual hosting product, two available custom website slots, independent roots, HTTPS on both names and the ability to apply directory rules and response headers. Do not upgrade or buy anything automatically. If either root or the isolation policy is unavailable, stop.
