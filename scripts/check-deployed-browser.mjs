@@ -1,5 +1,11 @@
 import { chromium } from '@playwright/test';
 
+if (process.argv[2] === '--split') {
+  const { checkSplitHosts } = await import('./check-split-hosts.mjs');
+  await checkSplitHosts();
+  process.exit(0);
+}
+
 const rawOrigin = process.argv[2];
 if (!rawOrigin) throw new Error('Pass the loopback deployment origin as the first argument.');
 
@@ -31,7 +37,8 @@ try {
     throw new Error('The deployed preview iframe sandbox contract changed.');
   }
 
-  await page.getByRole('button', { name: 'Render preview' }).click();
+  const render = page.getByRole('button', { name: 'Render preview' });
+  if (await render.isVisible()) await render.click();
   await page.waitForFunction(
     () => /preview ready/iu.test(document.querySelector('.render-state')?.textContent ?? ''),
     undefined,

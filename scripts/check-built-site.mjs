@@ -116,11 +116,7 @@ const interactiveRoutes = new Set([
   'performance/index.html',
   'renderer/index.html',
 ]);
-const aggregateTelemetryRoutes = new Set([
-  'editor/index.html',
-  'privacy/index.html',
-  'templates/index.html',
-]);
+const aggregateTelemetryRoutes = new Set(['editor/index.html', 'templates/index.html']);
 const aggregateTelemetryConnectionRoutes = new Set(['editor/index.html', 'templates/index.html']);
 const checkedInternalTargets = new Set();
 

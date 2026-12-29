@@ -21,6 +21,9 @@ test.describe('optional aggregate template telemetry', () => {
     expect(reportedBodies).toEqual([]);
 
     await page.goto('/privacy/');
+    await expect(page.getByLabel('Share privacy-minimized template usage')).toHaveCount(0);
+    await expect(page.locator('a[href*="settings=telemetry"]')).toHaveCount(1);
+    await page.goto('/editor/?settings=telemetry');
     const sharing = page.getByLabel('Share privacy-minimized template usage');
     await expect(sharing).not.toBeChecked();
     await sharing.check();
@@ -46,6 +49,8 @@ test.describe('optional aggregate template telemetry', () => {
       /source|title|document|fragment|query|search|filter|referrer|userAgent/iu,
     );
 
+    await page.reload({ waitUntil: 'networkidle' });
+    expect(reportedBodies).toHaveLength(1);
     reportedBodies.length = 0;
     await page.addInitScript(() => {
       Object.defineProperty(window.navigator, 'globalPrivacyControl', {
@@ -53,7 +58,7 @@ test.describe('optional aggregate template telemetry', () => {
         get: () => true,
       });
     });
-    await page.goto('/privacy/');
+    await page.goto('/editor/?settings=telemetry');
     await expect(sharing).toBeDisabled();
     await expect(sharing).not.toBeChecked();
     await expect(page.locator('[data-template-telemetry-status]')).toContainText(
@@ -64,5 +69,40 @@ test.describe('optional aggregate template telemetry', () => {
     await expect(page.locator('#document-title')).toHaveValue('Class diagram');
     await page.waitForTimeout(200);
     expect(reportedBodies).toEqual([]);
+  });
+  test('collector failure leaves drafts editable and opt-out drops unsent events', async ({
+    page,
+  }) => {
+    const endpoint = '**/api/telemetry/v1/template-uses';
+    await page.route(endpoint, (route) => route.fulfill({ status: 503, body: '' }));
+    await page.goto('/editor/?settings=telemetry');
+    const sharing = page.getByLabel('Share privacy-minimized template usage');
+    await sharing.check();
+    const failure = page.waitForResponse(endpoint);
+    await page.goto('/editor/?template=gantt-starter');
+    expect((await failure).status()).toBe(503);
+    await expect(page.getByLabel('Mermaid diagram source')).toBeEditable();
+    const queueLength = () =>
+      page.evaluate(
+        () =>
+          new Promise<number>((resolve, reject) => {
+            const open = indexedDB.open('openmermaid-telemetry');
+            open.onerror = () => reject(open.error ?? new Error('Queue unavailable'));
+            open.onsuccess = () => {
+              const db = open.result;
+              const count = db
+                .transaction('template-use-queue')
+                .objectStore('template-use-queue')
+                .count();
+              count.onsuccess = () => resolve(count.result);
+              count.onerror = () => reject(count.error ?? new Error('Queue read failed'));
+              db.close();
+            };
+          }),
+      );
+    await expect.poll(queueLength).toBe(1);
+    await page.getByLabel('Editor settings').click();
+    await sharing.uncheck();
+    await expect.poll(queueLength).toBe(0);
   });
 });

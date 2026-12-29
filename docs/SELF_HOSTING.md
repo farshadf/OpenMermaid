@@ -45,6 +45,7 @@ corepack enable
 pnpm install --frozen-lockfile
 
 export PUBLIC_SITE_URL=https://openmermaid.example
+export PUBLIC_EDITOR_ORIGIN=https://app.openmermaid.example
 export PUBLIC_INDEX_SITE=true
 export PUBLIC_TELEMETRY_MODE=off
 export OPEN_MERMAID_IMAGE_TAG="$(git rev-parse --short=12 HEAD)"
@@ -98,11 +99,12 @@ Set an exact canonical origin and source-derived image tags:
 
 ```bash
 export PUBLIC_SITE_URL=https://openmermaid.example
+export PUBLIC_EDITOR_ORIGIN=https://app.openmermaid.example
 export PUBLIC_INDEX_SITE=true
 export PUBLIC_TELEMETRY_MODE=aggregate
 export OPEN_MERMAID_IMAGE_TAG=<reviewed-commit-id>
 export OPEN_MERMAID_TELEMETRY_IMAGE_TAG=<reviewed-commit-id>
-export OPEN_MERMAID_TELEMETRY_ORIGIN=https://openmermaid.example
+export OPEN_MERMAID_TELEMETRY_ORIGIN="$PUBLIC_EDITOR_ORIGIN"
 export OPEN_MERMAID_TELEMETRY_BIND_PORT=8091
 
 pnpm build:release
@@ -124,20 +126,21 @@ The default runtime ceiling is 0.50 CPU, 256 MiB memory with no additional swap,
 1,024 open files, and no core dumps. Treat those limits as a tested baseline and measure before
 raising them.
 
-The telemetry verifier uses ports 18188, 18189, and 18191 by default and removes its disposable
+The telemetry verifier uses ports 18188 through 18191 by default and removes its disposable
 containers and SQLite volume on exit. When a port is occupied, select unused loopback ports:
 
 ```bash
 OPEN_MERMAID_VERIFY_TELEMETRY_APP_PORT=28188 \
 OPEN_MERMAID_VERIFY_TELEMETRY_EDGE_PORT=28189 \
+OPEN_MERMAID_VERIFY_TELEMETRY_EDITOR_PORT=28190 \
 OPEN_MERMAID_VERIFY_TELEMETRY_COLLECTOR_PORT=28191 \
 pnpm test:telemetry-deployment
 ```
 
 Install `ops/caddy/openmermaid-telemetry.caddy` for this profile. It routes only:
 
-- `POST /api/telemetry/v1/template-uses`;
-- `GET /api/telemetry/v1/template-counts`.
+- `POST /api/telemetry/v1/template-uses` on the editor host;
+- `GET /api/telemetry/v1/template-counts` on the public host.
 
 The collector's `/healthz` stays loopback-only. Never publish port 8091 to `0.0.0.0`, proxy a
 catch-all API prefix, or expose the SQLite volume through the static service. Validate the complete
@@ -173,12 +176,39 @@ For an existing Caddy installation, keep site snippets in a directory imported b
 import /etc/caddy/sites/*.caddy
 ```
 
-Install the repository snippet as `/etc/caddy/sites/openmermaid.caddy`. It reads four non-secret service environment values:
+### Protect existing libraries before splitting origins
+
+Record the exact scheme, hostname and port of **every** previous editor deployment,
+including aliases. Browser libraries and pending recovery records belong to those origins.
+Keep the old editor origin for editing and choose a new public hostname wherever possible.
+On a new installation start directly with separate hosts. Never assign an origin that
+could retain diagrams to a public site running provider scripts.
+
+If the editor must move, retain the old editor without providers or a redirect. Let users
+reopen their library in each browser profile and resolve pending changes across tabs.
+Record the document count, export each source as `.mmd`, import into the new editor,
+verify the increase in count and compare each source after reload. Check appearance
+and titles separately: source files do not carry all document metadata. Test returning
+to the old origin and reopening the same document. Do not delete the original library,
+copy preferences, or introduce a cross-origin storage bridge.
+
+Run `pnpm test:split-deployment` in a separate checkout (it replaces `dist/`) for
+the loopback migration rehearsal. Repeat with `PUBLIC_TELEMETRY_MODE=aggregate`.
+The test uses reserved hostnames, an ephemeral local CA, and synthetic documents.
+It cannot inventory existing visitor storage or authorize retiring an old host.
+Keep public editor redirects temporary (307) until the above review and rollback
+exercise pass. Set `OPEN_MERMAID_EDITOR_REDIRECT=308` only for a verified permanent
+public-to-editor route. Cached 308s cannot be reliably revoked by rolling back Caddy.
+
+### Configure the edge
+
+Install the repository snippet as `/etc/caddy/sites/openmermaid.caddy`. It reads these non-secret service environment values:
 
 ```dotenv
 OPEN_MERMAID_SITE=openmermaid.example
 OPEN_MERMAID_EDITOR_SITE=app.openmermaid.example
 OPEN_MERMAID_EDITOR_ORIGIN=https://app.openmermaid.example
+OPEN_MERMAID_EDITOR_REDIRECT=307
 OPEN_MERMAID_UPSTREAM=127.0.0.1:8088
 ```
 

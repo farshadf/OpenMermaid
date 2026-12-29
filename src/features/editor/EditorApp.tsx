@@ -50,6 +50,7 @@ import { Modal } from './Modal';
 import { PreviewPane } from './PreviewPane';
 import { ShareDialog } from './ShareDialog';
 import { SourcePane } from './SourcePane';
+import { TemplateUsagePreference } from './TemplateUsagePreference';
 import { TemplateDialog } from './TemplateDialog';
 import { VolatileDiagramRepository } from './VolatileDiagramRepository';
 import { useColorScheme } from './useColorScheme';
@@ -356,7 +357,7 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
             source: template.source,
           });
           await putDuringBootstrap(fromTemplate);
-          if (import.meta.env.PUBLIC_TELEMETRY_MODE === 'aggregate') {
+          if (import.meta.env.PUBLIC_TELEMETRY_MODE === 'aggregate' && mode === 'indexeddb') {
             void import('@lib/telemetry/reporter')
               .then(({ recordTemplateApplied }) => {
                 recordTemplateApplied(template.slug);
@@ -803,7 +804,10 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
       void createDocument({ source: template.source, title: template.label }).then((created) => {
         if (created !== undefined) {
           setDialog(undefined);
-          if (import.meta.env.PUBLIC_TELEMETRY_MODE === 'aggregate') {
+          if (
+            import.meta.env.PUBLIC_TELEMETRY_MODE === 'aggregate' &&
+            repositoryRef.current instanceof IndexedDbDiagramRepository
+          ) {
             void import('@lib/telemetry/reporter')
               .then(({ recordTemplateApplied }) => {
                 recordTemplateApplied(template.slug);
@@ -1087,6 +1091,9 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
               <Icon name="more" />
             </summary>
             <div class="header-menu__popover">
+              {import.meta.env.PUBLIC_TELEMETRY_MODE === 'aggregate' ? (
+                <TemplateUsagePreference />
+              ) : null}
               <label>
                 {en.editor.theme}
                 <select

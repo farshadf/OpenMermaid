@@ -210,6 +210,7 @@ docker run --detach \
   --tmpfs /config:rw,noexec,nosuid,nodev,size=4m,mode=0700 \
   --env OPEN_MERMAID_SITE=http://:8080 \
   --env OPEN_MERMAID_EDITOR_SITE=http://:8081 \
+  --env OPEN_MERMAID_EDITOR_REDIRECT=308 \
   --env OPEN_MERMAID_EDITOR_ORIGIN="http://127.0.0.1:${editor_caddy_port}" \
   --env OPEN_MERMAID_UPSTREAM=web:8080 \
   --volume "$project_root/ops/caddy/openmermaid.caddy:/etc/caddy/Caddyfile:ro" \
@@ -248,6 +249,15 @@ if [ "$public_renderer_status" != 404 ]; then
   echo "Expected public /renderer/ to return 404, received $public_renderer_status." >&2
   exit 1
 fi
+
+for route in guides/flowcharts templates/gantt-starter; do
+  fetch "$edge_origin/$route/" "$verify_dir/detail.headers" "$verify_dir/detail.html"
+  if [ "${PUBLIC_AD_MODE:-off}" = agency ]; then
+    assert_header "$verify_dir/detail.headers" '^Referrer-Policy: strict-origin-when-cross-origin\r?$' 'agency detail referrer'
+  else
+    assert_header "$verify_dir/detail.headers" '^Referrer-Policy: no-referrer\r?$' 'private detail referrer'
+  fi
+done
 
 fetch "$editor_edge_origin/editor/" "$verify_dir/editor-edge.headers" "$verify_dir/editor-edge.html"
 rg --quiet '<title>Mermaid editor' "$verify_dir/editor-edge.html"

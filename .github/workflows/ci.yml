@@ -327,6 +327,9 @@ jobs:
           artifact-name: open-mermaid-container-${{ github.sha }}.cdx.json
           upload-release-assets: false
 
+      - name: Verify split-host navigation, isolation and recovery
+        run: pnpm test:split-deployment
+
   aggregate-telemetry:
     name: Aggregate telemetry deployment contract
     needs: quality
@@ -364,6 +367,9 @@ jobs:
 
       - name: Run aggregate-only browser telemetry contract
         run: pnpm exec playwright test tests/e2e/telemetry.spec.ts --project=chromium
+
+      - name: Verify split-host opt-in through the collector
+        run: pnpm test:split-deployment
 
       - name: Build collector image for inventory and scanning
         run: docker build --pull --tag open-mermaid-telemetry:ci services/telemetry

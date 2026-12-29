@@ -34,6 +34,7 @@
     "test:artifact-contract": "node scripts/test-dist-manifest.mjs",
     "test:build-reproducibility": "sh scripts/check-build-reproducibility.sh",
     "test:ci-config": "node scripts/check-ci-config.mjs",
+    "test:split-deployment": "sh scripts/verify-split-deployment.sh",
     "test:deployment": "sh scripts/verify-deployment.sh",
     "test:deployment:browser": "OPEN_MERMAID_VERIFY_BROWSER=true sh scripts/verify-deployment.sh",
     "test:telemetry-deployment": "sh scripts/verify-telemetry-deployment.sh",

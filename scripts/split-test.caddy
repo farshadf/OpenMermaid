@@ -1,0 +1,21 @@
+{
+	admin off
+	persist_config off
+	local_certs
+	skip_install_trust
+	auto_https disable_redirects
+	default_bind 127.0.0.1
+}
+
+import {$OPEN_MERMAID_TEST_PROFILE}
+
+http://:18281 {
+	root * ./dist
+	respond /healthz "ok"
+	file_server
+}
+
+# Simulates an existing, permanently provider-free installation on its original origin.
+https://legacy.openmermaid.test:18280 {
+	reverse_proxy 127.0.0.1:18281
+}
