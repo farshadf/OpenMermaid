@@ -1,0 +1,10 @@
+{
+	admin off
+	persist_config off
+	local_certs
+	skip_install_trust
+	auto_https disable_redirects
+	default_bind 127.0.0.1
+}
+
+import ../ops/caddy/openmermaid.caddy
