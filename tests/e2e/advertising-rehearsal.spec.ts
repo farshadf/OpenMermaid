@@ -224,7 +224,10 @@ for (const scenario of [
     await page.goto(site + '/templates/flowchart-starter/', { waitUntil: 'domcontentloaded' });
     const slot = page.locator('[data-agency-ad-slot]');
     const surface = page.locator('.agency-ad__surface');
-    const bounds = await surface.boundingBox();
+    // Match the layout dimensions used by the loader. Firefox's viewport
+    // bounding box can change by a few millionths of a pixel after scrolling.
+    const surfaceHeight = () => surface.evaluate((node: HTMLElement) => node.offsetHeight);
+    const reservedHeight = await surfaceHeight();
     if (scenario === 'blocked' || scenario === 'timeout') {
       await expect(slot).toHaveAttribute('data-ad-state', 'unavailable', { timeout: 10000 });
     } else {
@@ -251,10 +254,9 @@ for (const scenario of [
                 : decision;
       await expect(slot).toHaveAttribute('data-ad-state', expected);
       if (expected === 'filled') {
-        const size = await slot.boundingBox();
-        expect([size?.width, size?.height]).toEqual(
-          width === 390 ? [320, 100] : width === 710 ? [468, 60] : [728, 90],
-        );
+        expect(
+          await slot.evaluate((node: HTMLElement) => [node.offsetWidth, node.offsetHeight]),
+        ).toEqual(width === 390 ? [320, 100] : width === 710 ? [468, 60] : [728, 90]);
         await expect(slot).toBeInViewport({ ratio: 0.9 });
       }
       if (scenario === 'withdrawn') {
@@ -264,7 +266,7 @@ for (const scenario of [
         await expect(slot).toHaveAttribute('data-ad-state', 'withdrawn');
       }
     }
-    expect((await surface.boundingBox())?.height).toBe(bounds?.height);
+    expect(await surfaceHeight()).toBe(reservedHeight);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
     );
@@ -278,6 +280,48 @@ for (const scenario of [
     expect(errors).toEqual([]);
     await expect(page.locator('main')).toBeVisible();
     if (browserName === 'chromium') await measure(page, scenario);
+  });
+}
+
+for (const scheduling of ['immediate', 'deferred']) {
+  test('below-fold synthetic request / ' + scheduling, async ({ page, browserName }) => {
+    test.skip(mode !== 'agency' || browserName !== 'chromium');
+    const { errors, seen } = await intercept(page, scheduling);
+    await page.setViewportSize({ width: 1440, height: 600 });
+    if (scheduling === 'immediate') {
+      // Control only: put the entire test article inside the preload margin.
+      await page.addInitScript(() => {
+        window.IntersectionObserver = class extends IntersectionObserver {
+          constructor(callback: IntersectionObserverCallback, options?: IntersectionObserverInit) {
+            super(
+              callback,
+              options?.rootMargin === '200px' ? { ...options, rootMargin: '10000px' } : options,
+            );
+          }
+        };
+      });
+    }
+    await page.goto(site + '/templates/flowchart-starter/');
+    const slot = page.locator('[data-agency-ad-slot]');
+    const choices = page.getByRole('button', { name: 'Privacy choices' });
+    // Keep the mock consent UI in view so choosing does not scroll the article.
+    await choices.evaluate((button) => {
+      Object.assign(button.style, { position: 'fixed', bottom: '0', left: '0', zIndex: '100' });
+    });
+    await expect(slot).toHaveAttribute('data-ad-state', 'pending');
+    expect(seen).toEqual(['/consent.js']);
+    await choices.click();
+    await page.getByRole('button', { name: 'accepted', exact: true }).click();
+    const eager = scheduling === 'immediate';
+    await expect(slot).toHaveAttribute('data-ad-state', eager ? 'filled' : 'accepted');
+    expect((await slot.boundingBox())?.y).toBeGreaterThan(800);
+    expect(seen).toEqual(eager ? ['/consent.js', '/unit.js'] : ['/consent.js']);
+    await measure(page, scheduling + '-before-scroll');
+    await slot.scrollIntoViewIfNeeded();
+    await expect(slot).toHaveAttribute('data-ad-state', 'filled');
+    await expect(slot).toBeInViewport({ ratio: 0.9 });
+    expect(seen).toEqual(['/consent.js', '/unit.js']);
+    expect(errors).toEqual([]);
   });
 }
 
