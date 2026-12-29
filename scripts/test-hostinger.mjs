@@ -286,6 +286,8 @@ async function checkBrowser(tls) {
     await expect(page.locator('.save-state')).toContainText('Saved locally');
     await page.reload();
     await expect(source).toHaveValue(edited);
+    // The launch intent is consumed. A plain editor reload is source-first.
+    await page.getByRole('button', { name: 'Render preview' }).click();
     await expect(
       page.frameLocator('iframe.preview-frame').locator('[data-renderer-scene] svg'),
     ).toContainText('Review on loopback', { timeout: 20000 });
@@ -310,9 +312,15 @@ async function checkBrowser(tls) {
     const share = await page.getByLabel('Share URL').inputValue();
     assert.ok(share.startsWith(editor + '/editor/#v1:'));
     const recipient = await isolatedPage();
+    await recipient.setViewportSize({ width: 320, height: 720 });
     await recipient.goto(site + '/editor/' + new URL(share).hash);
     await expect(recipient).toHaveURL(editor + '/editor/');
     await expect(recipient.getByLabel('Mermaid diagram source')).toHaveValue(edited);
+    await recipient.getByRole('tab', { name: 'Preview' }).click();
+    await expect(recipient.locator('.preview-pane')).toBeVisible();
+    await expect(
+      recipient.frameLocator('iframe.preview-frame').locator('[data-renderer-scene] svg'),
+    ).toContainText('Review on loopback', { timeout: 20000 });
     assert.deepEqual(errors, []);
     console.log('Split-root render, reload, SVG/PNG and fresh legacy share passed on loopback.');
   } finally {
