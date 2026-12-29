@@ -1,0 +1,7 @@
+**
+
+!Dockerfile
+!package.json
+!catalog.json
+!src/
+!src/server.ts

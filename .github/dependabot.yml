@@ -45,3 +45,14 @@ updates:
     labels:
       - dependencies
       - deployment
+
+  - package-ecosystem: docker
+    directory: /services/telemetry
+    schedule:
+      interval: weekly
+      day: monday
+      time: '09:00'
+      timezone: America/Los_Angeles
+    labels:
+      - dependencies
+      - deployment

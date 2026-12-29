@@ -305,6 +305,26 @@ loopback publishing, and the container resource/security contract. The temporary
 volume is deleted on exit. CI additionally runs the aggregate-only browser contract, creates a
 collector SBOM, and fails on high-severity collector-image findings.
 
+The collector image has its own pinned Node 24 runtime, independent of the build toolchain.
+Its build context admits only the Dockerfile, package manifest, template allowlist and server.
+Node uses built-in modules; npm, npx, Corepack and Yarn must not be available at runtime.
+Keep the application files root-owned and read-only for the service user. After any image
+refresh, retain and scan the **same image** that passed the deployment check:
+
+```bash
+OPEN_MERMAID_RETAIN_VERIFIED_IMAGE=true pnpm test:telemetry-deployment
+# Set COLLECTOR_ID to the full sha256:… printed as "Verified collector image".
+test "$(docker image inspect "${COLLECTOR_ID:?Verified image ID required}" --format '{{.Id}}')" = "$COLLECTOR_ID" || exit 1
+evidence=$(mktemp -d)
+docker image save -o "$evidence/image.tar" "$COLLECTOR_ID" || exit 1
+syft scan "docker-archive:$evidence/image.tar" -o "cyclonedx-json=$evidence/inventory.cdx.json"
+grype "docker-archive:$evidence/image.tar" --fail-on high -o json --file "$evidence/grype.json"
+```
+
+Record the platform, ID, scanner versions and vulnerability database date. A local image ID
+is not a registry digest. A failed scan blocks that collector; the static site can still run
+with telemetry off.
+
 Run `sh scripts/verify-combined-deployment.sh` in a disposable checkout for the indexed
 **simulation only**. This builds an aggregate ad-off image and an aggregate synthetic-agency
 image, then runs the ad-off → agency → ad-off switch through the telemetry Caddy profile.

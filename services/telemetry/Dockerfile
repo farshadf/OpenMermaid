@@ -1,4 +1,4 @@
-FROM node:24.18.0-alpine@sha256:a0b9bf06e4e6193cf7a0f58816cc935ff8c2a908f81e6f1a95432d679c54fbfd
+FROM node:24.24.0-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f
 
 LABEL org.opencontainers.image.title="Open Mermaid aggregate telemetry collector" \
       org.opencontainers.image.description="Optional privacy-minimized first-party template usage collector"
@@ -9,11 +9,14 @@ ENV NODE_ENV=production \
 
 WORKDIR /app
 
-RUN install -d -o root -g root -m 0555 /app/src && \
+# This service uses only built-in Node modules. No package manager is required.
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /opt/yarn-v1.22.22 && \
+    rm -f /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg && \
+    install -d -o root -g root -m 0555 /app/src && \
     install -d -o node -g node -m 0700 /data
 
-COPY --chown=node:node --chmod=0444 package.json catalog.json ./
-COPY --chown=node:node --chmod=0444 src/server.ts ./src/
+COPY --chown=0:0 --chmod=0444 package.json catalog.json ./
+COPY --chown=0:0 --chmod=0444 src/server.ts ./src/
 
 USER node
 EXPOSE 8091
