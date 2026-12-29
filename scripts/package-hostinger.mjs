@@ -17,8 +17,9 @@ const profile = {
 };
 const digest = (data) => createHash('sha256').update(data).digest('hex');
 const config = (name) => readFile(join(project, 'ops/hostinger', name), 'utf8');
-const immutable =
-  'Header always unset Cache-Control\nHeader set Cache-Control "public, max-age=31536000, immutable"\n';
+// Authenticated previews must not opt into shared caches.
+const cacheScope = staging ? 'private' : 'public';
+const immutable = `Header always unset Cache-Control\nHeader set Cache-Control "${cacheScope}, max-age=31536000, immutable"\n`;
 
 function verifyProfile(root) {
   for (const [key, value] of Object.entries(profile)) {
@@ -147,6 +148,7 @@ async function split(root, records) {
     template
       .replace('@HOST@', host.replaceAll('.', '\\.'))
       .replace('@ORIGIN@', host)
+      .replace('@CACHE_SCOPE@', cacheScope)
       .replace(
         '@ENTRY@',
         entry + (staging ? '\nHeader always set X-Robots-Tag "noindex, nofollow, noarchive"' : ''),

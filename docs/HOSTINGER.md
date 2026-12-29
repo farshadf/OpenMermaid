@@ -22,8 +22,9 @@ node scripts/package-hostinger.mjs
 ```
 
 The optional Apache/Chromium rehearsal maps DNS to loopback. Staging output belongs in
-`reports/staging/`, not the release folder. Noindex headers and metadata do **not** control
-access. Require authenticated testing on both hosts, including all assets, before transferring
+`reports/staging/`, not the release folder. Staging uses private browser caching, even for
+fingerprinted assets. Neither private caching nor noindex directives control access.
+Require authenticated testing on both hosts, including all assets, before transferring
 the private build. Preserve host authentication directives when installing these rules. Test
 with synthetic diagrams only. Do not publish the operator dashboard with this artifact.
 If a deployment service cannot preserve the two origins, authenticated access and headers,
@@ -43,11 +44,13 @@ pnpm build:release
 pnpm test:metadata
 pnpm test:independence
 pnpm test:artifact
-node scripts/test-hostinger.mjs
+node scripts/test-hostinger.mjs --apache --browser
 node scripts/package-hostinger.mjs
 ```
 
-Keep both outputs from the **same** manifest under `reports/hostinger/`. Archive their inventory, checksums, source revision, lockfile and tests outside the web roots. With Apache 2, OpenSSL and curl available on Debian, repeat `node scripts/test-hostinger.mjs --apache` for local HTTP and HTTPS checks. Keep local Web Vitals diagnostics; no aggregate collector or live provider belongs in this profile. Provider approval, consent and the [agency rollout](PRODUCTION_ADS_ROLLOUT.md) are separate work.
+Keep both outputs from the **same** manifest under `reports/hostinger/`. Archive their inventory, checksums, source revision, lockfile and tests outside the web roots. Keep local Web Vitals diagnostics; no aggregate collector or live provider belongs in this profile. Provider approval, consent and the [agency rollout](PRODUCTION_ADS_ROLLOUT.md) are separate work.
+
+Both rehearsals use Debian Apache 2, OpenSSL, curl and Playwright Chromium. Use `--apache` alone for HTTP and HTTPS checks, or omit both flags for package validation alone. Run the two profiles sequentially because the local virtual hosts use the same loopback ports. Browser tests use a self-signed certificate; they do not verify provider TLS or authentication.
 
 The [operator dashboard](OPERATIONS.md) is independent of both packages. A read-only copy at `ops.openmermaid.org` would require a third, access-controlled website. Keep the management process on loopback.
 

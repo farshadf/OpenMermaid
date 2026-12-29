@@ -149,6 +149,12 @@ async function smokeApache(result, files) {
     assert.equal(Number(headers.split(' ')[1]), status, host + route + ' ' + headers);
     assert.match(headers, /Referrer-Policy: no-referrer/iu);
     assert.match(headers, /Content-Security-Policy: frame-ancestors 'self'/iu);
+    if (status === 200) {
+      const cache = headers.match(/^Cache-Control: .+$/gimu) ?? [];
+      assert.equal(cache.length, 1, host + route + ' cache policy');
+      assert.ok(cache[0].startsWith('Cache-Control: ' + (staging ? 'private' : 'public') + ','));
+      if (staging) assert.match(headers, /X-Robots-Tag: noindex/iu);
+    }
     if (status === 404) {
       assert.doesNotMatch(headers, /immutable/iu);
       assert.match(headers, /X-Robots-Tag: noindex/iu);
@@ -247,20 +253,24 @@ async function checkBrowser(tls) {
   });
   try {
     const errors = [];
-    const context = await browser.newContext({ ignoreHTTPSErrors: true });
-    // Injecting a serviceWorker blocker reads a forbidden property in the opaque renderer.
-    context.on('serviceworker', () => errors.push('Unexpected service worker'));
-    await context.route('**/*', (route) => {
-      const url = new URL(route.request().url());
-      if ([site, editor].includes(url.origin)) return route.continue();
-      errors.push(url.origin);
-      return route.abort();
-    });
-    const page = await context.newPage();
-    page.on('pageerror', (error) => errors.push(error.name));
-    page.on('response', (res) => {
-      if (res.status() >= 400) errors.push(new URL(res.url()).pathname);
-    });
+    const isolatedPage = async () => {
+      const context = await browser.newContext({ ignoreHTTPSErrors: true });
+      // Injecting a serviceWorker blocker reads a forbidden property in the opaque renderer.
+      context.on('serviceworker', () => errors.push('Unexpected service worker'));
+      await context.route('**/*', (route) => {
+        const url = new URL(route.request().url());
+        if ([site, editor].includes(url.origin)) return route.continue();
+        errors.push(url.origin);
+        return route.abort();
+      });
+      const page = await context.newPage();
+      page.on('pageerror', (error) => errors.push(error.name));
+      page.on('response', (res) => {
+        if (res.status() >= 400) errors.push(new URL(res.url()).pathname);
+      });
+      return page;
+    };
+    const page = await isolatedPage();
     await page.goto(site + '/templates/gantt-starter/');
     await page.locator('a[href*="?template=gantt-starter"]').first().click();
     await expect(page).toHaveURL(editor + '/editor/');
@@ -270,16 +280,41 @@ async function checkBrowser(tls) {
     await expect(
       page.frameLocator('iframe.preview-frame').locator('[data-renderer-scene] svg'),
     ).toContainText('Draft content');
+    const source = page.getByLabel('Mermaid diagram source');
+    const edited = (await source.inputValue()).replace('Draft content', 'Review on loopback');
+    await source.fill(edited);
+    await expect(page.locator('.save-state')).toContainText('Saved locally');
+    await page.reload();
+    await expect(source).toHaveValue(edited);
+    await expect(
+      page.frameLocator('iframe.preview-frame').locator('[data-renderer-scene] svg'),
+    ).toContainText('Review on loopback', { timeout: 20000 });
+    await page.getByRole('button', { name: /Export/ }).click();
+    for (const [name, extension] of [
+      [/Sanitized SVG/, '.svg'],
+      [/Download PNG at 2×/, '.png'],
+    ]) {
+      const pending = page.waitForEvent('download');
+      await page.getByRole('button', { name }).click();
+      const download = await pending;
+      assert.ok(download.suggestedFilename().endsWith(extension));
+      const bytes = await readFile(await download.path());
+      if (extension === '.svg') {
+        assert.match(bytes.toString(), /<svg\b[^>]*>.*Review on loopback/su);
+      } else {
+        assert.equal(bytes.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
+      }
+    }
+    await page.getByRole('button', { name: 'Close dialog' }).click();
     await page.getByRole('button', { name: 'Share snapshot' }).click();
     const share = await page.getByLabel('Share URL').inputValue();
     assert.ok(share.startsWith(editor + '/editor/#v1:'));
-    await page.goto('about:blank');
-    await page.goto(site + '/editor/' + new URL(share).hash);
-    await expect(page).toHaveURL(editor + '/editor/');
-    await expect(page.locator('.library-item')).toHaveCount(2);
-    await expect(page.getByLabel('Mermaid diagram source')).toHaveValue(/^gantt/u);
+    const recipient = await isolatedPage();
+    await recipient.goto(site + '/editor/' + new URL(share).hash);
+    await expect(recipient).toHaveURL(editor + '/editor/');
+    await expect(recipient.getByLabel('Mermaid diagram source')).toHaveValue(edited);
     assert.deepEqual(errors, []);
-    console.log('Split-root template, live SVG and legacy snapshot checks passed on loopback.');
+    console.log('Split-root render, reload, SVG/PNG and fresh legacy share passed on loopback.');
   } finally {
     await browser.close();
   }
