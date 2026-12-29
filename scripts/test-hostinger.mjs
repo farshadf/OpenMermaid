@@ -30,6 +30,16 @@ try {
   const result = await pack();
   assert.equal(await pack(), result);
   const { files } = JSON.parse(await readFile(join(result, 'package.json'), 'utf8'));
+  for (const host of [pub, app]) {
+    const robots = await readFile(join(result, host, 'robots.txt'), 'utf8');
+    assert.equal(
+      robots,
+      staging
+        ? 'User-agent: *\nDisallow: /\n'
+        : 'User-agent: *\nAllow: /\nDisallow: /renderer/\n' +
+            (host === pub ? 'Sitemap: https://' + pub + '/sitemap-index.xml\n' : ''),
+    );
+  }
   assert(
     !files.some(
       (f) => f.host === pub && /^(?:editor|renderer)|EditorApp|CodeEditor|codemirror/u.test(f.path),
@@ -190,6 +200,7 @@ async function smokeApache(result, files) {
       ])
         request(host, route, 404);
       const home = request(host, host === pub ? '/' : '/editor/', 200);
+      assert.match(request(host, '/robots.txt', 200), /Content-Type: text\/plain/iu);
       if (staging) assert.match(home, /X-Robots-Tag: noindex, nofollow, noarchive/iu);
       assert.match(home, /Cross-Origin-Resource-Policy: same-origin/iu);
       assert.match(home, /must-revalidate/iu);

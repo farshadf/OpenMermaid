@@ -140,6 +140,14 @@ async function split(root, records) {
     throw new Error('Incomplete split release.');
   collectAssets(content, assets, true);
   collectAssets(editor, assets, false);
+  const robots = staging
+    ? 'User-agent: *\nDisallow: /\n'
+    : 'User-agent: *\nAllow: /\nDisallow: /renderer/\n';
+  content.set(
+    'robots.txt',
+    staging ? robots : robots + 'Sitemap: https://' + publicHost + '/sitemap-index.xml\n',
+  );
+  editor.set('robots.txt', robots);
   for (const name of assets.keys()) {
     if (!content.has(name) && !editor.has(name)) throw new Error('Unassigned asset: ' + name);
   }

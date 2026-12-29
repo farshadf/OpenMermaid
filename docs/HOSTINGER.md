@@ -72,4 +72,12 @@ The [operator dashboard](OPERATIONS.md) is independent of both packages. A read-
 
 ## Rollback
 
+For a robots-only change, preserve both existing responses, compare each new
+file with its package inventory, and replace only the two root files. Verify
+HTTP 200, plain text, the public sitemap index and renderer exclusion on each
+host. Staging instead disallows all paths. Do not weaken the application CSP
+for Lighthouse: Chromium can reject its in-page `Network.loadNetworkResource`
+request for robots.txt under `connect-src 'none'`. Check direct navigation
+and report that audit separately. If necessary restore the prior robots files.
+
 On incorrect routing, failed persistence, unexpected requests, missing headers or broken rendering, stop promotion. Restore the matched previous files and rules on both sites and any changed DNS or redirects from the recorded snapshot. If this was the first launch, return to the previous unpublished state. Purge stale HTML at the host and CDN, retain older immutable assets and retest both names. Never clear browser storage or redirect away from a library to mask a failure.
