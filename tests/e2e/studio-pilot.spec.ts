@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { blockLocalWrites, readLibrary, studioSource } from './fixtures/studio-library';
 import { readFile } from 'node:fs/promises';
-import { createHash } from 'node:crypto';
+import { previewUrl } from './fixtures/preview-url';
 import { diagramTemplates } from '../../src/data/templates';
 import { encodeShareHash } from '../../src/lib/share/codec';
 
@@ -187,10 +187,7 @@ test('picker keeps source-matched previews, favorites, and the original draft on
     elements.map((e) => [e.getAttribute('data-slug'), e.querySelector('img')?.getAttribute('src')]),
   );
   for (const item of diagramTemplates) {
-    expect(urls).toContainEqual([
-      item.slug,
-      '/editor-examples/' + createHash('sha256').update(item.source).digest('hex') + '.svg',
-    ]);
+    expect(urls).toContainEqual([item.slug, await previewUrl('template', item.slug, item.source)]);
   }
   await page.getByLabel('Search templates').fill('relese schedule');
   const first = cards.first();

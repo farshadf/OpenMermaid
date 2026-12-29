@@ -1,5 +1,4 @@
-import { createHash } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
+import { previewUrl } from './fixtures/preview-url';
 import { expect, test, type Page } from '@playwright/test';
 import { guides } from '../../src/data/guides';
 import { diagramTemplates } from '../../src/data/templates';
@@ -52,10 +51,8 @@ test('every public example links to its exact source and static preview', async 
           'aria-selected',
           'true',
         );
-        const svg = await readFile(`public/examples/${kind}s/${slug}.svg`);
-        const digest = createHash('sha256').update(svg).digest('hex');
         const image = page.getByRole('img', { name: 'Example preview' });
-        await expect(image).toHaveAttribute('src', '/editor-examples/' + digest + '.svg');
+        await expect(image).toHaveAttribute('src', await previewUrl(kind, slug, source));
         await image.evaluate((img: HTMLImageElement) => img.decode());
         await expect(image).toBeVisible();
         count++;

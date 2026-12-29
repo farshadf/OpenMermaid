@@ -1,5 +1,4 @@
-import { createHash } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
+import { previewUrl } from './fixtures/preview-url';
 import { expect, test, type Page } from '@playwright/test';
 import { guides } from '../../src/data/guides';
 import { diagramTemplates } from '../../src/data/templates';
@@ -61,9 +60,10 @@ test('a slow live preview cannot replace edits with an old example', async ({ pa
   const image = page.getByRole('img', { name: 'Example preview' });
   try {
     await expect(image).toBeVisible();
-    const svg = await readFile('public/examples/templates/gantt-starter.svg');
-    const digest = createHash('sha256').update(svg).digest('hex');
-    await expect(image).toHaveAttribute('src', '/editor-examples/' + digest + '.svg');
+    await expect(image).toHaveAttribute(
+      'src',
+      await previewUrl('template', gantt.slug, gantt.source),
+    );
     await expect(page.getByRole('button', { name: 'Fit diagram' })).toBeDisabled();
     const tab = page.getByRole('tab', { name: 'Source' });
     if (await tab.isVisible()) await tab.click();
