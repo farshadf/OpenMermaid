@@ -151,6 +151,8 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
   const [renderError, setRenderError] = useState<Error>();
   const [renderRevision, setRenderRevision] = useState(0);
   const [rendererActive, setRendererActive] = useState(false);
+  const [typing, setTyping] = useState(false);
+  const [composing, setComposing] = useState(false);
   const [tool, setTool] = useState<EditorTool>();
   const [exampleDigest, setExampleDigest] = useState<string>();
   const [retryLaunch, setRetryLaunch] = useState(false);
@@ -242,7 +244,9 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
     });
   }, []);
 
-  const invalidateRenderedOutput = useCallback(() => {
+  const invalidateRenderedOutput = useCallback((isTyping = false) => {
+    setTyping(isTyping);
+    if (!isTyping) setComposing(false);
     setExampleDigest(undefined);
     renderRevisionRef.current += 1;
     setRenderRevision(renderRevisionRef.current);
@@ -589,7 +593,9 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
       replaceDocumentInList(next);
       writeRecoveryJournal(next, savedRevisionsRef.current.get(next.id));
       autosaveRef.current?.schedule(next);
-      invalidateRenderedOutput();
+      if (patch.source !== undefined || patch.appearance !== undefined) {
+        invalidateRenderedOutput(patch.source !== undefined);
+      }
     },
     [commitDraft, invalidateRenderedOutput, replaceDocumentInList],
   );
@@ -1187,7 +1193,10 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
                 const nextPane =
                   event.key === 'ArrowLeft' || event.key === 'Home' ? 'source' : 'preview';
                 setMobilePane(nextPane);
-                if (nextPane === 'preview') setRendererActive(true);
+                if (nextPane === 'preview') {
+                  setRendererActive(true);
+                  setTyping(false);
+                }
                 requestAnimationFrame(() => document.getElementById(`${nextPane}-tab`)?.focus());
               }}
             >
@@ -1203,7 +1212,7 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
               tabIndex={mobilePane === 'preview' ? 0 : -1}
               onClick={() => {
                 setRendererActive(true);
-                invalidateRenderedOutput();
+                setTyping(false);
                 setMobilePane('preview');
               }}
               onKeyDown={(event) => {
@@ -1212,7 +1221,10 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
                 const nextPane =
                   event.key === 'ArrowRight' || event.key === 'End' ? 'preview' : 'source';
                 setMobilePane(nextPane);
-                if (nextPane === 'preview') setRendererActive(true);
+                if (nextPane === 'preview') {
+                  setRendererActive(true);
+                  setTyping(false);
+                }
                 requestAnimationFrame(() => document.getElementById(`${nextPane}-tab`)?.focus());
               }}
             >
@@ -1231,6 +1243,7 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
               mobileHidden={mobilePane !== 'source'}
               canImport={hostBridge.capabilities.fileUpload}
               onChange={handleSourceChange}
+              onComposing={setComposing}
               onExternalPaste={handleExternalPaste}
               onNormalizeSource={handleNormalizeSource}
               onPasteLimit={handlePasteLimit}
@@ -1249,6 +1262,8 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
             />
             <PreviewPane
               active={rendererActive}
+              typing={typing}
+              composing={composing}
               exampleDigest={exampleDigest}
               source={draft.source}
               revision={renderRevision}

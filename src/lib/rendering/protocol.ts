@@ -43,7 +43,13 @@ export interface RendererViewportRequestMessage extends RendererRequestMessageBa
   payload: RendererViewportRequestPayload;
 }
 
-export type RendererRequestMessage = RendererSourceRequestMessage | RendererViewportRequestMessage;
+interface RendererInvalidateMessage extends RendererRequestMessageBase {
+  operation: 'invalidate';
+  payload: Record<string, never>;
+}
+
+export type RendererRequestMessage =
+  RendererSourceRequestMessage | RendererViewportRequestMessage | RendererInvalidateMessage;
 
 export interface RendererReadyMessage {
   channel: typeof RENDERER_PROTOCOL_CHANNEL;
@@ -155,6 +161,7 @@ export function parseRendererRequest(
     !isRendererRevision(value.revision) ||
     (value.operation !== 'parse' &&
       value.operation !== 'render' &&
+      value.operation !== 'invalidate' &&
       value.operation !== 'viewport') ||
     !isRecord(value.payload)
   ) {
@@ -169,6 +176,8 @@ export function parseRendererRequest(
     ) {
       return undefined;
     }
+  } else if (value.operation === 'invalidate') {
+    if (Object.keys(value.payload).length !== 0) return undefined;
   } else if (!isViewportPayload(value.payload)) {
     return undefined;
   }
@@ -245,7 +254,7 @@ export function createRendererRequest(input: {
   sessionId: string;
   requestId: string;
   revision: number;
-  operation: RendererOperation;
+  operation: RendererOperation | 'invalidate';
   source?: string;
   theme?: MermaidTheme;
   viewport?: RendererViewportRequestPayload;
@@ -260,20 +269,22 @@ export function createRendererRequest(input: {
     revision: input.revision,
   };
   const message: RendererRequestMessage =
-    input.operation === 'viewport'
-      ? {
-          ...common,
-          operation: 'viewport',
-          payload: input.viewport ?? { action: 'reset' },
-        }
-      : {
-          ...common,
-          operation: input.operation,
-          payload: {
-            source: input.source ?? '',
-            theme: input.theme ?? 'default',
-          },
-        };
+    input.operation === 'invalidate'
+      ? { ...common, operation: 'invalidate', payload: {} }
+      : input.operation === 'viewport'
+        ? {
+            ...common,
+            operation: 'viewport',
+            payload: input.viewport ?? { action: 'reset' },
+          }
+        : {
+            ...common,
+            operation: input.operation,
+            payload: {
+              source: input.source ?? '',
+              theme: input.theme ?? 'default',
+            },
+          };
 
   if (parseRendererRequest(message, input.sessionId) === undefined) {
     throw new TypeError('Cannot create an invalid renderer request.');

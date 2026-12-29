@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 import { RendererFrameClient, RendererOperationError } from '@lib/rendering/client';
 import type { SanitizedSvg } from '@lib/rendering/sanitize';
@@ -8,6 +8,8 @@ import { Icon } from './Icon';
 
 interface PreviewPaneProps {
   readonly active: boolean;
+  readonly typing: boolean;
+  readonly composing: boolean;
   readonly exampleDigest: string | undefined;
   readonly source: string;
   readonly revision: number;
@@ -21,8 +23,18 @@ interface PreviewPaneProps {
 
 type RenderStatus = 'waiting' | 'rendering' | 'ready' | 'error';
 
+function explainFailure(source: string, error: Error) {
+  const labels = en.editor.previewPane;
+  if (/^\s*(?:```|~~~)/mu.test(source)) return labels.wrappedSource;
+  if (/no diagram type|unknown diagram/iu.test(error.message)) return labels.unknownType;
+  if (/parse error on line/iu.test(error.message)) return labels.checkSyntax;
+  return labels.renderFailure;
+}
+
 export function PreviewPane({
   active,
+  typing,
+  composing,
   exampleDigest,
   source,
   revision,
@@ -35,6 +47,9 @@ export function PreviewPane({
 }: PreviewPaneProps) {
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const clientRef = useRef<RendererFrameClient>();
+  const [attempt, setAttempt] = useState(0);
+  const completedRevision = useRef(-1);
+  const slowRender = useRef(false);
   const [status, setStatus] = useState<RenderStatus>('waiting');
   const [statusMessage, setStatusMessage] = useState<string>(en.editor.previewPane.startsOnDemand);
 
@@ -45,7 +60,7 @@ export function PreviewPane({
     else iframe.tabIndex = -1;
   }, [active]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!active) return;
     const iframe = iframeRef.current;
     if (iframe === null) return;
@@ -64,25 +79,39 @@ export function PreviewPane({
       client.dispose();
       clientRef.current = undefined;
     };
-  }, [active]);
+  }, [active, attempt]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!active) return;
     const client = clientRef.current;
     if (client === undefined) return;
+    if (completedRevision.current === revision) return;
+    client.invalidate(revision);
 
     // Keep the last valid diagram visible in the isolated frame, but revoke the
     // parent's export capability until this exact revision renders successfully.
     onSvgChange(undefined, revision);
     onError(undefined, revision);
 
-    const timer = window.setTimeout(() => {
-      setStatus('rendering');
-      setStatusMessage(en.editor.previewPane.rendering);
+    setStatus('rendering');
+    setStatusMessage(
+      composing
+        ? en.editor.previewPane.composing
+        : exampleDigest
+          ? en.editor.previewPane.example
+          : en.editor.previewPane.rendering,
+    );
+    if (composing) return;
+    let cancelled = false;
+    const render = () => {
+      const started = performance.now();
       void client
         .render({ source, theme, revision })
         .then((result) => {
-          if (result.revision !== revision) return;
+          if (cancelled || result.revision !== revision) return;
+          // Exclude the first download from the slow-render heuristic.
+          slowRender.current = completedRevision.current >= 0 && performance.now() - started > 250;
+          completedRevision.current = revision;
           onSvgChange(result.svg, result.revision);
           onError(undefined, result.revision);
           setStatus('ready');
@@ -93,18 +122,39 @@ export function PreviewPane({
           );
         })
         .catch((reason: unknown) => {
-          if (reason instanceof RendererOperationError && reason.code === 'stale') return;
-          const error =
+          if (cancelled || (reason instanceof RendererOperationError && reason.code === 'stale'))
+            return;
+          const cause =
             reason instanceof Error ? reason : new Error(en.editor.previewPane.renderFailure);
+          const error =
+            cause instanceof RendererOperationError
+              ? new Error(explainFailure(source, cause) + ' ' + cause.message)
+              : cause;
           onSvgChange(undefined, revision);
           onError(error, revision);
           setStatus('error');
           setStatusMessage(error.message);
         });
-    }, 280);
-
-    return () => window.clearTimeout(timer);
-  }, [active, onError, onSvgChange, revision, source, theme]);
+    };
+    let timer: number | undefined;
+    if (!typing) render();
+    else timer = window.setTimeout(render, source.length > 10000 || slowRender.current ? 280 : 80);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [
+    active,
+    attempt,
+    composing,
+    typing,
+    exampleDigest,
+    onError,
+    onSvgChange,
+    revision,
+    source,
+    theme,
+  ]);
 
   const runViewportCommand = (command: 'zoomIn' | 'zoomOut' | 'fit' | 'reset') => {
     const client = clientRef.current;
@@ -157,7 +207,7 @@ export function PreviewPane({
             onClick={() => runViewportCommand('zoomOut')}
             aria-label={en.editor.zoomOut}
             title={en.editor.zoomOut}
-            disabled={!active || status === 'waiting'}
+            disabled={!active || status !== 'ready'}
           >
             <Icon name="minus" size={16} />
           </button>
@@ -167,7 +217,7 @@ export function PreviewPane({
             onClick={() => runViewportCommand('zoomIn')}
             aria-label={en.editor.zoomIn}
             title={en.editor.zoomIn}
-            disabled={!active || status === 'waiting'}
+            disabled={!active || status !== 'ready'}
           >
             <Icon name="plus" size={16} />
           </button>
@@ -177,7 +227,7 @@ export function PreviewPane({
             onClick={() => runViewportCommand('fit')}
             aria-label={en.editor.previewPane.fitDiagram}
             title={en.editor.previewPane.fitDiagram}
-            disabled={!active || status === 'waiting'}
+            disabled={!active || status !== 'ready'}
           >
             <Icon name="fit" size={16} />
           </button>
@@ -187,7 +237,7 @@ export function PreviewPane({
             onClick={() => runViewportCommand('reset')}
             aria-label={en.editor.previewPane.resetView}
             title={en.editor.previewPane.resetView}
-            disabled={!active || status === 'waiting'}
+            disabled={!active || status !== 'ready'}
           >
             <Icon name="reset" size={16} />
           </button>
@@ -197,7 +247,7 @@ export function PreviewPane({
             onClick={() => void requestFullscreen()}
             aria-label={en.editor.fullscreen}
             title={en.editor.fullscreen}
-            disabled={!canFullscreen || !active || status === 'waiting'}
+            disabled={!canFullscreen || !active || status !== 'ready'}
           >
             <Icon name="fullscreen" size={16} />
           </button>
@@ -211,11 +261,12 @@ export function PreviewPane({
           sandbox="allow-scripts"
           allow={canFullscreen ? 'fullscreen' : undefined}
           referrerPolicy="no-referrer"
-          aria-hidden={active ? undefined : 'true'}
+          aria-hidden={active && status === 'ready' ? undefined : 'true'}
           title={en.editor.previewPane.frameTitle}
         />
         {exampleDigest && status !== 'ready' && status !== 'error' ? (
           <img
+            key={exampleDigest}
             class="example-preview"
             alt={en.editor.previewPane.example}
             src={`/editor-examples/${exampleDigest}.svg`}
@@ -232,6 +283,15 @@ export function PreviewPane({
         ) : null}
         <div class="render-state" data-state={status} role="status" aria-live="polite">
           {statusMessage}
+          {status === 'error' && (
+            <button
+              class="button"
+              type="button"
+              onClick={() => setAttempt((current) => current + 1)}
+            >
+              {en.editor.previewPane.retry}
+            </button>
+          )}
         </div>
       </div>
       <div class={`pane-status${status === 'error' ? ' pane-status--error' : ''}`}>

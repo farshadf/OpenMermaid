@@ -807,6 +807,10 @@ input.document-title {
   background: white;
 }
 
+.example-preview[hidden] {
+  display: none;
+}
+
 .render-state {
   position: absolute;
   inset-block-start: 0.75rem;
@@ -826,6 +830,11 @@ input.document-title {
 }
 
 .render-state[data-state='error'] {
+  pointer-events: auto;
+  overflow-wrap: anywhere;
+  flex-wrap: wrap;
+  max-block-size: calc(100% - 1.5rem);
+  overflow-y: auto;
   border-color: color-mix(in srgb, var(--danger) 45%, var(--border));
   color: var(--danger);
 }

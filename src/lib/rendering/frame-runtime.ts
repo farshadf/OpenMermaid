@@ -16,6 +16,15 @@ import { PreviewViewport } from './viewport';
 
 const SESSION_PATTERN = /^[A-Za-z0-9_-]{16,128}$/u;
 
+type WorkRequest = Exclude<RendererRequestMessage, { operation: 'invalidate' }>;
+
+// Retain only the latest phase timings in this realm. No document or session identifiers.
+function finishPhase(phase: string, start: number) {
+  const name = 'openmermaid:' + phase;
+  performance.clearMeasures(name);
+  performance.measure(name, { start });
+}
+
 function createSecureMermaidConfig(theme: MermaidTheme): Readonly<MermaidConfig> {
   const secureKeys = Object.freeze([...MERMAID_SECURE_KEYS]) as unknown as string[];
   return Object.freeze({
@@ -96,11 +105,7 @@ export async function startRendererFrame(): Promise<void> {
     }
   };
 
-  const postError = (
-    request: RendererRequestMessage,
-    code: RendererErrorCode,
-    message: string,
-  ): void => {
+  const postError = (request: WorkRequest, code: RendererErrorCode, message: string): void => {
     post({
       ...createRendererResponseBase(sessionId),
       kind: 'error',
@@ -132,7 +137,7 @@ export async function startRendererFrame(): Promise<void> {
     });
   };
 
-  const handleSourceOperation = async (request: RendererRequestMessage): Promise<void> => {
+  const handleSourceOperation = async (request: WorkRequest): Promise<void> => {
     if (request.operation === 'viewport') {
       handleViewport(request);
       return;
@@ -155,7 +160,9 @@ export async function startRendererFrame(): Promise<void> {
 
     try {
       mermaid.initialize(createSecureMermaidConfig(request.payload.theme));
+      const parseStart = performance.now();
       const metadata = await mermaid.parse(request.payload.source, { suppressErrors: false });
+      finishPhase('parse', parseStart);
       const diagramType = metadata.diagramType;
 
       if (request.operation === 'parse') {
@@ -171,18 +178,29 @@ export async function startRendererFrame(): Promise<void> {
         return;
       }
 
+      if (request.revision < latestRenderRevision) {
+        postError(request, 'stale', 'A newer revision arrived while checking source.');
+        return;
+      }
       renderSequence += 1;
       const renderId = `openmermaid${String(request.revision)}x${String(renderSequence)}`;
+      const renderStart = performance.now();
       const rendered = await mermaid.render(renderId, request.payload.source, staging);
+      finishPhase('render', renderStart);
 
       if (request.revision < latestRenderRevision) {
         postError(request, 'stale', 'A newer diagram revision replaced this result.');
         return;
       }
 
+      const sanitizeStart = performance.now();
       const sanitized = sanitizeSvg(rendered.svg);
-      scene.replaceChildren(sanitizedSvgToElement(sanitized));
+      const element = sanitizedSvgToElement(sanitized);
+      finishPhase('frame-sanitize', sanitizeStart);
+      const layoutStart = performance.now();
+      scene.replaceChildren(element);
       viewport.contentChanged();
+      finishPhase('layout', layoutStart);
       status.textContent = 'Preview updated.';
 
       post({
@@ -223,9 +241,10 @@ export async function startRendererFrame(): Promise<void> {
     if (!request) {
       return;
     }
-    if (request.operation === 'render') {
+    if (request.operation === 'render' || request.operation === 'invalidate') {
       latestRenderRevision = Math.max(latestRenderRevision, request.revision);
     }
+    if (request.operation === 'invalidate') return;
 
     void queue.enqueue(() => handleSourceOperation(request));
   });
