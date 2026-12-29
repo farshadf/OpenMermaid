@@ -169,6 +169,8 @@ Use [EditorApp.tsx](../src/features/editor/EditorApp.tsx) to flush the prior aut
 
 ### V3-11. Commission four batches of five
 
+Use the [guided task register](V3_TASK_REGISTER.md) to track distinctions, counterexamples, guide coverage, and review decisions.
+
 Retain the six existing recipe slugs. The other fourteen IDs below are proposals. Confirm that each answers a distinct question before reserving the slug. With no retirements, this adds fourteen entries to the original 40 for a total of 54, including 20 guided recipes. Do not count upgrades twice.
 
 | Batch | Template slug            | What the visitor changes              | What a reviewer must verify                                     |

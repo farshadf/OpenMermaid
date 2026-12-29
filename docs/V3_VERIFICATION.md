@@ -99,3 +99,13 @@ The default build manifest is `6b393481e7685d91ccca4320a49b0b56b3d84382e9175baea
 After the build completed, `pnpm performance:studio` measured 77 ms for search and 53.5 ms for Finder answers at p95. Cold Finder took 167 ms. Guided preview took 1,397 ms and four edits took 223 to 229 ms each. The test used 200 simulated entries at 4× CPU slowdown. An earlier invocation during the build stopped before measurement because the manifest did not exist yet.
 
 The full browser and package results above predate the grouping change. Repeat them for the release candidate. No first-time participant results, manual screen reader review, physical iOS checks, or deployment approval are on record for V3.
+
+## Batches A and B checkpoint, 2026-12-29
+
+The owner considered the pilot passed and asked to continue. No participant count, files or timing records were supplied. This decision authorizes implementation only.
+
+- `05db92e` and `e21534b` bring the local catalogue to 44 entries, including 10 guided tasks. The default build has 69 pages. Its 279-record manifest SHA-256 is `97f0c76b6716d6e35f4d3b4f1a481805aa22f211470dbce1b5b767bf144512c3`. Metadata, independence, PHP collector and artifact checks passed. The integration run passed 521 unit tests. The focused Finder rerun passed all six tests including the four real sign-in perspectives. Chromium and Firefox passed 49 catalogue, operations and identity checks with one skip.
+- Before `eebdcb3`, V2 and the initial V3 pilot completed all 360 editor observations apiece. Slow cold median source time increased from 921.5 to 1,007 ms. The editor now defers three stylesheets and groups shared controls. Repeat the full comparison on the final build.
+- With distinct image URLs, 200 simulated cards initially took 297.8 ms at search p95. Source-matched WebP thumbnails and deferred picker layout reduced that to 74.7 ms. Finder answers took 71 ms. At 100 entries the figures were 50.6 and 83.4 ms. These local tests used the 40-entry Batch A build and repeated content, not 200 published tasks.
+
+Resume with Batch C in the [task register](V3_TASK_REGISTER.md). Two incomplete drafts, BusinessSessions.tsx and studio-business.spec.ts, are in local Git stash `bcb16fe964104319fcc4465b376ffa16513368ec`. Apply, do not pop, after checking the worktree. Implement the matching generators, unit tests, examples, approval guide, Finder and search updates, then advance the client, collector and dashboard versions together. Repeat for D. Recheck all browsers, performance, packaging and manual review before any release decision. No V3 deployment.
