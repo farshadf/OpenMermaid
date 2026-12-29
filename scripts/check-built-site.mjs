@@ -229,6 +229,11 @@ for (const file of pages) {
   const scriptAssets = [...html.matchAll(/(?:src|href)="([^"]+\.js(?:\?[^"]*)?)"/g)].map(
     (match) => match[1],
   );
+  const isVitals = (asset) => /^\/_assets\/VitalsBootstrap\.[^/]+\.js$/u.test(asset);
+  const expectedVitals = agencyRoute || relative === 'renderer/index.html' ? 0 : 1;
+  if (scriptAssets.filter(isVitals).length !== expectedVitals) {
+    errors.push(relative + ': expected ' + expectedVitals + ' local Web Vitals bootstrap entries');
+  }
   const telemetryEntries = scriptAssets.filter((asset) =>
     /^\/_assets\/TelemetryBootstrap(?:\.astro_astro_type_script_index_0_lang)?\.[^/]+\.js$/u.test(
       asset,
@@ -250,9 +255,7 @@ for (const file of pages) {
   if (!interactiveRoutes.has(relative)) {
     const unexpectedScripts = scriptAssets.filter(
       (asset) =>
-        !/^\/_assets\/VitalsBootstrap(?:\.astro_astro_type_script_index_0_lang)?\.[^/]+\.js$/u.test(
-          asset,
-        ) &&
+        !isVitals(asset) &&
         !(
           aggregateTelemetryEnabled &&
           aggregateTelemetryRoutes.has(relative) &&

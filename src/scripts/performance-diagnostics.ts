@@ -1,6 +1,8 @@
 import { downloadBlob } from '@lib/import-export';
 import {
   LOCAL_VITAL_RECORDED_EVENT,
+  LOCAL_VITAL_SAVED_EVENT,
+  LOCAL_VITALS_PREFERENCE_KEY,
   LOCAL_VITAL_STORAGE_ERROR_EVENT,
   LocalVitalsRepository,
   aggregateLocalVitals,
@@ -105,7 +107,8 @@ function renderHistory(): void {
     ? `${String(filtered.length)} retained samples match these filters. Results below 20 samples are directional.`
     : 'History is off. Current-visit readings are ephemeral and disappear when this page closes.';
   downloadButton.disabled = historySamples.length === 0;
-  clearButton.disabled = historySamples.length === 0;
+  // Users who opted out must still be able to erase previously saved samples.
+  clearButton.disabled = false;
 }
 
 async function loadHistory(): Promise<void> {
@@ -116,7 +119,8 @@ async function loadHistory(): Promise<void> {
     return;
   }
   repository ??= new LocalVitalsRepository();
-  historySamples = await repository.list();
+  const saved = await repository.list();
+  historySamples = isLocalVitalsHistoryEnabled() ? saved : [];
   renderHistory();
 }
 
@@ -149,13 +153,18 @@ window.addEventListener(LOCAL_VITAL_RECORDED_EVENT, (event) => {
   const sample = (event as CustomEvent<unknown>).detail;
   if (!isLocalVitalSampleV1(sample)) return;
   currentSamples.set(sample.name, sample);
-  const existing = historySamples.findIndex(({ id }) => id === sample.id);
-  if (isLocalVitalsHistoryEnabled()) {
-    if (existing >= 0) historySamples[existing] = sample;
-    else historySamples.unshift(sample);
-  }
   renderCurrent();
-  renderHistory();
+});
+
+function refreshHistory(): void {
+  void loadHistory().catch(() => {
+    status.textContent = 'Local performance history is unavailable in this browser context.';
+  });
+}
+
+window.addEventListener(LOCAL_VITAL_SAVED_EVENT, refreshHistory);
+window.addEventListener('storage', (event) => {
+  if (event.key === null || event.key === LOCAL_VITALS_PREFERENCE_KEY) refreshHistory();
 });
 
 window.addEventListener(LOCAL_VITAL_STORAGE_ERROR_EVENT, () => {
@@ -166,7 +175,7 @@ window.addEventListener(LOCAL_VITAL_STORAGE_ERROR_EVENT, () => {
 toggle.addEventListener('change', () => {
   const enabled = setLocalVitalsHistoryEnabled(toggle.checked);
   if (!enabled) {
-    toggle.checked = false;
+    toggle.checked = isLocalVitalsHistoryEnabled();
     status.textContent = 'The browser blocked the local performance preference.';
     return;
   }
@@ -218,6 +227,4 @@ window.addEventListener('pagehide', () => {
 });
 
 renderCurrent();
-void loadHistory().catch(() => {
-  status.textContent = 'Local performance history is unavailable in this browser context.';
-});
+refreshHistory();
