@@ -61,9 +61,7 @@ const navigationHref = (href: string): string => (href === '/editor/' ? editorHr
 const performancePageKind = classifyPerformancePage(Astro.url.pathname);
 const activeInventory = agencyEligible && import.meta.env.PUBLIC_AD_MODE === 'agency';
 const aggregateTelemetryRoute =
-  Astro.url.pathname === '/editor/' ||
-  Astro.url.pathname === '/templates/' ||
-  Astro.url.pathname === '/privacy/';
+  Astro.url.pathname === '/editor/' || Astro.url.pathname === '/templates/';
 ---
 
 <!doctype html>

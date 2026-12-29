@@ -98,8 +98,9 @@ export class TemplateUsageReporter {
       return false;
     }
 
+    let event: TemplateUsageEventV1;
     try {
-      const event: TemplateUsageEventV1 = {
+      event = {
         eventId: this.#randomUuid(),
         kind: TEMPLATE_USAGE_EVENT_KIND,
         templateId,
@@ -109,6 +110,10 @@ export class TemplateUsageReporter {
         ...event,
         queuedAt: this.#now().toISOString(),
       });
+      if (!this.#sharingEnabled() || this.#globalPrivacyControlEnabled()) {
+        await this.#repository.remove([event.eventId]);
+        return false;
+      }
     } catch {
       return false;
     }
@@ -137,6 +142,8 @@ export class TemplateUsageReporter {
         return false;
       }
       if (queued.length === 0) return true;
+      // Settings can change in another tab while IndexedDB is resolving.
+      if (!this.#sharingEnabled() || this.#globalPrivacyControlEnabled()) return false;
 
       const batch: TemplateUsageBatchV1 = {
         schemaVersion: TEMPLATE_USAGE_SCHEMA_VERSION,

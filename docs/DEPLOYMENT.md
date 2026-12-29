@@ -90,8 +90,8 @@ This profile is an implementation of the provider-neutral contract, not a new ap
 
 The optional aggregate profile uses `compose.telemetry.yml` and
 `ops/caddy/openmermaid-telemetry.caddy`. Caddy maps only
-`POST /api/telemetry/v1/template-uses` and
-`GET /api/telemetry/v1/template-counts` to the loopback collector; `/healthz` remains private.
+editor-host `POST /api/telemetry/v1/template-uses` and
+public-host `GET /api/telemetry/v1/template-counts` to the loopback collector; its `/healthz` remains private.
 Review [AGGREGATE_TELEMETRY.md](AGGREGATE_TELEMETRY.md) before enabling it. Static hosts that cannot
 provide these same-origin paths must deploy the telemetry-off artifact; the editor does not need a
 substitute endpoint.

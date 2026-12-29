@@ -19,7 +19,7 @@
 	# Redirect the user-facing editor path to the storage-isolated hostname and
 	# make direct renderer probes unavailable on the public content origin.
 	@editor_path path /editor /editor/*
-	redir @editor_path {$OPEN_MERMAID_EDITOR_ORIGIN}{uri} 308
+	redir @editor_path {$OPEN_MERMAID_EDITOR_ORIGIN}{uri} {$OPEN_MERMAID_EDITOR_REDIRECT:307}
 
 	@renderer_path path /renderer /renderer/*
 	respond @renderer_path 404
@@ -41,7 +41,7 @@
 	encode zstd gzip
 	header Strict-Transport-Security "max-age=31536000"
 
-	@editor_assets path /editor /editor/* /renderer /renderer/* /_assets/* /favicon.svg /og-default.png /healthz /api/telemetry/*
+	@editor_assets path_regexp editor_assets "^/(editor(/.*)?|renderer(/.*)?|_assets/.*|favicon[.]svg|og-default[.]png|healthz|editor-examples/[a-f0-9]{64}[.]svg)$"
 	handle @editor_assets {
 		reverse_proxy {$OPEN_MERMAID_UPSTREAM:127.0.0.1:8088} {
 			health_uri /healthz

@@ -22,30 +22,6 @@ function scheduleIdle(callback: () => void): void {
   }
 }
 
-function bindPreferenceControl(): void {
-  const checkbox = document.querySelector<HTMLInputElement>('[data-template-telemetry-toggle]');
-  const status = document.querySelector<HTMLElement>('[data-template-telemetry-status]');
-  if (checkbox === null || status === null) return;
-
-  const globalPrivacyControl = isGlobalPrivacyControlEnabled();
-  checkbox.checked = isTemplateUsageSharingEnabled();
-  checkbox.disabled = globalPrivacyControl;
-  status.textContent = globalPrivacyControl
-    ? 'Disabled because your browser is sending a Global Privacy Control preference.'
-    : checkbox.checked
-      ? 'Sharing is on for future template applications.'
-      : 'Sharing is off.';
-
-  checkbox.addEventListener('change', () => {
-    const enabled = setTemplateUsageSharingEnabled(checkbox.checked);
-    checkbox.checked = enabled;
-    if (!enabled) void clearTelemetryQueue();
-    status.textContent = enabled
-      ? 'Sharing is on for future template applications.'
-      : 'Sharing is off. Unsent template events were cleared.';
-  });
-}
-
 export function enforceGlobalPrivacyControl(
   globalPrivacyControlEnabled = isGlobalPrivacyControlEnabled,
   disableSharing = (): boolean => setTemplateUsageSharingEnabled(false),
@@ -59,8 +35,6 @@ export function enforceGlobalPrivacyControl(
 
 export function bootstrapAggregateTelemetry(): void {
   if (!isAggregateTelemetryEnabled()) return;
-  enforceGlobalPrivacyControl();
-  bindPreferenceControl();
 
   if (location.pathname === '/templates/' || location.pathname === '/templates') {
     scheduleIdle(() => {
@@ -71,7 +45,9 @@ export function bootstrapAggregateTelemetry(): void {
   }
 
   if (location.pathname === '/editor/' || location.pathname === '/editor') {
+    enforceGlobalPrivacyControl();
     const flush = (): void => {
+      if (!isTemplateUsageSharingEnabled()) return;
       void import('./reporter')
         .then(({ flushTemplateUsageQueue }) => flushTemplateUsageQueue())
         .catch(() => undefined);

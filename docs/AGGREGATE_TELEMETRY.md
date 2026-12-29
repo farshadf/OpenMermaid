@@ -88,11 +88,13 @@ timestamp is local queue metadata and is removed from the request.
 
 ## Choice and browser storage
 
-Aggregate sharing is off by default. On an aggregate-enabled deployment, the privacy page provides
-the control; there is no banner and no backfill.
+Aggregate sharing is off by default. The privacy page links to the editor settings
+(`/editor/?settings=telemetry`). Only the editor origin holds the choice and unsent events.
+There is no backfill, and a public-origin preference cannot enable editor reporting.
 
 - Enabling stores only `open-mermaid:aggregate-template-usage:v1=enabled` in local storage.
-- The choice affects future successful template applications.
+- The choice affects future template applications saved in IndexedDB, not guide launches,
+  page views, reloads, failed saves or temporary in-memory drafts.
 - Disabling removes the preference and clears unsent events.
 - A supported `navigator.globalPrivacyControl === true` forces sharing off, removes the preference,
   and clears the queue.
@@ -137,11 +139,11 @@ catalogue.
 
 ## Same-origin API boundary
 
-Caddy exposes exactly two public routes:
+Caddy exposes exactly two API routes. Requests stay on the initiating page's own origin:
 
 ```text
-POST /api/telemetry/v1/template-uses
-GET  /api/telemetry/v1/template-counts
+editor hostname   POST /api/telemetry/v1/template-uses
+public hostname   GET  /api/telemetry/v1/template-counts
 ```
 
 The collector's `GET /healthz` remains available only on the loopback upstream. There is no public
@@ -154,7 +156,7 @@ accepted and deduplicated event totals, storage/maintenance error totals, databa
 SQLite/WAL byte sizes. They contain no template ID, event ID, address, request header, URL, or other
 visitor-level label.
 
-The POST endpoint requires the exact canonical origin configured through
+The POST endpoint requires the exact editor origin configured through
 `OPEN_MERMAID_TELEMETRY_ORIGIN`, JSON content type, the telemetry version header, an allowed method,
 and a bounded body. Caddy and the collector must both reject unexpected paths or methods. Access
 logging is disabled in the supplied profile. The public edge still necessarily handles ordinary
@@ -231,11 +233,12 @@ Build a reviewed aggregate artifact with the exact production origin:
 
 ```bash
 export PUBLIC_SITE_URL=https://openmermaid.example
+export PUBLIC_EDITOR_ORIGIN=https://app.openmermaid.example
 export PUBLIC_INDEX_SITE=true
 export PUBLIC_TELEMETRY_MODE=aggregate
 export OPEN_MERMAID_IMAGE_TAG=<reviewed-commit>
 export OPEN_MERMAID_TELEMETRY_IMAGE_TAG=<reviewed-commit>
-export OPEN_MERMAID_TELEMETRY_ORIGIN=https://openmermaid.example
+export OPEN_MERMAID_TELEMETRY_ORIGIN="$PUBLIC_EDITOR_ORIGIN"
 
 pnpm build:release
 pnpm test:metadata
@@ -257,16 +260,28 @@ The defaults bind the static service at `127.0.0.1:8088` and collector at
 `127.0.0.1:8091`. Install and validate `ops/caddy/openmermaid-telemetry.caddy` instead of the
 telemetry-off site snippet. Caddy remains the only public listener.
 
+For an **ad-off single-host** deployment, omit `PUBLIC_EDITOR_ORIGIN`, and set
+`OPEN_MERMAID_TELEMETRY_ORIGIN` equal to `PUBLIC_SITE_URL`. Copy just the named snippets
+from the telemetry file (the blocks beginning with `(openmermaid_`, not the two site
+blocks), then append the following site. Validate the complete file before reloading.
+Both API routes will be available on this one origin. Never use this variant for agency ads.
+
+```caddyfile
+{$OPEN_MERMAID_SITE} {
+    import openmermaid_single_host
+}
+```
+
 The collector settings are:
 
-| Variable                               | Required/default         | Purpose                                        |
-| -------------------------------------- | ------------------------ | ---------------------------------------------- |
-| `OPEN_MERMAID_TELEMETRY_ORIGIN`        | Required                 | Exact canonical HTTPS origin accepted for POST |
-| `OPEN_MERMAID_TELEMETRY_BIND_PORT`     | `8091`                   | Loopback host publishing port                  |
-| `OPEN_MERMAID_TELEMETRY_PORT`          | `8091`                   | Container listen port                          |
-| `OPEN_MERMAID_TELEMETRY_DATABASE_PATH` | `/data/telemetry.sqlite` | Dedicated SQLite path                          |
-| `OPEN_MERMAID_TELEMETRY_IMAGE_TAG`     | `local`                  | Operator-selected collector image tag          |
-| `OPEN_MERMAID_TELEMETRY_UPSTREAM`      | `127.0.0.1:8091`         | Host-Caddy loopback upstream                   |
+| Variable                               | Required/default         | Purpose                                     |
+| -------------------------------------- | ------------------------ | ------------------------------------------- |
+| `OPEN_MERMAID_TELEMETRY_ORIGIN`        | Required                 | Exact editor HTTPS origin accepted for POST |
+| `OPEN_MERMAID_TELEMETRY_BIND_PORT`     | `8091`                   | Loopback host publishing port               |
+| `OPEN_MERMAID_TELEMETRY_PORT`          | `8091`                   | Container listen port                       |
+| `OPEN_MERMAID_TELEMETRY_DATABASE_PATH` | `/data/telemetry.sqlite` | Dedicated SQLite path                       |
+| `OPEN_MERMAID_TELEMETRY_IMAGE_TAG`     | `local`                  | Operator-selected collector image tag       |
+| `OPEN_MERMAID_TELEMETRY_UPSTREAM`      | `127.0.0.1:8091`         | Host-Caddy loopback upstream                |
 
 Never publish port 8091 on `0.0.0.0`, expose `/healthz` publicly, share the SQLite volume, or add a
 fallback route to the collector.
@@ -274,6 +289,11 @@ fallback route to the collector.
 ## Verification gates
 
 Both modes are release products and must be tested independently.
+
+Run `PUBLIC_TELEMETRY_MODE=aggregate pnpm test:split-deployment` in a disposable checkout
+for the two-host HTTPS browser rehearsal with a memory-only collector. This rewrites
+`dist/` with test origins. The Caddy binary is extracted from the pinned Docker image
+or supplied explicitly through `OPEN_MERMAID_TEST_CADDY`. No trust root is installed.
 
 `pnpm test:telemetry-deployment` creates an aggregate artifact, validates its profile-bound
 manifest, metadata, CSP, and independence contract, then launches disposable hardened static,
