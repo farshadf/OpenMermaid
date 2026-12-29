@@ -192,6 +192,7 @@ export PUBLIC_AD_MODE=off
 pnpm build:release
 pnpm test:metadata
 pnpm exec playwright test advertising -c playwright.advertising.config.ts --project=chromium
+off_hash=$(sha256sum dist/openmermaid-artifact-manifest.json | cut -d' ' -f1)
 docker build --iidfile reports/off.iid .
 
 export PUBLIC_AD_MODE=agency
@@ -205,8 +206,9 @@ pnpm test:metadata
 pnpm test:independence
 node scripts/test-advertising-mutations.mjs
 pnpm exec playwright test advertising -c playwright.advertising.config.ts
+agency_hash=$(sha256sum dist/openmermaid-artifact-manifest.json | cut -d' ' -f1)
 docker build --iidfile reports/agency.iid .
-sh scripts/rehearse-advertising.sh "$(cat reports/off.iid)" "$(cat reports/agency.iid)"
+sh scripts/rehearse-advertising.sh "$(cat reports/off.iid)" "$(cat reports/agency.iid)" "$off_hash" "$agency_hash"
 pnpm test:licenses
 pnpm sbom
 ```
