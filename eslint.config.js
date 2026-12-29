@@ -11,6 +11,7 @@ export default tseslint.config(
       '.astro/**',
       '.pnpm-store/**',
       'coverage/**',
+      'reports/**',
       'playwright-report/**',
       'test-results/**',
     ],

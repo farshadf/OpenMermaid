@@ -1,8 +1,23 @@
 # V2 verification ledger
 
-Development checkpoint, not a production authorization. Default profile: unindexed, no telemetry or advertising. Rebuild and repeat gates after integration. The last V1 application reference is `2666d43`; the [implementation plan](V2_IMPLEMENTATION_PLAN.md) defines the gates. Preserve local documents and use matching edge settings on rollback.
+Local release candidate, not a production authorization. Default profile: unindexed, no telemetry or advertising. Rebuild and repeat gates after integration. The last V1 application reference is `2666d43`; the [implementation plan](V2_IMPLEMENTATION_PLAN.md) defines the gates. Preserve local documents and use matching edge settings on rollback.
 
 ## Integration evidence
+
+**Local decision: ready for protected staging, not production.** Integration revision
+`175b388` contains the tested application and the amended infrastructure and rehearsal
+checks. Production ads and aggregate telemetry remain disabled. See the
+[release checklist](RELEASE_CHECKLIST.md), [Hostinger deployment procedure](HOSTINGER.md)
+and [agency activation runbook](PRODUCTION_ADS_ROLLOUT.md).
+
+Lighthouse CI passed on the reproduced proof checkout: 39 runs across 13 routes
+(three each). Every run scored 100 for performance, accessibility, best practices
+and SEO. Local reports: `reports/v2-rc1/lighthouse-{static,editor}/manifest.json`.
+This was an ad-off local lab test. Both configs exclude robots.txt and crawlability
+on the deliberately unindexed build. The indexed metadata checks are separate.
+These scores do not establish accessibility for arbitrary diagrams, search ranking
+or field performance. No field traffic was available. Real-device, manual accessibility,
+legacy-origin continuity and provider checks remain launch gates.
 
 ### Integrated checks (2026-12-28 Pacific)
 
@@ -17,7 +32,7 @@ The dashboard at `da8c8ef` separates test and indexed packages; four tests passe
 `218f1b7` adds loopback qualification to CI, `635bbf9` tightens staging caching and expands
 the browser workflow, `9f8fcb9` retains simulation evidence, and `1524c4f` includes the
 revised collector image. Shell and JS syntax and CI configuration checks passed (39 pinned
-action references, seven frozen installs). Runtime checks for these changes are pending.
+action references, seven frozen installs). See the individual profile results below.
 
 At `5546298`, `pnpm check` and coverage both passed 224 tests. Statements 84.95%,
 branches 78.72%, functions 83.28%, lines 87%. Dependency license checks, SBOM generation,
@@ -37,6 +52,22 @@ Grype 0.124.0 with the 2026-12-28 database found zero matches for that config.
 Local evidence: `reports/v2-rc1/static/{grype,inventory.cdx}.json`. This is not
 a collector scan. Both [Hostinger profiles](evidence/V2_HOSTINGER.md) passed
 Apache and Chromium checks on loopback; no external host was used.
+
+The [patched collector and origin profiles](evidence/V2_PROFILES.md) passed both
+split-host modes and the single-host telemetry checks. The retained Linux amd64 collector
+`0443afaa4bc45bf920ebcbca5a6d5bdd923ea047e2c9494f09d4cbdacbb173e4` passed the
+Grype high-severity gate with zero matches. This supersedes the two rejected candidates,
+not the owner decision to leave reporting off. Local reports: `reports/v2-rc1/collector/`.
+
+Default ad-off artifact, two workers, no retries: Chromium and Firefox combined
+221 passed, 95 skipped, zero failures. Desktop and mobile WebKit combined 163 passed,
+153 skipped, zero failures. Total 384 passed; skips are excluded. The WebKit runs
+are browser emulations, not physical iPhone testing.
+
+The [agency rehearsal](V2_AD_REHEARSAL.md) passed 68 applicable synthetic agency
+checks and six controls, plus 11 negative mutations. The first standalone rollback hit
+an editor 503. The replay on identical images passed after requiring both health checks
+before the switch assertions. The combined aggregate run passed end to end.
 
 Repeat in this order, using isolated clean checkouts for jobs that replace dist:
 
@@ -75,28 +106,28 @@ Application checkpoint `f2642da` includes the patched dependencies, regenerated 
 
 Both application profiles are ad-off and telemetry-off. The default artifact passed discovery (63 HTML documents, 61 canonical pages), 48 example checks, bundle budgets and independence. The default JavaScript total across application chunks is 224,930 gzip bytes, not the startup transfer. CSS is 11,539 bytes; Vitals bootstrap 2,287 and deferred runtime 5,930. The isolated full renderer is 961,521 bytes at gzip level 9. The benchmark uses default gzip settings.
 
-The [private local dashboard](OPERATIONS.md) is not part of either static root. Three boundary tests and a Chromium verification job passed. At 320 CSS pixels the page had no horizontal overflow. Remote monitoring, registry checks and uploads do not run on page load. No live hosting, account or traffic evidence is implied.
+The [private local dashboard](OPERATIONS.md) is not part of either static root. Four boundary tests and a Chromium verification job passed. At 320 CSS pixels the page had no horizontal overflow. Remote monitoring, registry checks and uploads do not run on page load. No live hosting, account or traffic evidence is implied.
 
 | ID  | Local evidence                                                                                              | Remaining gate                                             |
 | --- | ----------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
 | 01  | V1 360 observations plus 30 corrected share trials, V2 360 successful trials, delay and hidden-SVG controls | Recheck outliers on quiet hardware                         |
 | 02  | Local diagnostics and opt-out sync, two mocked CrUX checks for split routing and missing data               | Field data unavailable                                     |
 | 03  | Caddy split origins, legacy continuity, opt-in and ad-off profiles passed at `1b12091`                      | Owner inventory of prior origins and real TLS              |
-| 04  | Editor-only preference, one POST across reload, collector persistence and threshold checks                  | Separate collector image review before enabling            |
-| 05  | Immediate explicit work, typing backoff, IME fix, cross-engine launch tests                                 | Integrated scheduling and export regression                |
+| 04  | Editor-only preference, one POST across reload, collector persistence, threshold checks and amd64 scan      | Owner and real-host review before enabling                 |
+| 05  | Immediate explicit work, typing backoff, IME fix, cross-engine launch tests                                 | Monitor warm edit outliers                                 |
 | 06  | Content hashes, stale asset retry, deterministic builds and artifact integrity checks                       | Confirm actual host caching                                |
 | 07  | Full renderer control and [family prototype](RENDERER_EXPERIMENT.md), cross-engine cache and fallback smoke | ADR-019 retains full runtime; transfer target missed       |
-| 08  | [Library measurements](evidence/V2_LIBRARY.md), 30 cases and recovery checks                                | Integrated workspace suite                                 |
-| 09  | 48 exact Chromium launches with digest, both widths, quota failures and share precedence                    | Integrated cross-engine repeat                             |
-| 10  | Early frame, matching preview, latest-edit handoff, standalone launch matrix                                | Cold timings, real devices                                 |
+| 08  | [Library measurements](evidence/V2_LIBRARY.md), 30 cases and recovery checks                                | Real-device storage limits                                 |
+| 09  | 48 exact Chromium launches with digest, both widths, quota failures and share precedence                    | Exhaustive content check is Chromium-only                  |
+| 10  | Early frame, matching preview, latest-edit handoff, standalone launch matrix                                | Real device timings                                        |
 | 11  | [Catalogue and accessibility](evidence/V2_CATALOGUE.md), 52 Chromium checks including one rerun             | Human screen-reader and actual zoom review                 |
 | 12  | Passive verification-only fixture and invalid input gates                                                   | Actual owner, domain and account checks                    |
 | 13  | 44 explicitly approved synthetic placements and mutation suite                                              | Real vendor review                                         |
 | 14  | [Simulated consent and failure matrix](V2_AD_REHEARSAL.md)                                                  | Real CMP, mobile and reporting checks                      |
-| 15  | Digest-bound off → simulation → off, also tested with aggregate                                             | Repeat on final image                                      |
+| 15  | Digest-bound off → simulation → off, also tested with aggregate                                             | Repeat on any new release image                            |
 | 16  | Three recipes and troubleshooting guide, 40 individually matched thumbnails                                 | Editorial review and launch                                |
 | 17  | Four local tools, keyboard and cleanup flows                                                                | Formatting intentionally deferred pending round-trip proof |
-| 18  | Indexed and unindexed discovery, canonical and machine indexes                                              | Lab scores, publication and search evidence                |
+| 18  | Indexed and unindexed discovery, canonical and machine indexes                                              | Publication and search evidence                            |
 | 19  | [Release statechart](V2_PLAN.md#release-statechart), local rehearsals                                       | No live activation authorized                              |
 | 20  | Retain one proposed stripe; no evidence for expansion                                                       | Matched real traffic and revenue periods                   |
 
