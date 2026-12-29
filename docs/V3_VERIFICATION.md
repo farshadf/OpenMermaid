@@ -1,5 +1,17 @@
 # V3 verification record
 
+## Current decision · December 29, 2026
+
+**Local review only.** The application under test is `1769116`. Subsequent commits added tests and records, not changes to the application. The [implementation plan](V3_IMPLEMENTATION_PLAN.md) is the checklist. Older sections below describe earlier builds, not additional passes for this candidate.
+
+| Items    | Evidence                                                                                                          | Remaining decision                                                                                                             |
+| -------- | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| V3-01–10 | Catalogue, task matching, Finder, customization, save, recovery and export are implemented without an AI service. | Recheck the slower guide and import cases before expansion.                                                                    |
+| V3-11–12 | [20 guided recipes](V3_TASK_REGISTER.md), 34 starters, 12 guides. The local review sheet covers all 20 defaults.  | Assign reviewers and record accuracy, counterexamples and appearance per batch.                                                |
+| V3-13    | Simulations with 100 and 200 entries met the interaction budget.                                                  | No expansion approval. The actual count is 54.                                                                                 |
+| V3-14    | 647 browser passes plus 12 fresh-profile file checks and one forced-colors keyboard check.                        | [Independent trials](V3_PILOT.md), [manual accessibility](ACCESSIBILITY.md) and physical iOS Safari still needed.              |
+| V3-15–16 | Current-build measurements, default checks, local Hostinger packages and rollback inventories below.              | Repeat remaining CI and deployment rehearsals on the exact release revision. Obtain explicit release approval. No live change. |
+
 ## V3-01 reference
 
 The local reference uses the application at `b6f212f`, Node 24.16.0, pnpm 10.34.5, and Chromium 149.0.7827.55. This is the default static noindex build with advertising and telemetry off.
@@ -252,3 +264,29 @@ For visual review, run `OPEN_MERMAID_CAPTURE_CATALOGUE=true pnpm exec playwright
 A separate Chromium walkthrough used the 24-character sign-in labels “Warehouse orders console” and “Customer identity server”. Both fit at 1280 and 320 px. Fine message text still needs zoom at 320 px. Local images: `output/playwright/v3-long-sign-in-1280.png` and `output/playwright/v3-long-sign-in-320.png`. Human review and the outstanding release checks remain separate.
 
 A review of all 20 narrow live captures found no diagram cut off by the frame. At Fit, the OAuth sequence, customer journey and project milestones in particular need magnification for fine text. A separate Chromium check in `studio-pilot.spec.ts` exercised forced colors and reduced motion at 320 × 720. At a cutoff of 750, it verified the different decisions at 749 and 750, the selection indicator after focus moved to the toolbar, keyboard zoom and Fit against the actual SVG bounds, and cancellation without a library change. This passed once outside the matrix above. It does not cover actual browser zoom, assistive technology or hardware.
+
+### Editor performance at `1769116`
+
+The [raw reports](evidence/studio-editor-1769116.tar.gz) contain three independent 360-observation runs from December 29. Archive SHA-256: `2896d9c2a5913b4de8ee3301c478e8303ff5aa37c372c349e216c69fbc734efa`. Extract into an empty directory. Use [the release comparator](PERFORMANCE_MEASUREMENT.md) with one reference file followed by the candidate and `--release`. Do not combine runs.
+
+- **08:40 UTC, V2** (`2026-12-29T08-40-38.489Z.json`): complete reference, 360 successes. This used the earlier SVG naming convention. The newer harness accepts both naming schemes only for the matching SVG. The comparison against this reference passed the consistency and completion checks. The comparator does not enforce timing objectives.
+- **11:12 UTC, V2** (`2026-12-29T11-12-50.220Z.json`): same `b6f212f` checkout and manifest `1be3ac0e27f3ced8837c9cf5ef047dc8baff8459a4683da0e00d0207e77c24aa` as the earlier run. Used the candidate benchmark script from the reference working directory. The second throttled cold flowchart timed out before the source control was usable. Five module resources had zero transfer and no corresponding server requests. Cause unknown. The same-harness comparison correctly **failed** (359 successes, one timeout). No replay or substitution.
+- **11:20 UTC, V3** (`2026-12-29T11-20-10.383Z.json`): candidate manifest `9297aa02a57c181c2537098552a356bd0b42f3eaebde58405a071513abc87509`, 360 successes. Both new runs used `node /path/to/1769116/scripts/benchmark-editor.mjs` from the respective clean build directories with Chromium 149.0.7827.55. Same machine, fixtures and profiles. Background load varied.
+
+The table pools five observations each of flowchart, sequence and Gantt per cache state. Values are **earlier complete V2 median / V3 median / V3 worst** in milliseconds. Live means the renderer displayed the expected text, not just the example image.
+
+| Profile           |     Cold source |             Cold live |       Warm edit | Warm edit burst |
+| ----------------- | --------------: | --------------------: | --------------: | --------------: |
+| Phone             | 132 / 119 / 307 |       455 / 377 / 657 |   95 / 85 / 143 |   82 / 82 / 123 |
+| Desktop           |  115 / 99 / 128 |       360 / 338 / 399 | 142 / 142 / 173 | 141 / 142 / 178 |
+| Throttled desktop | 897 / 850 / 935 | 3,680 / 3,463 / 3,732 | 325 / 281 / 381 | 281 / 268 / 359 |
+
+The cold phone starter samples met the [proposed mobile objectives](V2_PLAN.md). The 4× CPU desktop stress test uses 100 ms latency and 4 Mbps per response. Its median time to the static image was 1,018 ms. Live was much later. The full renderer transferred 964,796 compressed bytes in 2,028–2,030 ms for each cold starter, consistent with the [existing renderer decision](RENDERER_EXPERIMENT.md). Even warm edits exceeded the 200 ms objective here. The 1,000-document library on desktop took 176 ms to source versus 149 ms on the earlier reference and 174 ms on the fresh one.
+
+Pooled results hide individual slowdowns. Phone cold Gantt, guide and import live medians rose from 326, 378 and 437 ms to 376, 406 and 557 ms. A separate [reverse-order diagnostic](evidence/studio-phone-1769116.tar.gz) ran `--profile=phone --case=gantt,guide,import` on V3 at 11:27:52 and then V2 at 11:28:07. All 30 observations per build succeeded. Gantt reversed (314 ms V2, 311 ms V3), guide remained slower (392 vs 436 ms), and the near-limit import gap narrowed (417 vs 440 ms). File selection to source was 17 vs 19 ms and the explicit action to live was 229 vs 244 ms on that repeat. The guide's first image took 142 vs 155 ms. The guide and template index grew from 7,326 to 10,105 gzip bytes but was absent on plain and import launches. No single cause established. Recheck these cases before expanding; this is not a claim of uniform improvement.
+
+### Lighthouse at `1769116`
+
+Three editor and three diagnostics runs passed the interactive assertions with scores of 100 in all four categories. Maximum LCP was 1,551 ms on the editor and 1,373 ms on diagnostics. CLS was zero throughout. These noindex lab scores skip robots and crawlability and do not measure live rendering, production indexing or field vitals.
+
+All 39 static runs (13 routes × three) also scored 100 across performance, accessibility, best practices and SEO. CLS was zero. Maximum LCP was 1,610 ms on the catalogue, where the flowchart thumbnail was the LCP element and was lazy-loaded. Evaluate prioritizing just the first visible thumbnail in a separate A/B test. Retain lazy loading offscreen and check the request count on filtered URLs before changing the current behavior.
