@@ -82,7 +82,7 @@ async function readViewportState(page: Page): Promise<ViewportState> {
 async function readFitGeometry(page: Page): Promise<{
   centeredDelta: number;
   contained: boolean;
-  limitingUnusedSpace: number;
+  fitError: number;
 }> {
   return page
     .frameLocator('iframe.preview-frame')
@@ -92,6 +92,10 @@ async function readFitGeometry(page: Page): Promise<{
       if (!(svg instanceof SVGSVGElement)) throw new Error('Preview SVG is missing.');
       const surfaceBounds = surface.getBoundingClientRect();
       const svgBounds = svg.getBoundingClientRect();
+      // Total padding per axis grows from 24px at 320px to 64px at 520px.
+      // One axis must fill that inset exactly and neither may overshoot.
+      const available = (length: number) =>
+        length - Math.min(64, Math.max(24, 24 + (length - 320) / 5));
       const horizontalCenterDelta = Math.abs(
         svgBounds.left + svgBounds.width / 2 - (surfaceBounds.left + surfaceBounds.width / 2),
       );
@@ -105,9 +109,11 @@ async function readFitGeometry(page: Page): Promise<{
           svgBounds.top >= surfaceBounds.top &&
           svgBounds.right <= surfaceBounds.right &&
           svgBounds.bottom <= surfaceBounds.bottom,
-        limitingUnusedSpace: Math.min(
-          surfaceBounds.width - svgBounds.width,
-          surfaceBounds.height - svgBounds.height,
+        fitError: Math.abs(
+          Math.min(
+            available(surfaceBounds.width) - svgBounds.width,
+            available(surfaceBounds.height) - svgBounds.height,
+          ),
         ),
       };
     });
@@ -116,12 +122,7 @@ async function readFitGeometry(page: Page): Promise<{
 async function expectPreviewToFit(page: Page): Promise<void> {
   await expect.poll(async () => (await readFitGeometry(page)).contained).toBe(true);
   await expect.poll(async () => (await readFitGeometry(page)).centeredDelta).toBeLessThan(2);
-  await expect
-    .poll(async () => (await readFitGeometry(page)).limitingUnusedSpace)
-    .toBeGreaterThanOrEqual(62);
-  await expect
-    .poll(async () => (await readFitGeometry(page)).limitingUnusedSpace)
-    .toBeLessThanOrEqual(66);
+  await expect.poll(async () => (await readFitGeometry(page)).fitError).toBeLessThanOrEqual(2);
 }
 
 async function downloadBytes(download: Download): Promise<Buffer> {
