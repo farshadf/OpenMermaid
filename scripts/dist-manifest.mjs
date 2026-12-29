@@ -92,6 +92,21 @@ async function collectFiles(root, directory = root) {
   return files;
 }
 
+async function verifyRenderer(root, files) {
+  if (!files.some((file) => file.path.startsWith('renderer/'))) return;
+  const html = await readFile(path.join(root, 'renderer/index.html'), 'utf8');
+  const scripts = files.filter((file) => file.path.startsWith('renderer/assets/'));
+  const [runtime] = scripts;
+  if (
+    files.some((file) => file.path === 'renderer/runtime.js') ||
+    scripts.length !== 1 ||
+    runtime.path !== `renderer/assets/runtime.${runtime.sha256}.js` ||
+    !html.includes(`data-runtime="/${runtime.path}"`)
+  ) {
+    throw new Error('Expected one content-addressed runtime matching the isolated renderer HTML.');
+  }
+}
+
 function createManifest(files) {
   return {
     schemaVersion: 2,
@@ -200,6 +215,7 @@ async function main() {
   }
 
   const files = await collectFiles(root);
+  await verifyRenderer(root, files);
   const expected = createManifest(files);
 
   if (command === 'write') {

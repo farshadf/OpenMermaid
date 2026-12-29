@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises';
 import os from 'node:os';
@@ -85,6 +86,25 @@ try {
   await writeFile(path.join(temporaryRoot, '.env.production'), 'SECRET=value\n');
   assertFailure(run('write'), 'Secret-bearing artifact write');
   await rm(path.join(temporaryRoot, '.env.production'));
+
+  const frame = path.join(temporaryRoot, 'renderer', 'index.html');
+  const runtimeDir = path.join(temporaryRoot, 'renderer', 'assets');
+  await mkdir(runtimeDir, { recursive: true });
+  const runtime = (body) => 'runtime.' + createHash('sha256').update(body).digest('hex') + '.js';
+  const bootstrap = (body) =>
+    '<script data-runtime="/renderer/assets/' + runtime(body) + '"></script>';
+  await writeFile(frame, bootstrap('v1'));
+  assertFailure(run('write'), 'Missing runtime');
+  await writeFile(path.join(runtimeDir, runtime('v1')), 'v1');
+  assertSuccess(run('write'), 'Initial runtime');
+  await writeFile(path.join(runtimeDir, runtime('v1')), 'v2');
+  assertFailure(run('write'), 'Changed bytes at immutable URL');
+  await rm(path.join(runtimeDir, runtime('v1')));
+  await writeFile(path.join(runtimeDir, runtime('v2')), 'v2');
+  assertFailure(run('write'), 'Stale frame HTML');
+  await writeFile(frame, bootstrap('v2'));
+  assertSuccess(run('write'), 'Updated runtime and frame HTML');
+  await rm(path.join(temporaryRoot, 'renderer'), { recursive: true });
 
   await symlink('alpha.txt', path.join(temporaryRoot, 'linked.txt'));
   assertFailure(run('write'), 'Symbolic-link artifact write');

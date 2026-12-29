@@ -83,8 +83,12 @@ if (templateCatalogueRuntime.length !== 1) {
   });
 }
 
-const rendererPath = new URL('renderer/runtime.js', dist);
 try {
+  const frame = await readFile(new URL('renderer/index.html', dist), 'utf8');
+  const [, runtime] = frame.match(
+    /data-runtime="\/(renderer\/assets\/runtime\.[a-f0-9]{64}\.js)"/u,
+  );
+  const rendererPath = new URL(runtime, dist);
   await stat(rendererPath);
   enforce('Isolated full Mermaid renderer', await sizeReport([rendererPath.pathname]), {
     raw: 4_000_000,

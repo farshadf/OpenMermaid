@@ -110,10 +110,16 @@ export const prerender = true;
       The exact inline bootstrap is build-hashed. strict-dynamic lets it load the local classic
       runtime even though this sandbox intentionally has an opaque origin.
     -->
-    <script is:inline>
+    <script is:inline data-runtime="/renderer/runtime.js">
       (() => {
+        const path = document.currentScript.dataset.runtime;
+        if (!/^\/renderer\/(?:runtime|assets\/runtime\.[a-f0-9]{64})\.js$/.test(path)) return;
         const runtime = document.createElement('script');
-        runtime.src = '/renderer/runtime.js';
+        runtime.src = path;
+        runtime.onerror = () => {
+          // The host owns the draft. Refresh only the frame after a rolling deploy.
+          if (!location.search) location.replace('/renderer/?retry=1' + location.hash);
+        };
         runtime.async = false;
         document.head.append(runtime);
       })();

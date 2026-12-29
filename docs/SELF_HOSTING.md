@@ -237,8 +237,9 @@ export OPEN_MERMAID_EDITOR_ORIGIN=https://app.openmermaid.example
 
 curl --fail --silent --show-error --head "$OPEN_MERMAID_ORIGIN/"
 curl --fail --silent --show-error --head "$OPEN_MERMAID_ORIGIN/editor/"
-curl --fail --silent --show-error --head "$OPEN_MERMAID_ORIGIN/renderer/"
-curl --fail --silent --show-error --head "$OPEN_MERMAID_ORIGIN/renderer/runtime.js"
+curl --silent --show-error --head "$OPEN_MERMAID_ORIGIN/renderer/"
+runtime_path=$(rg -o '/renderer/assets/runtime\.[a-f0-9]{64}\.js' dist/renderer/index.html)
+curl --fail --silent --show-error --head "$OPEN_MERMAID_EDITOR_ORIGIN$runtime_path"
 curl --fail --silent --show-error --head "$OPEN_MERMAID_EDITOR_ORIGIN/editor/"
 curl --fail --silent --show-error --head "$OPEN_MERMAID_EDITOR_ORIGIN/renderer/"
 curl --silent --show-error --output /dev/null --write-out '%{http_code}\n' \
@@ -255,8 +256,9 @@ Confirm all of the following:
   pages, so agency code cannot execute with editor-origin storage authority.
 - The certificate is valid for the public host, editor host, and all configured aliases.
 - Main responses contain the response-only framing CSP, HSTS, referrer, permissions, nosniff, framing, COOP, and CORP policies exactly as documented.
-- Renderer responses use the narrower renderer policy and can load only the local stable runtime.
-- `/_assets/*` is immutable; HTML, renderer files, policies, and 404 responses revalidate.
+- Renderer responses use the narrower renderer policy. Discover the runtime from the verified artifact, never a stable script URL.
+- Successful fingerprinted assets under `/_assets/` and `/renderer/assets/` are immutable. HTML, policies, and 404 responses revalidate.
+- Keep the previous artifact for rollback. If an old tab races deployment and receives a missing script, the frame refreshes its HTML once without replacing the draft. If both attempts fail, correct the deployment or restore the prior image, then retry preview.
 - An unknown path returns the built page with status 404 and noindex, not a 200 SPA fallback.
 - Caddy negotiates zstd or gzip while the origin container does not pre-compress dynamically.
 - Editor load, persistence, sharing, import, SVG/PNG export, and sandbox rendering pass in a fresh browser profile with no unexpected external request.

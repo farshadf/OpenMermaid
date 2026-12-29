@@ -113,7 +113,7 @@ test('editor startup stays within its interactive JavaScript budget', async ({
       ),
     ),
   ).toEqual([]);
-  expect(startupPaths).not.toContain('/renderer/runtime.js');
+  expect(startupPaths.filter((path) => path.startsWith('/renderer/'))).toEqual([]);
   expect(pageErrors).toEqual([]);
 });
 

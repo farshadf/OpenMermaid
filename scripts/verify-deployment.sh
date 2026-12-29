@@ -173,9 +173,20 @@ if rg --ignore-case --quiet '^(Cross-Origin-Resource-Policy|Cross-Origin-Opener-
   exit 1
 fi
 
-fetch "$app_origin/renderer/runtime.js" "$verify_dir/runtime.headers" "$verify_dir/runtime.js"
+runtime_path=$(rg -o '/renderer/assets/runtime\.[a-f0-9]{64}\.js' "$verify_dir/renderer.html")
+fetch "$app_origin$runtime_path" "$verify_dir/runtime.headers" "$verify_dir/runtime.js"
+cmp "$verify_dir/runtime.js" "dist$runtime_path"
 assert_header "$verify_dir/runtime.headers" '^Content-Type: (application|text)/javascript' 'renderer runtime MIME type'
-assert_header "$verify_dir/runtime.headers" '^Cache-Control: public, max-age=0, must-revalidate\r?$' 'renderer runtime revalidation'
+assert_header "$verify_dir/runtime.headers" '^Cache-Control: public, max-age=31536000, immutable\r?$' 'immutable renderer runtime'
+if rg -iq '^(Cross-Origin-Resource-Policy|Cross-Origin-Opener-Policy|X-Frame-Options):' "$verify_dir/runtime.headers"; then
+  echo "Renderer runtime must be loadable by an opaque iframe." >&2
+  exit 1
+fi
+runtime_status=$(curl --silent --dump-header "$verify_dir/missing-runtime.headers" --output /dev/null --write-out '%{http_code}' "$app_origin/renderer/assets/runtime.missing.js")
+if [ "$runtime_status" != 404 ] || rg -iq '^Cache-Control: .*immutable' "$verify_dir/missing-runtime.headers"; then
+  echo "Missing renderer asset must be a non-immutable 404." >&2
+  exit 1
+fi
 
 missing_status=$(curl --silent --dump-header "$verify_dir/404.headers" --output "$verify_dir/404.html" --write-out '%{http_code}' "$app_origin/not-a-real-route")
 if [ "$missing_status" != 404 ]; then
