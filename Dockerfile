@@ -55,7 +55,7 @@ FROM fixes-${TARGETARCH}${TARGETVARIANT} AS fixes
 
 # The release pipeline builds and tests dist/ before this artifact-only image is
 # assembled. Keep both the version and multi-platform image index immutable.
-FROM nginx/nginx-unprivileged:1.30.9-alpine-slim@sha256:724b24441f3c0fd23b91bfcdb046038729a8662826745c1ef6e450fea87573c9
+FROM nginx/nginx-unprivileged:1.31.10-alpine-slim@sha256:9e566993fed30927f10e31dfceb22912b5390f1d8b475f7a804ae38d9fdeb69c
 
 LABEL org.opencontainers.image.title="Open Mermaid" \
       org.opencontainers.image.description="Standalone browser-based Mermaid editor" \
