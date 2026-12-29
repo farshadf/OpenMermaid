@@ -281,6 +281,48 @@ for (const scenario of [
   });
 }
 
+for (const scheduling of ['immediate', 'deferred']) {
+  test('below-fold synthetic request / ' + scheduling, async ({ page, browserName }) => {
+    test.skip(mode !== 'agency' || browserName !== 'chromium');
+    const { errors, seen } = await intercept(page, scheduling);
+    await page.setViewportSize({ width: 1440, height: 600 });
+    if (scheduling === 'immediate') {
+      // Control only: put the entire test article inside the preload margin.
+      await page.addInitScript(() => {
+        window.IntersectionObserver = class extends IntersectionObserver {
+          constructor(callback: IntersectionObserverCallback, options?: IntersectionObserverInit) {
+            super(
+              callback,
+              options?.rootMargin === '200px' ? { ...options, rootMargin: '10000px' } : options,
+            );
+          }
+        };
+      });
+    }
+    await page.goto(site + '/templates/flowchart-starter/');
+    const slot = page.locator('[data-agency-ad-slot]');
+    const choices = page.getByRole('button', { name: 'Privacy choices' });
+    // Keep the mock consent UI in view so choosing does not scroll the article.
+    await choices.evaluate((button) => {
+      Object.assign(button.style, { position: 'fixed', bottom: '0', left: '0', zIndex: '100' });
+    });
+    await expect(slot).toHaveAttribute('data-ad-state', 'pending');
+    expect(seen).toEqual(['/consent.js']);
+    await choices.click();
+    await page.getByRole('button', { name: 'accepted', exact: true }).click();
+    const eager = scheduling === 'immediate';
+    await expect(slot).toHaveAttribute('data-ad-state', eager ? 'filled' : 'accepted');
+    expect((await slot.boundingBox())?.y).toBeGreaterThan(800);
+    expect(seen).toEqual(eager ? ['/consent.js', '/unit.js'] : ['/consent.js']);
+    await measure(page, scheduling + '-before-scroll');
+    await slot.scrollIntoViewIfNeeded();
+    await expect(slot).toHaveAttribute('data-ad-state', 'filled');
+    await expect(slot).toBeInViewport({ ratio: 0.9 });
+    expect(seen).toEqual(['/consent.js', '/unit.js']);
+    expect(errors).toEqual([]);
+  });
+}
+
 test('matched simulated public performance sample', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium');
   const { errors } = await intercept(page, 'sample');
