@@ -40,7 +40,7 @@ try {
   assert.equal(firstManifest.schemaVersion, 2);
   assert.deepEqual(firstManifest.buildProfile, {
     telemetryMode: 'off',
-    telemetryCatalogVersion: '11.16.0-v2',
+    telemetryCatalogVersion: '11.16.0-v3',
   });
   assert.equal(firstManifest.fileCount, 2);
   assert.deepEqual(

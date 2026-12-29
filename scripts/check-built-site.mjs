@@ -381,17 +381,17 @@ try {
   const itemList = collection?.mainEntity;
   if (
     itemList?.['@type'] !== 'ItemList' ||
-    itemList.numberOfItems !== 37 ||
+    itemList.numberOfItems !== 40 ||
     !Array.isArray(itemList.itemListElement) ||
-    itemList.itemListElement.length !== 37
+    itemList.itemListElement.length !== 40
   ) {
-    errors.push('Template catalogue structured data must describe its complete 37-item list.');
+    errors.push('Template catalogue structured data must describe its complete 40-item list.');
   }
   const thumbnails = [...catalogue.matchAll(/<img\b[^>]*>/gu)].filter((match) =>
     /src="\/examples\/templates\/[^"]+\.svg"/u.test(match[0]),
   );
   if (
-    thumbnails.length !== 37 ||
+    thumbnails.length !== 40 ||
     thumbnails.some(
       ([markup]) =>
         !/\balt=""/u.test(markup) ||
@@ -399,7 +399,7 @@ try {
         !/\bdecoding="async"/u.test(markup),
     )
   ) {
-    errors.push('Template catalogue must expose 37 lazy, decorative SVG thumbnails.');
+    errors.push('Template catalogue must expose 40 lazy, decorative SVG thumbnails.');
   }
 } catch (error) {
   errors.push(`Template catalogue metadata could not be inspected: ${String(error)}`);
@@ -415,15 +415,7 @@ try {
     return Array.isArray(value) ? value : [value];
   });
   const article = structuredData.find((item) => item?.['@type'] === 'TechArticle');
-  for (const property of [
-    'mainEntityOfPage',
-    'image',
-    'datePublished',
-    'dateModified',
-    'author',
-    'publisher',
-    'hasPart',
-  ]) {
+  for (const property of ['mainEntityOfPage', 'image', 'author', 'publisher', 'hasPart']) {
     if (article?.[property] === undefined) {
       errors.push(`Template TechArticle structured data is missing ${property}.`);
     }

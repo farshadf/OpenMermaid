@@ -357,6 +357,52 @@ export const guides: readonly DiagramGuide[] = [
     relatedTemplates: ['flowchart-starter', 'radar-starter', 'sequence-starter'],
     updatedAt: '2026-07-21',
   },
+  {
+    slug: 'troubleshoot-mermaid',
+    title: 'Fix Mermaid pasted from Markdown or a chat',
+    description:
+      'Separate a Markdown wrapper from a syntax error, then repair a broken label without rewriting the diagram.',
+    readingMinutes: 3,
+    source: `flowchart LR
+  accTitle: Repair a pasted diagram
+  accDescr: Extract one diagram, check it and correct its labels until it renders.
+  A["Extract one block"] --> B{"Valid syntax?"}
+  B -->|No| C["Check labels (and quotes)"]
+  C --> B
+  B -->|Yes| D["Review the result"]`,
+    sourceDescription:
+      'Start with a single block. If validation fails, check the labels and try again. Review the meaning of the finished diagram.',
+    visualKind: 'flow',
+    sections: [
+      {
+        heading: 'Keep a copy and isolate one diagram',
+        paragraphs: [
+          'A chat reply may include notes, a line beginning with three backticks and the word mermaid, the actual source, and another line of backticks. The backticks belong to Markdown. Keep the diagram between those lines, starting with its declaration or its original frontmatter.',
+          'Use the source cleaner to review a proposed extraction. If there are several examples, choose one complete block yourself. Preserve the original until you have compared the labels, arrows and comments.',
+        ],
+      },
+      {
+        heading: 'Test one label at a time',
+        paragraphs: [
+          'Try the example and remove the closing quote after “(and quotes)” on line five. Look at the reported line and the one before it. A parser may stop only when it reaches the next arrow. Restore the quote or undo the edit and check that the loop returns to the decision.',
+          'For a flowchart label such as C[Check labels (and quotes)], put straight double quotes around the label inside the square brackets. Do not replace punctuation throughout the file. Parentheses outside a label may define a node shape.',
+        ],
+      },
+      {
+        heading: 'Check meaning after cleanup',
+        paragraphs: [
+          'Compare both outcomes of the decision against the original. A diagram with the Yes and No branches reversed can still pass validation. Update accTitle and accDescr when the outcome changes, and keep a text explanation beside the published image.',
+        ],
+      },
+    ],
+    commonErrors: [
+      'A decorative arrow such as → is not the flowchart connector -->. Change the connector only, not arrows in label text.',
+      'Two declarations usually indicate two examples. Open them separately instead of deleting the second declaration.',
+      'A tool may emit syntax from a different Mermaid release. Compare the first line with a supported starter before changing labels.',
+    ],
+    relatedTemplates: ['flowchart-starter', 'incident-triage-recipe', 'info-starter'],
+    updatedAt: '2026-12-28',
+  },
 ] as const;
 
 export function getGuide(slug: string): DiagramGuide | undefined {

@@ -11,23 +11,38 @@ test('catalogue remains complete and hides inert controls without JavaScript', a
   const page = await context.newPage();
   try {
     await page.goto('/templates/');
-    await expect(page.locator('[data-template-card]')).toHaveCount(37);
+    await expect(page.locator('[data-template-card]')).toHaveCount(40);
     await expect(page.locator('[data-template-controls]')).toBeHidden();
     await expect(page.locator('noscript .callout')).toContainText(
-      'The complete 37-template catalogue',
+      'The complete 40-template catalogue',
     );
   } finally {
     await context.close();
   }
 });
 
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`recipe thumbnails match their own source in ${colorScheme} mode`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    await page.goto('/templates/?kind=recipe&sort=name&group=kind');
+    await expect(page.locator('[data-template-card]')).toHaveCount(6);
+    for (const slug of ['release-gantt-recipe', 'oauth-code-recipe', 'order-schema-recipe']) {
+      const thumbnail = page.locator(`[data-slug="${slug}"] img`);
+      await expect(thumbnail).toHaveAttribute('src', `/examples/templates/${slug}.svg`);
+      await thumbnail.scrollIntoViewIfNeeded();
+      await thumbnail.evaluate(async (img: HTMLImageElement) => img.decode());
+      await expect(thumbnail).toBeVisible();
+    }
+  });
+}
+
 test('catalogue renders every template with a lazy decorative thumbnail', async ({ page }) => {
   await page.goto('/templates/');
 
-  await expect(page.locator('[data-template-card]')).toHaveCount(37);
+  await expect(page.locator('[data-template-card]')).toHaveCount(40);
   await expect(page.locator('[data-template-group]')).toHaveCount(5);
-  await expect(page.locator('[data-template-card] h3')).toHaveCount(37);
-  await expect(page.locator('[data-template-card] img[alt=""][loading="lazy"]')).toHaveCount(37);
+  await expect(page.locator('[data-template-card] h3')).toHaveCount(40);
+  await expect(page.locator('[data-template-card] img[alt=""][loading="lazy"]')).toHaveCount(40);
   await expect(page.locator('[data-template-card] img').first()).toHaveAttribute(
     'src',
     /\/examples\/templates\/[^/]+\.svg$/u,
@@ -59,7 +74,7 @@ test('catalogue search, facets, sorting, grouping, URL state, and clear action c
     'api-retry-recipe',
   );
   await expect(page.getByRole('heading', { level: 2, name: 'Task recipes' })).toBeVisible();
-  await expect(page.locator('#template-results')).toHaveText('1 of 37 templates match.');
+  await expect(page.locator('#template-results')).toHaveText('1 of 40 templates match.');
 
   await page.getByLabel('Search the catalogue').fill('retry database');
   await expect(page.locator('[data-template-card]')).toHaveCount(0);
@@ -69,7 +84,7 @@ test('catalogue search, facets, sorting, grouping, URL state, and clear action c
   await expect.poll(() => new URL(page.url()).searchParams.get('q')).toBe('retry database');
 
   await page.getByRole('button', { name: 'Clear all filters' }).click();
-  await expect(page.locator('[data-template-card]')).toHaveCount(37);
+  await expect(page.locator('[data-template-card]')).toHaveCount(40);
   await expect(page.locator('[data-template-group]')).toHaveCount(5);
   expect(new URL(page.url()).search).toBe('');
 

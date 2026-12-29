@@ -19,6 +19,14 @@ The off artifact is the portable default and remains the correct choice for stat
 cannot expose the exact same-origin API paths. Do not point the client at a third-party analytics
 origin.
 
+## Catalogue upgrades
+
+Ship the collector catalogue and static client together (current version `11.16.0-v3`).
+An older collector can reject new reports and an older client can send obsolete event versions.
+During mixed deployment, omit mismatched count snapshots, keep recommended sorting and
+verify document creation still succeeds. Roll back both artifacts together if the versions
+diverge. Never replay rejected events with a fabricated version or merge counts across versions.
+
 ## What a report means
 
 A report means:
@@ -47,7 +55,7 @@ The initial vocabulary has one event kind:
   "eventId": "9be47030-3aca-4df9-b8a6-637616500304",
   "kind": "template_applied",
   "templateId": "flowchart-starter",
-  "catalogVersion": "11.16.0-v2"
+  "catalogVersion": "11.16.0-v3"
 }
 ```
 
@@ -109,7 +117,7 @@ The response is bounded to 16 KiB and has the following exact shape:
 ```json
 {
   "schemaVersion": 1,
-  "catalogVersion": "11.16.0-v2",
+  "catalogVersion": "11.16.0-v3",
   "generatedAt": "2026-07-27T00:00:00.000Z",
   "counts": {
     "flowchart-starter": 100
