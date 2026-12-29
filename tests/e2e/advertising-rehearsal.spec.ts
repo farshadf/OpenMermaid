@@ -224,7 +224,10 @@ for (const scenario of [
     await page.goto(site + '/templates/flowchart-starter/', { waitUntil: 'domcontentloaded' });
     const slot = page.locator('[data-agency-ad-slot]');
     const surface = page.locator('.agency-ad__surface');
-    const bounds = await surface.boundingBox();
+    // Match the layout dimensions used by the loader. Firefox's viewport
+    // bounding box can change by a few millionths of a pixel after scrolling.
+    const surfaceHeight = () => surface.evaluate((node: HTMLElement) => node.offsetHeight);
+    const reservedHeight = await surfaceHeight();
     if (scenario === 'blocked' || scenario === 'timeout') {
       await expect(slot).toHaveAttribute('data-ad-state', 'unavailable', { timeout: 10000 });
     } else {
@@ -251,10 +254,9 @@ for (const scenario of [
                 : decision;
       await expect(slot).toHaveAttribute('data-ad-state', expected);
       if (expected === 'filled') {
-        const size = await slot.boundingBox();
-        expect([size?.width, size?.height]).toEqual(
-          width === 390 ? [320, 100] : width === 710 ? [468, 60] : [728, 90],
-        );
+        expect(
+          await slot.evaluate((node: HTMLElement) => [node.offsetWidth, node.offsetHeight]),
+        ).toEqual(width === 390 ? [320, 100] : width === 710 ? [468, 60] : [728, 90]);
         await expect(slot).toBeInViewport({ ratio: 0.9 });
       }
       if (scenario === 'withdrawn') {
@@ -264,7 +266,7 @@ for (const scenario of [
         await expect(slot).toHaveAttribute('data-ad-state', 'withdrawn');
       }
     }
-    expect((await surface.boundingBox())?.height).toBe(bounds?.height);
+    expect(await surfaceHeight()).toBe(reservedHeight);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
     );
