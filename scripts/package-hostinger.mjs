@@ -130,7 +130,7 @@ async function split(root, records) {
       )
     ) {
       editor.set(name, data);
-    } else if (/^(?:favicon\.svg|og-default\.png)$/u.test(name)) {
+    } else if (/^(?:favicon\.svg|og-default\.png|_assets\/thumb-[a-f0-9]{24}\.webp)$/u.test(name)) {
       editor.set(name, data);
       content.set(name, data);
     } else if (publicRoute(name)) {

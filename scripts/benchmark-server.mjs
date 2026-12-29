@@ -13,6 +13,7 @@ const types = {
   '.svg': 'image/svg+xml',
   '.json': 'application/json',
   '.png': 'image/png',
+  '.webp': 'image/webp',
 };
 const chunk = 16384;
 
@@ -30,11 +31,15 @@ export async function startServer(manifest, profile, rendererDelay, experiments 
   const requests = [];
   // Experimental assets stay in memory. Never write them to a release artifact.
   for (const [path, contents] of experiments) {
-    if (!path.startsWith('/renderer/') && path !== '/templates/')
+    const studioAsset =
+      /^\/(?:_assets\/template-catalog\.[\w-]+\.js|examples\/templates\/[\w-]+-sample-\d+\.svg|editor-examples\/[a-f0-9]{64}\.svg|_assets\/thumb-[a-f0-9]{24}\.webp)$/u.test(
+        path,
+      );
+    if (!path.startsWith('/renderer/') && path !== '/templates/' && !studioAsset)
       throw new Error('Unexpected experiment path');
     const data = gzipSync(contents);
     assets.set(path, {
-      mime: path.endsWith('/') ? types['.html'] : types['.js'],
+      mime: path.endsWith('/') ? types['.html'] : types[extname(path)],
       data,
       etag: '"' + createHash('sha256').update(contents).digest('hex') + '"',
     });

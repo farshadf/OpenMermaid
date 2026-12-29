@@ -158,6 +158,42 @@ test('editor and public origins keep independent opt-in history', async ({
   expect(unexpected).toEqual([]);
 });
 
+test('Studio styles load only when each view opens', async ({ page }) => {
+  const styles: string[] = [];
+  page.on('request', (request) => {
+    const match = /\/(diagram-finder|TemplateDialog|GuidedSession)\.[\w-]+\.css$/u.exec(
+      new URL(request.url()).pathname,
+    );
+    if (match?.[1]) styles.push(match[1]);
+  });
+  await page.goto('/editor/');
+  await expect(page.getByLabel('Mermaid diagram source')).toBeVisible();
+  expect(styles).toEqual([]);
+  await page.getByRole('button', { name: 'Choose a Mermaid template' }).click();
+  const picker = page.locator('.template-picker');
+  await expect(picker).toHaveCSS('container-type', 'inline-size');
+  expect(styles).toEqual(['TemplateDialog']);
+  await picker.getByRole('button', { name: 'Help me choose' }).click();
+  await expect(picker.locator('.diagram-finder')).toHaveCSS('container-type', 'inline-size');
+  expect(styles).toEqual(['TemplateDialog', 'diagram-finder']);
+  await picker.getByRole('button', { name: 'Browse all' }).click();
+  await picker
+    .locator('[data-slug="release-gantt-recipe"]')
+    .getByRole('button', { name: 'Customize visually' })
+    .click();
+  await expect(page.getByRole('dialog', { name: 'Plan a release' })).toHaveCSS('display', 'grid');
+  expect(styles).toEqual(['TemplateDialog', 'diagram-finder', 'GuidedSession']);
+});
+
+test('the catalogue loads Finder styles on demand', async ({ page }) => {
+  await page.goto('/templates/');
+  const stylesheet = page.locator('link[href*="/diagram-finder."][rel="stylesheet"]');
+  await expect(stylesheet).toHaveCount(0);
+  await page.locator('header [data-open-finder]').click();
+  await expect(page.locator('.diagram-finder')).toHaveCSS('container-type', 'inline-size');
+  await expect(stylesheet).toHaveCount(1);
+});
+
 test('editor startup stays within its interactive JavaScript budget', async ({
   page,
   browserName,

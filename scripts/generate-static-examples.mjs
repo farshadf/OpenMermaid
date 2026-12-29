@@ -141,3 +141,4 @@ async function main() {
 }
 
 await main();
+await import('./template-thumbnails.mjs');

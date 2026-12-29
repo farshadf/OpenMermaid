@@ -172,7 +172,15 @@ export function TemplatePicker({ items, onSelect }: PickerProps) {
             setView({ kind: 'preview', item });
           }}
         >
-          <img src={item.image} alt="" width="480" height="270" loading="lazy" decoding="async" />
+          <img
+            src={item.image}
+            srcSet={item.thumbnail + ' 1x'}
+            alt=""
+            width="480"
+            height="270"
+            loading="lazy"
+            decoding="async"
+          />
           <Icon name="fullscreen" size={16} />
         </button>
         <button

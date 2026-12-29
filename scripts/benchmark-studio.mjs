@@ -3,14 +3,15 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { chromium } from '@playwright/test';
-import { JSDOM } from 'jsdom';
+import { studioFixture } from './studio-fixture.mjs';
 import { startServer } from './benchmark-server.mjs';
 
 execFileSync(process.execPath, ['scripts/dist-manifest.mjs', 'verify'], { stdio: 'inherit' });
 const bytes = await readFile('dist/openmermaid-artifact-manifest.json');
 const manifest = JSON.parse(bytes);
 const cpu = 4;
-const entries = 200;
+const entries = Number(process.argv.find((arg) => arg.startsWith('--entries='))?.slice(10) ?? 200);
+assert([100, 200].includes(entries), 'Use --entries=100 or --entries=200');
 const trials = 50;
 const profile = { latencyMs: 0, mbps: 0 };
 const queries = [
@@ -26,21 +27,8 @@ const queries = [
   '',
 ];
 
-// Scale only the response in this benchmark. Keep the deployed HTML and JS untouched.
-const dom = new JSDOM(await readFile('dist/templates/index.html', 'utf8'));
-const cards = [...dom.window.document.querySelectorAll('[data-template-card]')];
-assert(cards.length && cards.length <= entries);
-for (let i = cards.length; i < entries; i++) {
-  const original = cards[i % cards.length];
-  const card = original.cloneNode(true);
-  card.dataset.slug += '-sample-' + i;
-  card.dataset.rank = String(i);
-  original.parentElement.append(card);
-}
-const html = dom.serialize();
-dom.window.close();
-// Browser interception would disable the HTTP cache and re-fetch every illustration.
-const server = await startServer(manifest, profile, 0, new Map([['/templates/', html]]));
+const { experiments, sizes, originals } = await studioFixture(manifest, entries);
+const server = await startServer(manifest, profile, 0, experiments);
 const browser = await chromium.launch();
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
@@ -49,6 +37,23 @@ try {
   ).send('Emulation.setCPUThrottlingRate', { rate: cpu });
   await page.goto(server.origin + '/templates/');
   assert.equal(await page.locator('[data-template-card]').count(), entries);
+  const loaded = async (imagePrefix, surface = page) => {
+    await surface.evaluate(
+      () =>
+        new Promise((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+        ),
+    );
+    const requests = server.requests.splice(0);
+    return {
+      requests: requests.length,
+      images: requests.filter(
+        ({ asset }) => asset.startsWith(imagePrefix) || asset.startsWith('/_assets/thumb-'),
+      ).length,
+      transferred: requests.reduce((sum, request) => sum + request.encodedBytes, 0),
+    };
+  };
+  const initial = await loaded('/examples/templates/');
   const samples = await page.evaluate(
     async ({ queries, trials, entries }) => {
       const paint = () =>
@@ -122,12 +127,33 @@ try {
     }
     return { initialReadyMs: initial, editsMs: edits };
   });
+  // A separate profile prevents the public catalogue from warming editor images.
+  const editor = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await (
+    await editor.context().newCDPSession(editor)
+  ).send('Emulation.setCPUThrottlingRate', { rate: cpu });
+  await editor.goto(server.origin + '/editor/');
+  const choose = editor.getByRole('button', { name: 'Choose a Mermaid template' });
+  await choose.waitFor();
+  server.requests.length = 0;
+  const start = performance.now();
+  await choose.click();
+  await editor.locator('.template-picker article').last().waitFor({ state: 'attached' });
+  const picker = await loaded('/editor-examples/', editor);
+  picker.openMs = performance.now() - start;
+  assert.equal(await editor.locator('.template-picker article').count(), entries);
+  for (const { images } of [initial, picker]) {
+    assert(images > 0 && images < entries, 'Expected only some thumbnails to load up front');
+  }
   const result = {
     manifest: createHash('sha256').update(bytes).digest('hex'),
     browser: browser.version(),
     cpu,
     entries,
-    originals: cards.length,
+    originals,
+    sizes,
+    initial,
+    picker,
     trials,
     queries,
     samples,
@@ -139,7 +165,15 @@ try {
     'reports/v3-performance/' + result.manifest + '-' + Date.now() + '.json',
     JSON.stringify(result, null, 2),
   );
-  console.log({ p95Ms: summary, coldFinderMs: samples.coldFinder, guided });
+  console.log({
+    entries,
+    sizes,
+    initial,
+    picker,
+    p95Ms: summary,
+    coldFinderMs: samples.coldFinder,
+    guided,
+  });
   if (Math.max(summary.search, summary.answers) > 100) process.exitCode = 1;
 } finally {
   await browser.close();

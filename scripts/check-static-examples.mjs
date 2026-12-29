@@ -6,6 +6,7 @@ import mermaidPackage from 'mermaid/package.json' with { type: 'json' };
 import { guides } from '../src/data/guides.ts';
 import { diagramTemplates } from '../src/data/templates.ts';
 import { MERMAID_VERSION } from '../src/lib/documents/constants.ts';
+import { editorExamples, readExample, thumbnailPath } from '../src/lib/site/editor-examples.ts';
 
 if (mermaidPackage.version !== MERMAID_VERSION) {
   throw new Error('The document version must match the installed Mermaid runtime.');
@@ -53,6 +54,23 @@ for (const example of examples) {
   ) {
     throw new Error(`${example.relativePath} contains executable or external-resource markup.`);
   }
+}
+
+const thumbs = new Set();
+for (const entry of editorExamples) {
+  if (entry.kind !== 'template') continue;
+  await readExample(entry);
+  const path = thumbnailPath(entry.slug);
+  thumbs.add(path);
+  if (process.argv.includes('--built')) {
+    const bytes = await readFile('dist' + path);
+    if (!bytes.equals(await readFile('public' + path)))
+      throw Error('Mismatched thumbnail: ' + entry.slug);
+  }
+}
+for (const file of await readdir('public/_assets')) {
+  if (file.startsWith('thumb-') && !thumbs.has('/_assets/' + file))
+    throw Error('Unreferenced thumbnail: ' + file);
 }
 
 if (process.argv.includes('--built')) {

@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { diagramTemplates } from '../../src/data/templates';
+import { thumbnailPath } from '../../src/lib/site/editor-examples';
 
 const expectedTiles = diagramTemplates
   .map(({ slug }) => `${slug}:/examples/templates/${slug}.svg`)
@@ -57,6 +58,9 @@ for (const colorScheme of ['light', 'dark'] as const) {
         .poll(() => thumbnail.evaluate((img: HTMLImageElement) => img.naturalWidth))
         .toBeGreaterThan(0);
       await thumbnail.evaluate(async (img: HTMLImageElement) => img.decode());
+      await expect
+        .poll(() => thumbnail.evaluate((img: HTMLImageElement) => new URL(img.currentSrc).pathname))
+        .toBe(thumbnailPath(slug));
       await expect(thumbnail).toBeVisible();
       if (process.env.OPEN_MERMAID_CAPTURE_CATALOGUE === 'true') {
         await page.locator(`[data-slug="${slug}"]`).screenshot({

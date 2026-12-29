@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { guides } from '../../data/guides.ts';
+import thumbnails from '../../data/thumbnail-digests.json' with { type: 'json' };
 import { diagramTemplates } from '../../data/templates.ts';
 import { validateTemplateCatalogue } from '../../data/template-validation.ts';
 import { describeTemplate } from '../templates/discovery.ts';
@@ -17,9 +18,19 @@ export const editorExamples: EditorExample[] = [
   ...guides.map(({ slug, source, title }) => example('guide', slug, title, source)),
 ];
 
+const thumbnailIndex = new Map(Object.entries(thumbnails));
+export function thumbnailPath(slug: string) {
+  const entry = thumbnailIndex.get(slug);
+  // Preview must still start to generate the first thumbnail for a new slug.
+  return entry
+    ? '/_assets/thumb-' + entry.thumbnail.slice(0, 24) + '.webp'
+    : '/examples/templates/' + slug + '.svg';
+}
+
 export const pickerItems = diagramTemplates
   .map((template) => ({
     ...describeTemplate(template),
+    thumbnail: thumbnailPath(template.slug),
     image:
       '/editor-examples/' +
       createHash('sha256').update(template.source, 'utf8').digest('hex') +
@@ -45,6 +56,19 @@ export async function readExample(example: EditorExample): Promise<string> {
     )
   ) {
     throw new Error(`Stale diagram: ${example.slug}. Run pnpm examples:generate.`);
+  }
+  if (example.kind === 'template') {
+    const entry = thumbnailIndex.get(example.slug);
+    if (
+      entry?.source !== example.digest ||
+      entry.svg !== createHash('sha256').update(svg).digest('hex') ||
+      entry.thumbnail !==
+        createHash('sha256')
+          .update(await readFile('public' + thumbnailPath(example.slug)))
+          .digest('hex')
+    ) {
+      throw new Error('Stale thumbnail for ' + example.slug + '. Run pnpm examples:generate.');
+    }
   }
   return svg;
 }

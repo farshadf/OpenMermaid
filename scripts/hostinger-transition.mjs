@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { packageEnvironment, verifyPackage } from './dashboard.mjs';
 
 const immutable =
-  /^(?:_assets\/[\w.-]+\.[\w-]{8}\.(?:js|css)|renderer\/assets\/runtime\.[a-f0-9]{64}\.js|editor-examples\/[a-f0-9]{64}\.svg)$/u;
+  /^(?:_assets\/(?:[\w.-]+\.[\w-]{8}\.(?:js|css)|thumb-[a-f0-9]{24}\.webp)|renderer\/assets\/runtime\.[a-f0-9]{64}\.js|editor-examples\/[a-f0-9]{64}\.svg)$/u;
 
 async function materialize(root, active, retained) {
   const files = new Map(active);

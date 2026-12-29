@@ -3,6 +3,7 @@ import type { DiagramTemplate } from '../../data/templates';
 import { difficultyLabels } from '../../data/template-taxonomy';
 import { editorHref } from '../../lib/site/origins';
 import DiagramTypeBadge from './DiagramTypeBadge.astro';
+import { thumbnailPath } from '../../lib/site/editor-examples';
 
 interface Props {
   template: DiagramTemplate;
@@ -23,6 +24,7 @@ const Heading = `h${String(headingLevel)}` as 'h2' | 'h3';
   >
     <img
       src={`/examples/templates/${template.slug}.svg`}
+      srcset={thumbnailPath(template.slug) + ' 1x'}
       alt=""
       width="480"
       height="270"

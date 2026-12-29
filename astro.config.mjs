@@ -90,6 +90,13 @@ export default defineConfig({
                 priority: 90,
               },
               { name: 'editor-default', test: /\/src\/data\/default-source\.ts$/u, priority: 80 },
+              // The editor already needs these controls before any Studio dialog opens.
+              // Sharing them with lazy views must not add a request per component.
+              {
+                name: 'editor-shell',
+                test: /\/src\/features\/editor\/(?:Icon|Modal|PreviewPane|template-preferences)\.tsx?$/u,
+                priority: 80,
+              },
               { name: 'template-catalog', test: /\/src\/features\/editor\/picker-index\.ts$/u },
               {
                 name: 'template-catalogue',

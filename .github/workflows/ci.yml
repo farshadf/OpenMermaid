@@ -235,9 +235,11 @@ jobs:
         if: matrix.project == 'chromium'
         run: pnpm performance:editor --smoke
 
-      - name: Measure Studio search and Finder at 200 entries
+      - name: Measure Studio search and Finder at 100 and 200 entries
         if: matrix.project == 'chromium'
-        run: pnpm performance:studio
+        run: |
+          pnpm performance:studio --entries=100
+          pnpm performance:studio --entries=200
 
       - name: Archive browser benchmark samples
         if: always() && matrix.project == 'chromium'

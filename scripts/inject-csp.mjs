@@ -123,11 +123,36 @@ async function fingerprintRuntime(html) {
 }
 
 let updated = 0;
+// Astro adds blocking links even for styles used exclusively by dynamic imports.
+// Leave the link alone unless the matching Vite loader owns this exact asset.
+async function deferStudioStyles(html, relative) {
+  const editor = relative === 'editor/index.html';
+  if (!editor && relative !== 'templates/index.html') return html;
+  const loaders = new Map([
+    ['diagram-finder', editor ? 'TemplateDialog' : 'template-catalogue'],
+    ['TemplateDialog', 'EditorApp'],
+    ['GuidedSession', 'customizers'],
+  ]);
+  const assets = new URL('_assets/', dist);
+  const names = await readdir(assets);
+  const link = /<link rel="stylesheet" href="\/(_assets\/([\w-]+)\.[\w-]+\.css)">/gu;
+  for (const [tag, asset, name] of html.matchAll(link)) {
+    const owner = loaders.get(name);
+    if (!owner || (!editor && name !== 'diagram-finder')) continue;
+    const chunk = names.find((file) => file.startsWith(owner + '.') && file.endsWith('.js'));
+    if (chunk && (await readFile(new URL(chunk, assets), 'utf8')).includes('"' + asset + '"')) {
+      html = html.replace(tag, '');
+    }
+  }
+  return html;
+}
+
 for (const file of await htmlFiles(dist.pathname)) {
   let html = await readFile(file, 'utf8');
   if (/http-equiv=["']Content-Security-Policy["']/iu.test(html)) continue;
   const relative = path.relative(dist.pathname, file);
   if (relative === 'renderer/index.html') html = await fingerprintRuntime(html);
+  html = await deferStudioStyles(html, relative);
   const headEnd = html.indexOf('</head>');
   if (headEnd < 0) throw new Error(`${relative} has no closing head tag.`);
   const meta = `<meta http-equiv="Content-Security-Policy" content="${policyFor(html, relative)}">`;
