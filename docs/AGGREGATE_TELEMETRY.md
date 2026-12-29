@@ -312,6 +312,7 @@ It uses loopback ports 18380–18382, Chromium, Docker and an in-memory collecto
 verifies both embedded artifact hashes, one public count read, and exactly one editor-only
 report per opted-in template application, including when simulated ad consent is denied.
 No browser contacts the real provider. Never publish the resulting test `dist/` or images.
+See the [local deployment evidence](evidence/V2_PROFILES.md) for the tested versions and digests.
 
 Telemetry-off assertions:
 
