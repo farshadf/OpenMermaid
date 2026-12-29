@@ -1,5 +1,5 @@
 {
-  "catalogVersion": "11.16.0-v2",
+  "catalogVersion": "11.16.0-v3",
   "templateIds": [
     "flowchart-starter",
     "sequence-starter",
@@ -37,6 +37,9 @@
     "timeline-starter",
     "c4-starter",
     "radar-starter",
-    "treemap-starter"
+    "treemap-starter",
+    "release-gantt-recipe",
+    "oauth-code-recipe",
+    "order-schema-recipe"
   ]
 }

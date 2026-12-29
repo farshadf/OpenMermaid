@@ -24,6 +24,15 @@ const examples = [
   })),
 ];
 
+const requested = new Set(process.argv.slice(2));
+const selected =
+  requested.size === 0
+    ? examples
+    : examples.filter(({ relativePath }) =>
+        requested.delete(relativePath.split('/').at(-1).slice(0, -4)),
+      );
+if (requested.size !== 0) throw new Error(`Unknown example: ${[...requested].join(', ')}`);
+
 function sourceDigest(source) {
   return createHash('sha256').update(source, 'utf8').digest('hex');
 }
@@ -79,7 +88,7 @@ async function main() {
     await sourceInput.waitFor({ state: 'visible' });
 
     let rendererActive = false;
-    for (const example of examples) {
+    for (const example of selected) {
       await sourceInput.fill(example.source);
       if (!rendererActive) {
         const startButton = page.getByRole('button', { name: 'Render preview' });
@@ -127,7 +136,7 @@ async function main() {
     preview.child.kill('SIGTERM');
   }
 
-  console.log(`Generated ${String(examples.length)} source-faithful static Mermaid examples.`);
+  console.log(`Generated ${String(selected.length)} source-faithful static Mermaid examples.`);
 }
 
 await main();

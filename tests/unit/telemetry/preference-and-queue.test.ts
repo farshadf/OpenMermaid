@@ -81,12 +81,13 @@ describe('aggregate telemetry queue', () => {
     const first = event(20, '2026-07-27T12:00:00.000Z');
     const second = event(21, '2026-07-27T12:01:00.000Z');
     try {
-      await repository.enqueue(first);
-      await repository.enqueue(second);
+      const now = Date.parse(second.queuedAt);
+      await repository.enqueue(first, now);
+      await repository.enqueue(second, now);
       await repository.remove([first.eventId]);
-      expect((await repository.list()).map(({ eventId }) => eventId)).toEqual([second.eventId]);
+      expect((await repository.list(now)).map(({ eventId }) => eventId)).toEqual([second.eventId]);
       await repository.clear();
-      expect(await repository.list()).toEqual([]);
+      expect(await repository.list(now)).toEqual([]);
     } finally {
       await repository.close();
     }

@@ -262,6 +262,17 @@ describe('template usage counts provider', () => {
     delete telemetryWindow.__openMermaidTemplateUsageCountsV1;
   });
 
+  it('omits counts from a collector on the previous catalogue during rollout', async () => {
+    expect(
+      await loadTemplateUsageCounts({
+        enabled: true,
+        fetch: () => Promise.resolve(response({ ...snapshot, catalogVersion: '11.16.0-v2' })),
+        now: () => Date.parse('2026-07-27T13:00:00.000Z'),
+        timeoutSignal,
+      }),
+    ).toBeUndefined();
+  });
+
   it('fails closed for stale, invalid, future-version, and disabled responses', async () => {
     expect(
       await loadTemplateUsageCounts({

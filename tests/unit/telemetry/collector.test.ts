@@ -13,7 +13,7 @@ import {
 } from '../../../services/telemetry/src/server';
 
 const catalog = {
-  catalogVersion: '11.16.0-v2',
+  catalogVersion: '11.16.0-v3',
   templateIds: ['flowchart-starter', 'sequence-starter'],
 } as const;
 const origin = 'https://openmermaid.example';
@@ -173,7 +173,7 @@ describe('telemetry aggregate database', () => {
         payload TEXT NOT NULL
       ) STRICT, WITHOUT ROWID;
       INSERT INTO template_usage_totals (catalog_version, template_id, count)
-      VALUES ('11.16.0-v2', 'flowchart-starter', 20);
+      VALUES ('11.16.0-v3', 'flowchart-starter', 20);
       INSERT INTO public_snapshots (day, generated_at, payload)
       VALUES ('2026-07-28', '2026-07-28T00:00:00.000Z', '{}');
     `);
