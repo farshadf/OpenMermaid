@@ -115,6 +115,9 @@ jobs:
       - name: Verify CrUX reporting with simulated field data
         run: node --test scripts/report-crux.test.mjs
 
+      - name: Verify interrupted editor measurement guards
+        run: node --test scripts/compare-editor.test.mjs
+
       - name: Verify local operator and snapshot boundaries
         run: pnpm test:dashboard
 

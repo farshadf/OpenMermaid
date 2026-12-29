@@ -14,6 +14,13 @@ For a quick functional check run `pnpm performance:editor --smoke`. Compare with
 
 The original V1 run reused the old document for warm fragment-only navigation. For this reference only, replay `--case=share` from the same checkout and pass `--reference-share=path/to/replay.json` to the comparison. Keep both raw reports. The replay must match the artifact, commit, browser settings and all cold/warm pairs. Replacement is rejected for a reference with warm share requests. The current harness navigates away first and checks that every case actually requested the editor.
 
+If the process exits during the final slow profile, preserve the incomplete report. Only
+when phone and desktop finished without errors, all recorded samples succeeded, and the
+harness and artifact are unchanged, run `pnpm performance:editor --profile=slow`. Add
+`--candidate-slow=path/to/replay.json` to the release comparison. The comparator checks
+the digest, settings and interrupted prefix and replaces the **entire** slow profile.
+Keep both revisions and reports. Do not use this to replace failures or select faster runs.
+
 ### Lighthouse
 
 Lighthouse CI runs repeated controlled builds for representative static routes, the editor, and the

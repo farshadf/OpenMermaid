@@ -22,6 +22,30 @@ function checkSettings(other) {
   }
 }
 if (candidate) checkSettings(candidate);
+const slowReplay = process.argv.find((arg) => arg.startsWith('--candidate-slow='));
+if (slowReplay) {
+  assert(candidate, 'A slow replay requires a candidate');
+  const replay = await read(slowReplay.slice('--candidate-slow='.length));
+  checkSettings(replay);
+  assert.match(candidate.manifestSha256, /^[0-9a-f]{64}$/);
+  assert.equal(replay.manifestSha256, candidate.manifestSha256, 'Candidate artifact changed');
+  const fast = candidate.samples.filter((s) => s.profile !== 'slow');
+  assert(release && fast.length === 240 && candidate.samples.length < 360);
+  assert(
+    candidate.samples.every((s) => !s.errors.length && s.outcome === 'ok'),
+    'Do not replay over recorded failures',
+  );
+  assert.deepEqual(candidate.samples.slice(0, 240), fast);
+  assert(replay.samples.length === 120 && replay.samples.every((s) => s.profile === 'slow'));
+  const identity = ({ id, cache, run }) => [id, cache, run];
+  const interrupted = candidate.samples.slice(240);
+  assert.deepEqual(
+    interrupted.map(identity),
+    replay.samples.slice(0, interrupted.length).map(identity),
+  );
+  candidate.samples = [...fast, ...replay.samples];
+  console.log('Candidate slow profile replayed:', replay.commit, replay.startedAt);
+}
 if (repair) {
   const replay = await read(repair.slice('--reference-share='.length));
   checkSettings(replay);
