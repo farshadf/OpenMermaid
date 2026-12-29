@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 import { expect, it, afterEach, vi } from 'vitest';
 import { editorExamples, pickerItems } from '../../../src/lib/site/editor-examples';
 import { searchTemplates } from '../../../src/lib/templates/search';
@@ -7,6 +9,15 @@ import {
   toggleFavorite,
   clearList,
 } from '../../../src/features/editor/template-preferences';
+
+it('addresses immutable previews by image bytes even when only the rendering changes', async () => {
+  for (const { kind, slug, source, digest } of editorExamples) {
+    const svg = await readFile(`public/examples/${kind}s/${slug}.svg`);
+    expect(digest).toBe(createHash('sha256').update(svg).digest('hex'));
+    const sourceHash = createHash('sha256').update(source).digest('hex');
+    expect(svg.toString()).toContain('source-sha256:' + sourceHash);
+  }
+});
 
 it('projects only the discovery fields and binds each picker thumbnail to the example', () => {
   const templates = editorExamples.filter((x) => x.kind === 'template');

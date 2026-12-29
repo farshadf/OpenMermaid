@@ -14,6 +14,7 @@ export type EditorLaunch =
 export type EditorExample = RequestedExample & {
   title: string;
   source: string;
+  /** SHA-256 of the published SVG bytes, not the Mermaid source. */
   digest: string;
 };
 

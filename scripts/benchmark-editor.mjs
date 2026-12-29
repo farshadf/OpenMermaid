@@ -312,8 +312,16 @@ async function runPair(browser, profile, scenario, server, run, report) {
     let url = server.origin + '/editor/';
     const slug = scenario.template ? scenario.id + '-starter' : 'flowcharts';
     if (scenario.id === 'share') url += hash;
+    let digest;
     if (scenario.template || scenario.id === 'guide') {
-      const path = (scenario.template ? '/templates/' : '/guides/') + slug + '/';
+      const prefix = (scenario.template ? '/templates/' : '/guides/') + slug;
+      const path = prefix + '/';
+      // V2 used source hashes. Count either name only for the exact published SVG.
+      const svg = hashes.get('examples' + prefix + '.svg');
+      if (!svg) throw Error('missing-example');
+      digest = [svg, createHash('sha256').update(scenario.source).digest('hex')].find(
+        (key) => hashes.get('editor-examples/' + key + '.svg') === svg,
+      );
       const html = await readFile('dist' + path + 'index.html', 'utf8');
       const links = [...html.matchAll(/href="([^"]*\/editor\/[^"]*)"/gu)].map((m) => m[1]);
       const href = links.find((link) => link.includes('?')) ?? links[0];
@@ -332,7 +340,7 @@ async function runPair(browser, profile, scenario, server, run, report) {
       const init = await page.addInitScript(observe, {
         expected: scenario.source + marker,
         id: scenario.id,
-        digest: createHash('sha256').update(scenario.source).digest('hex'),
+        digest,
         hideSvg: process.argv.includes('--hide-svg'),
       });
       const sample = {
@@ -441,6 +449,7 @@ function summaries(samples) {
 execFileSync(process.execPath, ['scripts/dist-manifest.mjs', 'verify'], { stdio: 'inherit' });
 const raw = await readFile('dist/openmermaid-artifact-manifest.json');
 const manifest = JSON.parse(raw);
+const hashes = new Map(manifest.files.map(({ path, sha256 }) => [path, sha256]));
 await mkdir(dir, { recursive: true });
 const browser = await chromium.launch();
 const report = {

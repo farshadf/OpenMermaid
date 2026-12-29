@@ -24,14 +24,14 @@ const examples = [
   })),
 ];
 
-function sourceDigest(source) {
+function digest(source) {
   return createHash('sha256').update(source, 'utf8').digest('hex');
 }
 
 const editorAssets = new Map();
 for (const example of examples) {
   const contents = await readFile(resolve(workspace, example.relativePath), 'utf8');
-  const expectedHeader = `<!-- OpenMermaid source-sha256:${sourceDigest(example.source)} mermaid:${MERMAID_VERSION} -->`;
+  const expectedHeader = `<!-- OpenMermaid source-sha256:${digest(example.source)} mermaid:${MERMAID_VERSION} -->`;
   if (!contents.startsWith(expectedHeader)) {
     throw new Error(`${example.relativePath} is stale; run pnpm examples:generate.`);
   }
@@ -42,7 +42,7 @@ for (const example of examples) {
     );
     if (published !== contents) throw new Error(`Published asset differs: ${example.relativePath}`);
   }
-  const name = `${sourceDigest(example.source)}.svg`;
+  const name = `${digest(contents)}.svg`;
   if (!editorAssets.has(name)) editorAssets.set(name, contents);
   if (!/<svg\b/iu.test(contents) || !/<\/svg>/iu.test(contents)) {
     throw new Error(`${example.relativePath} is not a complete SVG example.`);
@@ -58,8 +58,8 @@ for (const example of examples) {
 
 const thumbs = new Set();
 for (const entry of editorExamples) {
-  if (entry.kind !== 'template') continue;
   await readExample(entry);
+  if (entry.kind !== 'template') continue;
   const path = thumbnailPath(entry.slug);
   thumbs.add(path);
   if (process.argv.includes('--built')) {

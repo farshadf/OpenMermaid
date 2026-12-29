@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 import { guides } from '../../src/data/guides';
 import { diagramTemplates } from '../../src/data/templates';
@@ -51,7 +52,8 @@ test('every public example links to its exact source and static preview', async 
           'aria-selected',
           'true',
         );
-        const digest = createHash('sha256').update(source).digest('hex');
+        const svg = await readFile(`public/examples/${kind}s/${slug}.svg`);
+        const digest = createHash('sha256').update(svg).digest('hex');
         const image = page.getByRole('img', { name: 'Example preview' });
         await expect(image).toHaveAttribute('src', '/editor-examples/' + digest + '.svg');
         await image.evaluate((img: HTMLImageElement) => img.decode());
