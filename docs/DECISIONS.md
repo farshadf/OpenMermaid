@@ -158,3 +158,26 @@ Agency mode requires both origins, an indexed release, validated account/ad-unit
 auditable manifest, provider-compatible consent, route-specific CSP, and a byte-clean `off` build.
 The provider dashboard is authoritative for measurement. No agency code is permitted in the editor
 or shared document core.
+
+## ADR-019: Keep the fingerprinted full renderer
+
+- **Status:** Accepted for V2; family splitting remains a loopback experiment
+- **Date:** 2026-12-28
+
+Ship one classic runtime in the opaque renderer frame. Give each build's runtime a SHA-256
+address, revalidate the frame HTML, and cache only successful fingerprinted asset responses
+immutably. If an open editor encounters an unavailable runtime during rollout, retry the frame
+once with fresh HTML. Keep the draft and offer manual retry if the runtime is still unavailable.
+Roll back with the matching HTML, assets and edge policy.
+
+The [controlled comparison](RENDERER_EXPERIMENT.md) found that splitting met the 400,000-byte
+prototype target and improved some cold starts without relaxing the sandbox. However, even
+unrecognized text during editing can trigger a second copy of Mermaid. Recovery from a missing
+family transferred more than the full control. The prototype also needs its own module loader
+and rewrites generated imports. We accept a documented cold-byte target miss in exchange for
+one request, predictable editing and a simpler security and upgrade boundary.
+
+Revisit when a supported packaging path can remove the transform and duplicate SDK cost.
+Repeat the cold, warm, invalid, family-switch, recovery, export and security comparisons
+against the same pinned dependencies before switching. Do not count a static image as
+interactive readiness.
