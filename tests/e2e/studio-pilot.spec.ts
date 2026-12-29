@@ -43,6 +43,55 @@ test('guided keyboard tabs preserve edits and keep preview controls in reach at 
   await expect(notes).toHaveValue('6');
 });
 
+test('keyboard zoom and Fit keep the threshold decision and original document at 320px', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName !== 'chromium', 'Chromium forced colors emulation');
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' });
+  await page.goto('/editor/?customize=purchase-approval');
+  const form = page.locator('dialog.guided');
+  const threshold = form.locator('#guided-threshold');
+  await expect(threshold).toBeVisible();
+  const before = await readLibrary(page);
+  expect(before).toHaveLength(1);
+  await threshold.fill('750');
+  const amount = form.locator('#guided-amount');
+  const result = form.locator('.guided-result');
+  await amount.fill('749');
+  await expect(result).toHaveText('Only Manager approval is required.', { timeout: 15000 });
+  await amount.fill('750');
+  await expect(result).toHaveText('Manager and Finance approval are required.');
+
+  const customize = form.getByRole('tab', { name: 'Customize' });
+  const preview = form.getByRole('tab', { name: 'Preview' });
+  await customize.press('End');
+  await expect(preview).toBeFocused();
+  await expect(preview).toHaveAttribute('aria-selected', 'true');
+  const frame = form.frameLocator('iframe.preview-frame');
+  const svg = frame.locator('[data-renderer-scene] > svg');
+  await expect(svg).toContainText('Purchase 750');
+  const height = () => svg.evaluate((el) => el.getBoundingClientRect().height);
+  const original = await height();
+  expect(original).toBeGreaterThan(0);
+  await form.getByRole('button', { name: 'Zoom in' }).press('Enter');
+  await expect.poll(height).toBeGreaterThan(original * 1.1);
+  // Selection must stay visible when focus moves to the toolbar.
+  await expect(preview).toHaveCSS('outline-style', 'solid');
+  await expect(customize).not.toHaveCSS('outline-style', 'solid');
+  await form.getByRole('button', { name: 'Fit diagram' }).press('Enter');
+  await expect.poll(height).toBeCloseTo(original, 0);
+  await expect(svg).toBeInViewport({ ratio: 0.99 });
+  await preview.press('Home');
+  await expect(customize).toBeFocused();
+  await expect(amount).toHaveValue('750');
+  page.once('dialog', (question) => question.accept());
+  await page.keyboard.press('Escape');
+  await expect(form).toBeHidden();
+  expect(await readLibrary(page)).toEqual(before);
+});
+
 test('a rejected incoming snapshot leaves the changed release form usable', async ({ page }) => {
   await page.goto(release);
   const form = page.getByRole('dialog', { name: 'Plan a release' });
