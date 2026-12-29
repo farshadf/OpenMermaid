@@ -105,7 +105,9 @@ async function downloadBytes(download: Download): Promise<Buffer> {
 }
 
 function expectBoundaryIntact(page: Page, probe: BoundaryProbe): void {
-  expect(page.url()).toMatch(/^http:\/\/(?:127\.0\.0\.1|localhost):4321\/editor\/$/u);
+  const base = test.info().project.use.baseURL ?? '';
+  expect(base).toMatch(/^http:\/\/(?:127\.0\.0\.1|localhost):\d+$/u);
+  expect(page.url()).toBe(base + '/editor/');
   expect(probe.externalRequests).toEqual([]);
   expect(probe.unexpectedNavigations).toEqual([]);
   expect(probe.dialogs).toEqual([]);

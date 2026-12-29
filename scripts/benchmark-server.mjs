@@ -1,4 +1,5 @@
 import { createServer } from 'node:http';
+import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { gzipSync } from 'node:zlib';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -17,7 +18,7 @@ const chunk = 16384;
 
 // Serve only manifest paths, with the same delay and per-response cap for
 // both page and sandbox. Never intercept requests in Playwright (breaks cache).
-export async function startServer(manifest, profile, rendererDelay) {
+export async function startServer(manifest, profile, rendererDelay, experiments = new Map()) {
   const assets = new Map();
   for (const file of manifest.files) {
     const mime = types[extname(file.path)];
@@ -27,6 +28,16 @@ export async function startServer(manifest, profile, rendererDelay) {
     assets.set(path, { mime, data, etag: '"' + file.sha256 + '"' });
   }
   const requests = [];
+  // Experimental assets stay in memory. Never write them to a release artifact.
+  for (const [path, contents] of experiments) {
+    if (!path.startsWith('/renderer/')) throw new Error('Unexpected experiment path');
+    const data = gzipSync(contents);
+    assets.set(path, {
+      mime: path === '/renderer/' ? types['.html'] : types['.js'],
+      data,
+      etag: '"' + createHash('sha256').update(contents).digest('hex') + '"',
+    });
+  }
   const server = createServer(async (req, res) => {
     const path = new URL(req.url, 'http://localhost').pathname;
     const asset = assets.get(path);
