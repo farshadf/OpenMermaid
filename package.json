@@ -28,7 +28,7 @@
     "social:generate": "node scripts/generate-social-image.mjs",
     "examples:generate": "node scripts/generate-static-examples.mjs",
     "examples:check": "node scripts/check-static-examples.mjs",
-    "test:metadata": "node scripts/check-built-site.mjs && node scripts/check-advertising-build.mjs && node scripts/check-static-examples.mjs && node scripts/check-bundle-budgets.mjs && node scripts/dist-manifest.mjs verify",
+    "test:metadata": "node scripts/check-built-site.mjs && node scripts/check-advertising-build.mjs && node scripts/check-static-examples.mjs --built && node scripts/check-bundle-budgets.mjs && node scripts/dist-manifest.mjs verify",
     "test:advertising": "node scripts/check-advertising-build.mjs",
     "test:artifact": "node scripts/dist-manifest.mjs verify",
     "test:artifact-contract": "node scripts/test-dist-manifest.mjs",
