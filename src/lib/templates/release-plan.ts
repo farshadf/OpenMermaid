@@ -39,11 +39,13 @@ function isWeekend(date: Date) {
 function parseFreeze(value: unknown) {
   if (typeof value !== 'string' || !/^(?:19|20)\d{2}-\d{2}-\d{2}$/u.test(value)) return;
   const date = new Date(value + 'T00:00:00Z');
-  if (Number.isFinite(date.getTime()) && date.toISOString().startsWith(value)) return date;
+  return Number.isFinite(date.getTime()) && date.toISOString().startsWith(value) ? date : undefined;
 }
 
 function parseDuration(value: unknown) {
-  if (typeof value === 'string' && /^(?:[1-9]|[12][0-9]|30)$/u.test(value)) return Number(value);
+  return typeof value === 'string' && /^(?:[1-9]|[12][0-9]|30)$/u.test(value)
+    ? Number(value)
+    : undefined;
 }
 
 // Gantt consumes the rest of the title line. Accept plain text only, with no
@@ -59,7 +61,7 @@ function parseTitle(value: unknown) {
   const title = value.trim();
   // Allow extra space for wide glyphs in the renderer's 300 px Gantt viewBox.
   const wide = title.match(/[MW@]|[^\p{Script=Latin}\p{M}\p{N} ()'’.,+_-]/gu)?.length ?? 0;
-  if (title.length + wide * 0.7 <= 24) return title;
+  return title.length + wide * 0.7 <= 24 ? title : undefined;
 }
 
 // Use UTC as a civil calendar. Local midnight may jump during a clock change.
