@@ -52,7 +52,14 @@ Both release SBOMs and the generated complete JavaScript license report are rele
 
 The pinned NGINX Unprivileged Alpine image is allowed for development, CI, private validation, and deployment preparation. Its unmodified operating-system utilities include GPL and LGPL components, so publishing the derived Open Mermaid image requires a maintainer or counsel to confirm corresponding-source availability, license-text and notice delivery, and any written-offer obligations for the actual distribution channel. This hold does not apply to `dist/`, which contains none of those binaries.
 
-The reviewed boundary is exact: `nginxinc/nginx-unprivileged:1.30.4-alpine-slim@sha256:e88d990b349df8cf4aa82f16642d7a23375016638c9ace4e5c6ca25028e62e65`. A tag, digest, package set, declared-license, or distribution-channel change reopens the review. The container SBOM, upstream image notices, and applicable source archives must be retained with the release evidence.
+The review has reopened. The previous assessment of `nginxinc/nginx-unprivileged:1.30.4-alpine-slim@sha256:e88d990b349df8cf4aa82f16642d7a23375016638c9ace4e5c6ca25028e62e65` does not cover the [upstream registry migration](https://github.com/nginx/docker-nginx-unprivileged#image-registries) or this candidate:
+
+- `nginx/nginx-unprivileged:1.30.9-alpine-slim@sha256:724b24441f3c0fd23b91bfcdb046038729a8662826745c1ef6e450fea87573c9`
+- Alpine 3.24 `busybox`, `busybox-binsh`, and `ssl_client` at `1.37.0-r35` (GPL-2.0-only), plus `zlib` at `1.4-r0` (Zlib), pinned per architecture in [Dockerfile](Dockerfile).
+
+BuildKit needs access to the registry and Alpine CDN on a cold build. It verifies the APK SHA-256 pins before an offline `apk add` checks signatures with the base image's trusted keys. Retain the verified packages for rebuilds: Alpine may rotate old revisions off the CDN. If sources disappear, restore exact inputs from a reviewed mirror or review new pins. Never disable verification. Remove the temporary APK stages once a pinned upstream image passes the vulnerability gate without them.
+
+Any tag, digest, package set, declared-license, or distribution-channel change requires fresh review. Generate an SBOM and scan the final image for every published platform; retain the reports, upstream notices, and applicable source archives with the release evidence. A passing scan is not publication approval.
 
 ## Pinned review registry
 
