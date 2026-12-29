@@ -1,5 +1,5 @@
 import type { ComponentType } from 'preact';
-import { useRef, useState } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 import { MAX_DOCUMENT_SOURCE_LENGTH } from '@lib/documents';
 
@@ -41,6 +41,21 @@ export function SourcePane({
   const [LoadedCodeEditor, setLoadedCodeEditor] = useState<ComponentType<CodeEditorProps>>();
   const [normalizeRequest, setNormalizeRequest] = useState(0);
   const loadEditorRef = useRef<Promise<void>>();
+  const panel = useRef<HTMLElement>(null);
+
+  // Capture native IME events from both the textarea and the deferred editor.
+  useLayoutEffect(() => {
+    const node = panel.current;
+    if (!node) return;
+    const start = () => onComposing(true);
+    const end = () => onComposing(false);
+    node.addEventListener('compositionstart', start, true);
+    node.addEventListener('compositionend', end, true);
+    return () => {
+      node.removeEventListener('compositionstart', start, true);
+      node.removeEventListener('compositionend', end, true);
+    };
+  }, [onComposing]);
 
   const enhanceEditor = () => {
     if (LoadedCodeEditor !== undefined || loadEditorRef.current !== undefined) return;
@@ -58,8 +73,7 @@ export function SourcePane({
       class="editor-pane source-pane"
       data-mobile-hidden={mobileHidden ? 'true' : 'false'}
       aria-labelledby="source-tab"
-      onCompositionStartCapture={() => onComposing(true)}
-      onCompositionEndCapture={() => onComposing(false)}
+      ref={panel}
       onBlurCapture={() => onComposing(false)}
     >
       <div class="pane-header">

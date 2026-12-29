@@ -101,12 +101,27 @@ test('composing input defers rendering until committed, retains the latest revis
 }) => {
   await page.goto('/editor/');
   const input = source(page);
+  const preview = page.getByRole('tab', { name: 'Preview' });
+  // Firefox fill() synthesizes its own compositionend. Send intermediate
+  // IME input explicitly so the browser cannot commit it ahead of this test.
+  const compose = (value: string) =>
+    input.evaluate((element: HTMLTextAreaElement, text) => {
+      element.value = text;
+      element.dispatchEvent(
+        new InputEvent('input', {
+          bubbles: true,
+          isComposing: true,
+          inputType: 'insertCompositionText',
+        }),
+      );
+    }, value);
   await input.focus();
   await input.dispatchEvent('compositionstart');
-  await input.fill('flowchart LR\n  Editing --> Composing');
+  await compose('flowchart LR\n  Editing --> Composing');
   await expect(page.locator('.render-state')).toContainText('Waiting for text input');
-  await input.fill('flowchart LR\n  Editing --> Final');
+  await compose('flowchart LR\n  Editing --> Final');
   await input.dispatchEvent('compositionend');
+  if (await preview.isVisible()) await preview.click();
   await ready(page);
   const scene = page.frameLocator('iframe.preview-frame').locator('[data-renderer-scene] svg');
   await expect(scene).toContainText('Final');
