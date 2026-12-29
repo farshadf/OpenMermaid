@@ -39,6 +39,8 @@ const expectedCategorySlugs: Readonly<Record<TemplateCategory, readonly string[]
     'support-routing',
     'refund-decision',
     'customer-journey',
+    'team-structure',
+    'project-milestones',
   ],
   'software-systems': [
     'sequence-starter',
@@ -55,6 +57,9 @@ const expectedCategorySlugs: Readonly<Record<TemplateCategory, readonly string[]
     'order-schema-recipe',
     'sign-in-sequence',
     'sign-in-architecture',
+    'deployment-pipeline',
+    'rollback-decision',
+    'data-import',
   ],
   'data-comparison': [
     'pie-starter',

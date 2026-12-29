@@ -1,5 +1,5 @@
 {
-  "catalogVersion": "11.16.1-v5",
+  "catalogVersion": "11.16.1-v6",
   "templateIds": [
     "flowchart-starter",
     "sequence-starter",
@@ -49,6 +49,11 @@
     "employee-onboarding",
     "support-routing",
     "refund-decision",
-    "customer-journey"
+    "customer-journey",
+    "deployment-pipeline",
+    "rollback-decision",
+    "data-import",
+    "team-structure",
+    "project-milestones"
   ]
 }

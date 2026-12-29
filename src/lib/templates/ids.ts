@@ -49,6 +49,11 @@ export const TEMPLATE_IDS = Object.freeze([
   'support-routing',
   'refund-decision',
   'customer-journey',
+  'deployment-pipeline',
+  'rollback-decision',
+  'data-import',
+  'team-structure',
+  'project-milestones',
 ] as const);
 
 const templateIds = new Set<string>(TEMPLATE_IDS);

@@ -21,6 +21,21 @@ it('projects only the discovery fields and binds each picker thumbnail to the ex
 });
 
 it.each([
+  ['deployment pipeline', 'deployment-pipeline'],
+  ['staging to production', 'deployment-pipeline'],
+  ['rollback decision', 'rollback-decision'],
+  ['verify recovery', 'rollback-decision'],
+  ['data import', 'data-import'],
+  ['rejected rows', 'data-import'],
+  ['team structure', 'team-structure'],
+  ['org chart', 'team-structure'],
+  ['project milestones', 'project-milestones'],
+  ['milestone dates', 'project-milestones'],
+])('ranks the specific delivery task first for %s', (query, slug) => {
+  expect(searchTemplates(pickerItems, query).matches[0]?.slug).toBe(slug);
+});
+
+it.each([
   ['project timeline', 'release-gantt-recipe'],
   ['approval workflow', 'purchase-approval'],
   ['purchase approval', 'purchase-approval'],

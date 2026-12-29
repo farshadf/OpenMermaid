@@ -571,6 +571,59 @@ export const guides: readonly DiagramGuide[] = [
     relatedTemplates: ['purchase-approval', 'refund-decision', 'flowchart-starter'],
     updatedAt: '2026-12-29',
   },
+  {
+    slug: 'milestones-or-dependencies',
+    title: 'When to use milestones instead of dependencies',
+    description:
+      'A team briefing and a handoff share a date. Delay the review in a Mermaid Gantt chart to see which event moves and when a timeline is enough.',
+    readingMinutes: 3,
+    source: `gantt
+  title May handoff
+  accTitle: Briefing and handoff on May 5
+  accDescr: The briefing has a fixed date. The handoff waits for a two-day review.
+  dateFormat YYYY-MM-DD
+  axisFormat %d
+  tickInterval 1day
+  todayMarker off
+  section Work
+  Review :review, 2027-05-03, 2d
+  section Events
+  Briefing :milestone, meeting, 2027-05-05, 0d
+  Handoff :milestone, transfer, after review, 0d`,
+    sourceDescription:
+      'Review starts May 3 and takes two days. The two diamonds line up on May 5. The team booked the briefing for that date, but the handoff depends on finishing the review.',
+    visualKind: 'chart',
+    sections: [
+      {
+        heading: 'Ask which date can move',
+        paragraphs: [
+          'The team can brief its partners on progress even if the review runs late. It cannot hand over the work until review ends. On the first chart both events look equally certain.',
+          'Compare the last two lines. Both use milestone and 0d because neither event takes up time on this schedule. The briefing names a date. The handoff names the task it must wait for.',
+        ],
+      },
+      {
+        heading: 'Add two days to the review',
+        paragraphs: [
+          'Select Edit this example. Change 2d to 4d on the Review line. The handoff diamond moves to May 7. The briefing stays on May 5, while the review is still in progress.',
+          'Now replace 2027-05-05 on the Briefing line with after review. The briefing joins the handoff on May 7. This version makes sense only if the meeting also requires finished work. Undo that change and update accTitle and accDescr to reflect the two dates.',
+        ],
+      },
+      {
+        heading: 'Publish an event list',
+        paragraphs: [
+          'If partners only need the current dates and contacts, open Project milestones below and select Customize visually. Enter Start review on May 3, Briefing on May 5, and Handoff on May 7. Use 2027 for all three dates and assign each event an owner.',
+          'Move Start review to May 4. The timeline keeps the other dates as entered. Choose the Gantt chart instead if a reader needs to know how a later start affects the handoff.',
+        ],
+      },
+    ],
+    commonErrors: [
+      'Two diamonds in the same column can follow different rules. Read the date or dependency on each line.',
+      'A milestone marks an instant. Put the four days on Review, not Handoff.',
+      'A timeline can put events in order without calculating the time between them. Do not infer the wait from the spacing.',
+    ],
+    relatedTemplates: ['project-milestones', 'release-gantt-recipe', 'timeline-starter'],
+    updatedAt: '2026-12-29',
+  },
 ] as const;
 
 export function getGuide(slug: string): DiagramGuide | undefined {

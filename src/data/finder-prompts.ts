@@ -17,13 +17,13 @@ export const prompts = {
 } as const;
 
 export const illustrations = new Map([
-  ['hierarchy', 'treeview-starter'],
+  ['hierarchy', 'team-structure'],
   ['relationships', 'er-starter'],
   ['decisions', 'incident-triage-recipe'],
   ['ideas', 'mindmap-starter'],
   ['release', 'release-gantt-recipe'],
   ['schedule', 'release-gantt-recipe'],
-  ['milestones', 'timeline-starter'],
+  ['milestones', 'project-milestones'],
 ]);
 
 export const signInLabels = new Map([

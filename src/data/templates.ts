@@ -1446,6 +1446,141 @@ Editor,Share,30`,
     keywords: ['checkout', 'payment', 'delivery', 'satisfaction', 'friction', 'UX'],
     visualKind: 'chart',
   },
+  {
+    slug: 'deployment-pipeline',
+    name: 'Deployment pipeline',
+    kind: 'recipe',
+    category: 'software-systems',
+    recommendedRank: 50,
+    diagramType: 'Flowchart recipe',
+    maturity: 'stable',
+    summary:
+      'Follow one build from staging to production. Check what happens when smoke tests fail or a reviewer declines the release.',
+    useWhen:
+      'Ask a reviewer to find every route into production. Trace each route backward to confirm that the team tested the same build it plans to ship.',
+    source: `flowchart TD
+  Build[Build artifact] --> Stage["Staging"]
+  Stage --> Check{"Smoke tests"}
+  Check -->|Fail| Stop[Stop promotion]
+  Check -->|Pass| Approval{Manual approval?}
+  Approval -->|No| Stop
+  Approval -->|Yes| Live["Production"]`,
+    sourceDescription:
+      'The build enters staging. Failed smoke tests stop it there. After a pass, a reviewer can either stop the release or approve that build for production.',
+    commonErrors: [
+      'A second arrow from Staging straight to Production bypasses both checks.',
+      'Adding a fresh build after approval changes what goes live. If the artifact changes, send it through staging again.',
+    ],
+    relatedGuide: 'flowcharts',
+    keywords: ['CI', 'CD', 'continuous delivery', 'smoke tests', 'release pipeline'],
+    visualKind: 'flow',
+  },
+  {
+    slug: 'rollback-decision',
+    name: 'Rollback decision',
+    kind: 'recipe',
+    category: 'software-systems',
+    recommendedRank: 51,
+    diagramType: 'Flowchart recipe',
+    maturity: 'stable',
+    summary:
+      'Name the person who restores service and the check that confirms recovery. Send a failed restore or a failed check to the incident lead.',
+    useWhen:
+      'Rehearse a rollback where the previous version starts but customers still see errors. Find the person who needs to know and the check that caught the problem.',
+    source: `flowchart TD
+  Trigger["High error rate"] --> Restore["On-call engineer restores"]
+  Restore -->|Failed| Escalate
+  Restore -->|Restored| Verify{"Health check"}
+  Verify -->|Fail| Escalate["Notify Incident lead"]
+  Verify -->|Pass| Ready[Recovery confirmed]`,
+    sourceDescription:
+      'A high error rate prompts the on-call engineer to restore service. Only a passing health check confirms recovery. Either failure notifies the incident lead.',
+    commonErrors: [
+      'A successful restore can still leave customers unable to use the service. Keep the health check before Recovery confirmed.',
+      'A failed restore never reaches the health check. Give it its own arrow to the escalation owner.',
+    ],
+    relatedGuide: 'flowcharts',
+    keywords: ['restore service', 'on-call', 'health check', 'escalation', 'incident'],
+    visualKind: 'flow',
+  },
+  {
+    slug: 'data-import',
+    name: 'Data import',
+    kind: 'recipe',
+    category: 'software-systems',
+    recommendedRank: 52,
+    diagramType: 'Flowchart recipe',
+    maturity: 'stable',
+    summary:
+      'Show where each row of an order file goes. Separate rows with an order ID from those that need review.',
+    useWhen:
+      'Take two rows from the same file, one with an order ID and one without. Follow each row separately to see why a single file can produce two different outcomes.',
+    source: `flowchart TD
+  Read["CSV file"] --> Check{"Has order ID?"}
+  Check -->|Yes| Accept["Orders"]
+  Check -->|No| Review["Review queue"]`,
+    sourceDescription:
+      'A row with an order ID goes to Orders. A row without an ID goes only to the review queue. There is no direct route from the queue into Orders.',
+    commonErrors: [
+      'Checking the file header only tells you the column exists. The question here applies to each row.',
+      'Connecting the review queue directly to Orders lets a row skip validation. Send corrected rows back to the check.',
+    ],
+    relatedGuide: 'flowcharts',
+    keywords: ['CSV', 'order ID', 'row validation', 'review queue', 'ETL'],
+    visualKind: 'flow',
+  },
+  {
+    slug: 'team-structure',
+    name: 'Team structure',
+    kind: 'recipe',
+    category: 'process-workflow',
+    recommendedRank: 53,
+    diagramType: 'Flowchart recipe',
+    maturity: 'stable',
+    summary:
+      'Show whether two leads report to the same director or one manages the other. Compare the number of direct reports in each arrangement.',
+    useWhen:
+      'Review a proposed team change by following the incoming arrow for each role. The box at the other end names that person’s direct manager.',
+    source: `flowchart TD
+  Manager["Director"] --> First["Design lead"]
+  Manager --> Second["Engineering lead"]`,
+    sourceDescription:
+      'The director manages the design lead and the engineering lead. The leads are peers. Neither manages the other.',
+    commonErrors: [
+      'Arrows point from manager to direct report here. Reversing just one arrow changes who appears to lead the team.',
+      'A return arrow to the director would make someone their own manager through a chain of reports. Leave feedback links out of this chart.',
+    ],
+    relatedGuide: 'choosing-a-diagram',
+    keywords: ['organizational chart', 'hierarchy', 'manager', 'reports', 'leadership'],
+    visualKind: 'structure',
+  },
+  {
+    slug: 'project-milestones',
+    name: 'Project milestones',
+    kind: 'recipe',
+    category: 'process-workflow',
+    recommendedRank: 54,
+    diagramType: 'Timeline recipe',
+    maturity: 'experimental',
+    summary:
+      'Put three dated events and their owners on one timeline. Reschedule a demo without shifting the kickoff or launch.',
+    useWhen:
+      'Use this view for a status meeting where people need dates and contacts. If a delay should move the launch automatically, use a Gantt chart with dependencies.',
+    source: `timeline
+  title Project milestones
+  2027-03-01 : Kickoff - Product
+  2027-03-08 : Demo - Design
+  2027-03-15 : Launch - Engineering`,
+    sourceDescription:
+      'Product owns the March 1 kickoff, Design owns the March 8 demo, and Engineering owns the March 15 launch. Each event has its own date.',
+    commonErrors: [
+      'The visual form sorts dates. When editing source directly, move the whole line to keep the events in order.',
+      'Equal spacing between events does not mean equal time between dates. Read the labels to compare gaps.',
+    ],
+    relatedGuide: 'milestones-or-dependencies',
+    keywords: ['kickoff', 'demo', 'launch', 'owners', 'event dates', 'roadmap'],
+    visualKind: 'flow',
+  },
 ] as const satisfies readonly TemplateContent[];
 
 export type TemplateSlug = (typeof templateContent)[number]['slug'];

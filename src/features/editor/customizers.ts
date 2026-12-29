@@ -67,6 +67,26 @@ const registry: {
     version: 1,
     load: async () => (await import('./BusinessSessions')).JourneySession,
   },
+  'deployment-pipeline': {
+    version: 1,
+    load: async () => (await import('./DeliverySessions')).PipelineSession,
+  },
+  'rollback-decision': {
+    version: 1,
+    load: async () => (await import('./DeliverySessions')).RollbackSession,
+  },
+  'data-import': {
+    version: 1,
+    load: async () => (await import('./DeliverySessions')).ImportSession,
+  },
+  'team-structure': {
+    version: 1,
+    load: async () => (await import('./DeliverySessions')).TeamSession,
+  },
+  'project-milestones': {
+    version: 1,
+    load: async () => (await import('./DeliverySessions')).MilestonesSession,
+  },
 };
 
 export function findCustomizer(slug: string) {

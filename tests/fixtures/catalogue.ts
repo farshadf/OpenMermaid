@@ -9,6 +9,11 @@ const newRecipes = [
   'support-routing',
   'refund-decision',
   'customer-journey',
+  'deployment-pipeline',
+  'rollback-decision',
+  'data-import',
+  'team-structure',
+  'project-milestones',
 ];
 export const recipeSlugs = [
   ...reference.filter((row) => row.kind === 'recipe').map((row) => row.slug),

@@ -1,5 +1,5 @@
 // Import-only operator views. Never read documents or call a collector/provider here.
-export const catalogVersion = '11.16.1-v5';
+export const catalogVersion = '11.16.1-v6';
 export const templateIds = [
   'flowchart',
   'sequence',
@@ -53,6 +53,11 @@ export const templateIds = [
     'support-routing',
     'refund-decision',
     'customer-journey',
+    'deployment-pipeline',
+    'rollback-decision',
+    'data-import',
+    'team-structure',
+    'project-milestones',
   ]);
 const buckets = new Set([20, 50, 1_000_000_000]);
 for (let base = 100; base < 1_000_000_000; base *= 10) {

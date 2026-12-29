@@ -162,6 +162,7 @@ for (const [slug, group] of [
   ['release-gantt-recipe', 'OperationSessions'],
   ['sign-in-sequence', 'IdentitySessions'],
   ['purchase-approval', 'BusinessSessions'],
+  ['deployment-pipeline', 'DeliverySessions'],
 ] as const) {
   test('customization loads only ' + group + ' and the common form', async ({ page }) => {
     const scripts = new Set<string>();

@@ -243,5 +243,30 @@
     "source": "a5519f5c7925eede0b7d5c085a6ac02d57975d7c5c517ca761a1f8b2f9f782c3",
     "svg": "b02f2636094076a2d04512ee70ebaae1d79a20d7f639a27c9e542abb5a4f59ad",
     "thumbnail": "edabb6a201fda8e4ba329434e11af942aa7108ee86f5e23bb5a834dbabdee796"
+  },
+  "deployment-pipeline": {
+    "source": "1c3fb6e287d4b137402aacd73d4daf03e6efa1454df903de497452d185a2e1a4",
+    "svg": "44844f50f1c17dac56b76172bd963df795d4c3003e0744cc451275a9d397046e",
+    "thumbnail": "1e744d7dfcf0b2fc7ade1269e75f3909c020f5e2cd88808460d22de13ed19bbe"
+  },
+  "rollback-decision": {
+    "source": "390f9e10cd8136b3607cbc118b398f4da0919ca89e112520c0560c7c00c4477e",
+    "svg": "3dcb1a38e48049f992b9c8c67b6ced3dcb18427ce3fe8b960bf827dab5e6077c",
+    "thumbnail": "13e3fa3817a574de758e503d6621fb4405eee2eea38b7313a3f256fa3eda07f0"
+  },
+  "data-import": {
+    "source": "7fc7c2f00de1c857b71cdf3378e109332bd27d3f80d2ea72735dc2c2efb25def",
+    "svg": "b934e0cdd24c305d578d1637e9406f7e6abca4a700cbb0071692d4910eb5f2ef",
+    "thumbnail": "f35bb8e4cd14c061340955c402c3e91a3d12da3060839efaa6b7565bb051d5a2"
+  },
+  "team-structure": {
+    "source": "fd3fd3a5c474995038b7b9ce6e032c5c836dca388cf2396be89fa0de067acc98",
+    "svg": "5e178f8ea5e63eb8caf5cf9be67bbe3a1d6bb2c09113c9ced8eb7c5ca47dba5b",
+    "thumbnail": "e7706c818524cf5fedd8efb36526d2062349a5f4d0b19e87d733aa71a5bd0cb7"
+  },
+  "project-milestones": {
+    "source": "885a4472d7c3ffd0c8c1eec24502fef9ec5b5ce950807fe2ee8f8d4b132d7159",
+    "svg": "b681eae163d1ea331eb7242858a12396cd8ad7e2383ba0a171465537e92313d0",
+    "thumbnail": "59c4174d1956d0b03e2f257c2c7b6f34a23100ad0a1cccc7c3e6bfa558ec7c08"
   }
 }

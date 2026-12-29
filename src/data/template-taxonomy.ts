@@ -20,6 +20,10 @@ export const scenarioLabels = {
   onboarding: 'A new employee',
   support: 'A support ticket',
   refund: 'A return or refund',
+  deployment: 'A deployment pipeline',
+  recovery: 'A rollback',
+  import: 'A data import',
+  team: 'A team',
   project: 'A project plan',
   workspace: 'A document workspace',
   system: 'A software system',
@@ -66,6 +70,7 @@ export const collectionLabels = {
   syntax: 'Document syntax',
   authentication: 'Explain sign-in',
   business: 'Run a business process',
+  delivery: 'Plan delivery',
 } as const;
 
 export const familyLabels = {
@@ -135,6 +140,11 @@ export const customizerVersions = {
   'support-routing': 1,
   'refund-decision': 1,
   'customer-journey': 1,
+  'deployment-pipeline': 1,
+  'rollback-decision': 1,
+  'data-import': 1,
+  'team-structure': 1,
+  'project-milestones': 1,
 } as const;
 
 export interface TemplateMetadata {

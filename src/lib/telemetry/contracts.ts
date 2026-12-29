@@ -8,7 +8,7 @@ export type { TemplateUsageCountsEventDetail };
 
 export const TEMPLATE_USAGE_SCHEMA_VERSION = 1 as const;
 export const TEMPLATE_USAGE_EVENT_KIND = 'template_applied' as const;
-export const TEMPLATE_USAGE_CATALOG_VERSION = '11.16.1-v5';
+export const TEMPLATE_USAGE_CATALOG_VERSION = '11.16.1-v6';
 export const TEMPLATE_USAGE_MAX_BATCH_EVENTS = 16;
 export const TEMPLATE_USAGE_MAX_REQUEST_BYTES = 4_096;
 export const TEMPLATE_USAGE_MAX_RESPONSE_BYTES = 16_384;
