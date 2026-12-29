@@ -128,7 +128,7 @@ test.describe('optional aggregate template telemetry', () => {
         {
           kind: 'template_applied',
           templateId: 'sequence-starter',
-          catalogVersion: '11.16.0-v3',
+          catalogVersion: '11.16.1-v4',
         },
       ],
     });

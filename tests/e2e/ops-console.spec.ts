@@ -31,7 +31,7 @@ test('isolated operations console: navigation, failures, reports and narrow layo
           alerts: [],
           usage: {
             schemaVersion: 1,
-            catalogVersion: '11.16.0-v3',
+            catalogVersion: '11.16.1-v4',
             generatedAt: new Date().toISOString(),
             counts: { 'flowchart-starter': 20 },
           },

@@ -1,3 +1,4 @@
+import { recipeSlugs, templateSlugs } from '../fixtures/catalogue';
 import { expect, test } from '@playwright/test';
 import { diagramTemplates } from '../../src/data/templates';
 import { thumbnailPath } from '../../src/lib/site/editor-examples';
@@ -26,11 +27,11 @@ test('catalogue remains complete and hides inert controls without JavaScript', a
   const page = await context.newPage();
   try {
     await page.goto('/templates/');
-    await expect(page.locator('[data-template-card]')).toHaveCount(40);
+    await expect(page.locator('[data-template-card]')).toHaveCount(templateSlugs.length);
     expect(await page.locator('[data-template-card]').evaluateAll(tileUrls)).toEqual(expectedTiles);
     await expect(page.locator('[data-template-controls]')).toBeHidden();
     await expect(page.locator('noscript .callout')).toContainText(
-      'The complete 40-template catalogue',
+      `The complete ${String(templateSlugs.length)}-template catalogue`,
     );
   } finally {
     await context.close();
@@ -44,7 +45,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await expect(page.getByLabel('Group by')).toHaveValue('maturity');
     expect(await page.locator('[data-template-card]').evaluateAll(tileUrls)).toEqual(expectedTiles);
     await page.goto('/templates/?kind=recipe&sort=name&group=kind');
-    await expect(page.locator('[data-template-card]')).toHaveCount(6);
+    await expect(page.locator('[data-template-card]')).toHaveCount(recipeSlugs.length);
     for (const slug of ['release-gantt-recipe', 'oauth-code-recipe', 'order-schema-recipe']) {
       const thumbnail = page.locator(`[data-slug="${slug}"] img`);
       await expect(thumbnail).toHaveAttribute('src', `/examples/templates/${slug}.svg`);
@@ -74,10 +75,12 @@ for (const colorScheme of ['light', 'dark'] as const) {
 test('catalogue renders every template with a lazy decorative thumbnail', async ({ page }) => {
   await page.goto('/templates/');
 
-  await expect(page.locator('[data-template-card]')).toHaveCount(40);
+  await expect(page.locator('[data-template-card]')).toHaveCount(templateSlugs.length);
   await expect(page.locator('[data-template-group]')).toHaveCount(5);
-  await expect(page.locator('[data-template-card] h3')).toHaveCount(40);
-  await expect(page.locator('[data-template-card] img[alt=""][loading="lazy"]')).toHaveCount(40);
+  await expect(page.locator('[data-template-card] h3')).toHaveCount(templateSlugs.length);
+  await expect(page.locator('[data-template-card] img[alt=""][loading="lazy"]')).toHaveCount(
+    templateSlugs.length,
+  );
   await expect(page.locator('[data-template-card] img').first()).toHaveAttribute(
     'src',
     /\/examples\/templates\/[^/]+\.svg$/u,
@@ -109,7 +112,9 @@ test('catalogue search, facets, sorting, grouping, URL state, and clear action c
     'api-retry-recipe',
   );
   await expect(page.getByRole('heading', { level: 2, name: 'Task recipes' })).toBeVisible();
-  await expect(page.locator('#template-results')).toHaveText('1 of 40 templates match.');
+  await expect(page.locator('#template-results')).toHaveText(
+    `1 of ${String(templateSlugs.length)} templates match.`,
+  );
 
   await page.getByLabel('Search the catalogue').fill('retry database');
   await expect(page.locator('[data-template-card]')).toHaveCount(0);
@@ -119,7 +124,7 @@ test('catalogue search, facets, sorting, grouping, URL state, and clear action c
   await expect.poll(() => new URL(page.url()).searchParams.get('q')).toBeNull();
 
   await page.getByRole('button', { name: 'Clear all filters' }).click();
-  await expect(page.locator('[data-template-card]')).toHaveCount(40);
+  await expect(page.locator('[data-template-card]')).toHaveCount(templateSlugs.length);
   await expect(page.locator('[data-template-group]')).toHaveCount(5);
   expect(new URL(page.url()).search).toBe('');
 

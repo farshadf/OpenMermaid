@@ -1,5 +1,5 @@
 {
-  "catalogVersion": "11.16.0-v3",
+  "catalogVersion": "11.16.1-v4",
   "templateIds": [
     "flowchart-starter",
     "sequence-starter",
@@ -40,6 +40,10 @@
     "treemap-starter",
     "release-gantt-recipe",
     "oauth-code-recipe",
-    "order-schema-recipe"
+    "order-schema-recipe",
+    "sign-in-sequence",
+    "sign-in-decisions",
+    "sign-in-architecture",
+    "session-lifecycle"
   ]
 }

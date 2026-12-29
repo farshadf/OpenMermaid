@@ -1,3 +1,4 @@
+import { recipeSlugs, templateSlugs } from '../../fixtures/catalogue';
 import { normalizeCatalogueText } from '../../../src/lib/templates/search.ts';
 import { describe, expect, it } from 'vitest';
 
@@ -31,6 +32,8 @@ const expectedCategorySlugs: Readonly<Record<TemplateCategory, readonly string[]
     'kanban-starter',
     'timeline-starter',
     'release-gantt-recipe',
+    'sign-in-decisions',
+    'session-lifecycle',
   ],
   'software-systems': [
     'sequence-starter',
@@ -45,6 +48,8 @@ const expectedCategorySlugs: Readonly<Record<TemplateCategory, readonly string[]
     'c4-starter',
     'oauth-code-recipe',
     'order-schema-recipe',
+    'sign-in-sequence',
+    'sign-in-architecture',
   ],
   'data-comparison': [
     'pie-starter',
@@ -113,21 +118,14 @@ const items: readonly CatalogueItem[] = [
 
 describe('template catalogue data', () => {
   it('keeps a complete, explicitly faceted catalogue with stable ranks', () => {
-    expect(diagramTemplates).toHaveLength(40);
+    expect(diagramTemplates.map((t) => t.slug)).toEqual(templateSlugs);
     expect(
       diagramTemplates.map(({ recommendedRank }) => recommendedRank).sort((a, b) => a - b),
-    ).toEqual(Array.from({ length: 40 }, (_, index) => index + 1));
-    expect(new Set(diagramTemplates.map(({ slug }) => slug)).size).toBe(40);
+    ).toEqual(Array.from({ length: templateSlugs.length }, (_, index) => index + 1));
+    expect(new Set(diagramTemplates.map(({ slug }) => slug)).size).toBe(templateSlugs.length);
     expect(
       diagramTemplates.filter(({ kind }) => kind === 'recipe').map(({ slug }) => slug),
-    ).toEqual([
-      'incident-triage-recipe',
-      'api-retry-recipe',
-      'release-gate-recipe',
-      'release-gantt-recipe',
-      'oauth-code-recipe',
-      'order-schema-recipe',
-    ]);
+    ).toEqual(recipeSlugs);
 
     for (const category of templateCategoryOrder) {
       expect(

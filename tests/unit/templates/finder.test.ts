@@ -94,6 +94,24 @@ describe('Diagram Finder recommendations', () => {
     expect(suggested.best).toBe(true);
     expect(suggested.results[0]?.item.slug).toBe('release-gantt-recipe');
     expect(suggested.results[0]?.item.guided).toBe(true);
+    const scenario: Answer[] = [
+      { dimension: 'objective', id: 'interactions' },
+      { dimension: 'scenario', id: 'sign-in' },
+    ];
+    const prompt = nextPrompt(inventory, scenario);
+    expect(prompt?.dimension).toBe('focus');
+    for (const [id, slug] of Object.entries({
+      messages: 'sign-in-sequence',
+      branches: 'sign-in-decisions',
+      components: 'sign-in-architecture',
+      states: 'session-lifecycle',
+    })) {
+      expect(prompt?.choices.find((c) => c.id === id)?.example.slug).toBe(slug);
+      const selection = recommend(inventory, [...scenario, { dimension: 'focus', id }]);
+      expect(selection.best).toBe(true);
+      expect(selection.results[0]?.item.slug).toBe(slug);
+      expect(selection.results.every((row) => row.item.scenarioIds.includes('sign-in'))).toBe(true);
+    }
   });
   it('terminates every path, including skips, without asking a redundant dimension', () => {
     function visit(answers: Answer[]) {

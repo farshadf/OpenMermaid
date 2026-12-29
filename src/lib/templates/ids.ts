@@ -40,6 +40,10 @@ export const TEMPLATE_IDS = Object.freeze([
   'release-gantt-recipe',
   'oauth-code-recipe',
   'order-schema-recipe',
+  'sign-in-sequence',
+  'sign-in-decisions',
+  'sign-in-architecture',
+  'session-lifecycle',
 ] as const);
 
 const templateIds = new Set<string>(TEMPLATE_IDS);

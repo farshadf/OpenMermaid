@@ -14,7 +14,7 @@ export interface MermaidDiagramCatalogEntry {
 }
 
 // Identifies the template set shared with the collector, not the renderer patch release.
-export const MERMAID_CATALOG_VERSION = '11.16.0-v3';
+export const MERMAID_CATALOG_VERSION = '11.16.1-v4';
 
 /**
  * The editor and prerendered template pages intentionally share one catalog.

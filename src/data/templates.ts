@@ -1110,7 +1110,7 @@ Editor,Share,30`,
     summary:
       'Show which steps travel through the browser and where the client exchanges the code for a token.',
     useWhen:
-      'Rename the client and authorization server to match your system. Trace the return path first, then add a separate denial branch. This is a simplified PKCE success path for a server-side client, not an implementation checklist.',
+      'Follow the code through the browser, then look for the two messages that bypass it. Use this view to explain the exchange between a server-side client and an authorization server. The diagram omits protocol details.',
     source: `sequenceDiagram
   accTitle: OAuth code exchange
   accDescr: The browser carries the code. The web app exchanges it directly for a token.
@@ -1170,6 +1170,132 @@ Editor,Share,30`,
     relatedGuide: 'choosing-a-diagram',
     keywords: ['database', 'schema', 'er diagram', 'many to many', 'order', 'foreign key'],
     visualKind: 'structure',
+  },
+  {
+    slug: 'sign-in-sequence',
+    name: 'Sign-in with a second factor',
+    kind: 'recipe',
+    category: 'software-systems',
+    recommendedRank: 41,
+    diagramType: 'Sequence diagram recipe',
+    maturity: 'stable',
+    summary:
+      'Follow a sign-in challenge between a user, an app, and an identity service. Compare a successful check with a rejection.',
+    useWhen:
+      'Use this view when two teams disagree about who prompts the user. Read the messages above the split once, then follow just one of the two outcomes.',
+    source: `sequenceDiagram
+  actor U as User
+  participant A as Web app
+  participant I as Identity service
+  U->>A: Sign in
+  A->>I: Start verification
+  I->>U: Request second factor
+  U->>I: Respond to challenge
+  alt All checks pass
+    I-->>A: Verified
+    A-->>U: Start session
+  else Check fails
+    I-->>A: Rejected
+    A-->>U: No session
+  end`,
+    sourceDescription:
+      'The identity service asks the user for a second factor. The web app starts a session only after verification. A rejected check ends without a session.',
+    commonErrors: [
+      'Moving Start session below end puts it on both paths, including the failure path.',
+      'The challenge goes to the user, not the app. Check the arrowheads on the request and response.',
+    ],
+    relatedGuide: 'sign-in-messages-or-decisions',
+    keywords: ['authentication', 'login', 'challenge', 'MFA', '2FA', 'verification'],
+    visualKind: 'sequence',
+  },
+  {
+    slug: 'sign-in-decisions',
+    name: 'Sign-in retries and account recovery',
+    kind: 'recipe',
+    category: 'process-workflow',
+    recommendedRank: 42,
+    diagramType: 'Flowchart recipe',
+    maturity: 'stable',
+    summary:
+      'Trace a failed login through a retry limit. Show when another attempt is available and when to offer recovery instead.',
+    useWhen:
+      'Use this flowchart to check the choices on an error screen. Start with a failed attempt and follow the return arrow. Compare a successful second attempt with another failure.',
+    source: `flowchart TD
+  Start([Sign in]) --> Check{Checks pass?}
+  Check -->|Yes| Access[Grant access]
+  Check -->|No| Limit{2 failures reached?}
+  Limit -->|No| Retry[Try again]
+  Retry --> Check
+  Limit -->|Yes| Denied[Access denied]
+  Denied --> Recover[Offer account recovery]`,
+    sourceDescription:
+      'A first failure allows one more attempt. A second failure leads to denial and an offer of account recovery. Only a successful check grants access.',
+    commonErrors: [
+      'Two attempts include the first try. Counting two retries instead adds a third attempt.',
+      'Offering recovery does not complete it. A shortcut from the offer to Grant access would skip verification.',
+    ],
+    relatedGuide: 'sign-in-messages-or-decisions',
+    keywords: ['login', 'retry', 'rejection', 'attempts', 'account recovery', 'decision tree'],
+    visualKind: 'flow',
+  },
+  {
+    slug: 'sign-in-architecture',
+    name: 'Sign-in system boundaries',
+    kind: 'recipe',
+    category: 'software-systems',
+    recommendedRank: 43,
+    diagramType: 'Flowchart recipe',
+    maturity: 'stable',
+    summary:
+      'Map the browser, gateway, application service, and external identity provider. Separate component ownership from the order of requests.',
+    useWhen:
+      'Use this map to agree on the scope of a system review. Count the links that cross the application boundary, then identify the component on each side.',
+    source: `flowchart LR
+  Browser["Browser"]
+  subgraph App[Application boundary]
+    Gateway["API gateway"] --- Service[Application service]
+  end
+  Provider["Identity provider"]
+  Browser --- Gateway
+  Gateway --- Provider`,
+    sourceDescription:
+      'The API gateway and application service sit inside the application boundary. The browser and identity provider sit outside it. Both connect to the gateway.',
+    commonErrors: [
+      'Declaring the provider inside the subgraph groups it with the application. Keep its declaration after end.',
+      'A line shows a connection. Its position does not tell you which component sends a request first.',
+    ],
+    relatedGuide: 'choosing-a-diagram',
+    keywords: ['login', 'architecture', 'gateway', 'identity provider', 'trust boundary'],
+    visualKind: 'structure',
+  },
+  {
+    slug: 'session-lifecycle',
+    name: 'Session renewal, expiry, and sign-out',
+    kind: 'recipe',
+    category: 'process-workflow',
+    recommendedRank: 44,
+    diagramType: 'State diagram recipe',
+    maturity: 'stable',
+    summary:
+      'Show how an active session can renew, expire, or end when the user signs out. Trace the path back to a new sign-in.',
+    useWhen:
+      'Use a state diagram to compare what the same event means at different times. Start at Active and follow renewal. Then start at SignedOut and look for a renewal arrow.',
+    source: `stateDiagram-v2
+  [*] --> SignedOut
+  SignedOut --> Active: sign in
+  Active --> Active: renew before expiry
+  Active --> Expired: 30 minutes without renewal
+  Expired --> SignedOut: request new sign-in
+  Active --> SignedOut: sign out`,
+    sourceDescription:
+      'Renewal keeps the session active. Without renewal it expires after 30 minutes. Sign-out ends it immediately. Both routes require another sign-in to return to Active.',
+    commonErrors: [
+      'An arrow from Expired to Active labeled renew would allow a late renewal in this model.',
+      'Keep sign-out separate from expiry. One follows a user action and the other follows a timer.',
+    ],
+    relatedGuide: 'choosing-a-diagram',
+    keywords: ['login', 'logout', 'session timeout', 'expiration', 'renewal', 'state machine'],
+    visualKind: 'flow',
   },
 ] as const satisfies readonly TemplateContent[];
 

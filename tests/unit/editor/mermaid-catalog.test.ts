@@ -1,3 +1,4 @@
+import { templateSlugs } from '../../fixtures/catalogue';
 import { CompletionContext } from '@codemirror/autocomplete';
 import { StringStream } from '@codemirror/language';
 import { EditorState } from '@codemirror/state';
@@ -137,8 +138,8 @@ describe('maintained Mermaid catalog', () => {
   });
 
   it('is versioned, unique, and safely bounded', () => {
-    expect(MERMAID_CATALOG_VERSION).toBe('11.16.0-v3');
-    expect(mermaidDiagramCatalog.length).toBe(40);
+    expect(MERMAID_CATALOG_VERSION).toBe('11.16.1-v4');
+    expect(mermaidDiagramCatalog.map((t) => t.slug)).toEqual(templateSlugs);
     expect(new Set(mermaidDiagramCatalog.map(({ id }) => id)).size).toBe(
       mermaidDiagramCatalog.length,
     );

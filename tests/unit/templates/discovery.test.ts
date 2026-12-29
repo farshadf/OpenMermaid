@@ -28,7 +28,22 @@ it.each([
   ['C4Container', 'c4-starter'],
   ['classDiagram-v2', 'class-starter'],
   ['graph', 'flowchart-starter'],
-  ['sign in', 'oauth-code-recipe'],
+  ['sign in', 'sign-in-sequence'],
+  ['login sequence', 'sign-in-sequence'],
+  ['failed login', 'sign-in-decisions'],
+  ['forgot password', 'sign-in-decisions'],
+  ['login components', 'sign-in-architecture'],
+  ['identity service map', 'sign-in-architecture'],
+  ['session expiry', 'session-lifecycle'],
+  ['idle timeout', 'session-lifecycle'],
+  ['PKCE flow', 'oauth-code-recipe'],
+  ['authorization denied', 'oauth-code-recipe'],
+  ['release approval', 'release-gate-recipe'],
+  ['deployment gates', 'release-gate-recipe'],
+  ['incident response', 'incident-triage-recipe'],
+  ['alert escalation', 'incident-triage-recipe'],
+  ['temporary failure', 'api-retry-recipe'],
+  ['line items', 'order-schema-recipe'],
 ])('finds %s in the first three results', (query, slug) => {
   expect(
     searchTemplates(pickerItems, query)

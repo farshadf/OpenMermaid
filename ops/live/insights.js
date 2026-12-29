@@ -1,5 +1,5 @@
 // Import-only operator views. Never read documents or call a collector/provider here.
-export const catalogVersion = '11.16.0-v3';
+export const catalogVersion = '11.16.1-v4';
 export const templateIds = [
   'flowchart',
   'sequence',
@@ -44,6 +44,10 @@ export const templateIds = [
     'release-gantt-recipe',
     'oauth-code-recipe',
     'order-schema-recipe',
+    'sign-in-sequence',
+    'sign-in-decisions',
+    'sign-in-architecture',
+    'session-lifecycle',
   ]);
 const buckets = new Set([20, 50, 1_000_000_000]);
 for (let base = 100; base < 1_000_000_000; base *= 10) {

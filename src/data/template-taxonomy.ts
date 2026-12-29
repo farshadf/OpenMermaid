@@ -120,6 +120,11 @@ export const customizerVersions = {
   'incident-triage-recipe': 1,
   'api-retry-recipe': 1,
   'order-schema-recipe': 1,
+  'oauth-code-recipe': 1,
+  'sign-in-sequence': 1,
+  'sign-in-decisions': 1,
+  'sign-in-architecture': 1,
+  'session-lifecycle': 1,
 } as const;
 
 export interface TemplateMetadata {

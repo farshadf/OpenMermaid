@@ -198,5 +198,25 @@
     "source": "350ae9b023089f1c200167adb8e7582979a3a980f1c98f1ed8743a6fe8ad89f4",
     "svg": "b5d1f38bb896eab3594aa928e19de569739b9c8530cc84419e17b7beb3c531ed",
     "thumbnail": "fe22aab6380c6e2d8d81fb8a3581d19eef9e0a72ca872014d8d8a923c10fac05"
+  },
+  "sign-in-sequence": {
+    "source": "a16b7615dbb8672bb7eceae27acf79ee35c916ca8e63deea53273b10e938a2de",
+    "svg": "80aeda14790c49eecc0b9c6a6bb69a977623845ccad9a60f82f7b27eedc6075c",
+    "thumbnail": "de2e8653f5f1aef3e069012f757334d6333da0425103f93a71961ad23aaedd1e"
+  },
+  "sign-in-decisions": {
+    "source": "196915010319df2bbe39e491731f264a2edab04322c59930f3e680cabbda4589",
+    "svg": "ddcee474b3c3c85c4261785685427863404a5960e0b05c7fb9621988cdb00c03",
+    "thumbnail": "0dbcc09f4cee3a9d815365ad43d30de7ad8f7cb1c5cf3715304caaf8be3601eb"
+  },
+  "sign-in-architecture": {
+    "source": "675b5e7e1b5def3e87bc8ccf7ba7feac3dc8148a20cfeb265b5dcbdc5077d825",
+    "svg": "788cdd98858aa2825c29de2ebaef887d1e0450873ae55c0966478cc3464a9e76",
+    "thumbnail": "c28a95b04cb07faa892d498ff4b4125d28dee52d70de4a3ffa2849b42f279de5"
+  },
+  "session-lifecycle": {
+    "source": "23222dc8bc5eef76cd992aeaac27fa3ef0b06298fe92f594e44acda741a24d49",
+    "svg": "c654556ab48e5af686e5cb6d7c0f9860dde328807584779882d83f151e5e4aaf",
+    "thumbnail": "f861caba06ec86f9fadb2b4e70582fcdb28044b1878e582d80b2ea008e84d967"
   }
 }

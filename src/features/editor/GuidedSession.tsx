@@ -60,7 +60,7 @@ interface FormSpec<T extends object> {
     | { kind: 'valid'; title: string; source: string; explanation: string };
 }
 
-function defineForm<T extends object>(spec: FormSpec<T>) {
+export function defineForm<T extends object>(spec: FormSpec<T>) {
   return function Session(props: GuidedSessionProps) {
     return <GuidedForm {...props} spec={spec} />;
   };

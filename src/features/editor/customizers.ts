@@ -27,6 +27,26 @@ const registry: {
     version: 1,
     load: async () => (await import('./GuidedSession')).OrderSession,
   },
+  'oauth-code-recipe': {
+    version: 1,
+    load: async () => (await import('./IdentitySessions')).OAuthSession,
+  },
+  'sign-in-sequence': {
+    version: 1,
+    load: async () => (await import('./IdentitySessions')).SignInSequenceSession,
+  },
+  'sign-in-decisions': {
+    version: 1,
+    load: async () => (await import('./IdentitySessions')).SignInDecisionsSession,
+  },
+  'sign-in-architecture': {
+    version: 1,
+    load: async () => (await import('./IdentitySessions')).SignInArchitectureSession,
+  },
+  'session-lifecycle': {
+    version: 1,
+    load: async () => (await import('./IdentitySessions')).SessionLifecycleSession,
+  },
 };
 
 export function findCustomizer(slug: string) {

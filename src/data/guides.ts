@@ -460,6 +460,64 @@ export const guides: readonly DiagramGuide[] = [
     relatedTemplates: ['release-gantt-recipe', 'release-gate-recipe', 'timeline-starter'],
     updatedAt: '2026-12-28',
   },
+  {
+    slug: 'sign-in-messages-or-decisions',
+    title: 'Show sign-in as messages or decisions',
+    description:
+      'A user fails a sign-in check. Use a Mermaid sequence diagram to show who reports the failure, then a flowchart to decide whether to offer another try.',
+    readingMinutes: 3,
+    source: `sequenceDiagram
+  accTitle: First and final sign-in failures
+  accDescr: The app offers a retry after the first failure and recovery after the second.
+  actor U as User
+  participant A as App
+  participant I as Identity service
+  U->>A: Sign in
+  A->>I: Verify
+  I-->>A: First failure
+  A-->>U: Try again
+  U->>A: Retry
+  A->>I: Verify
+  I-->>A: Second failure
+  A-->>U: Offer recovery`,
+    sourceDescription:
+      'The identity service reports both failures to the app. The app asks the user to try again after the first failure. After the second, it offers recovery instead.',
+    visualKind: 'sequence',
+    sections: [
+      {
+        heading: 'Trace one visit',
+        paragraphs: [
+          'A reviewer asks who tells the user to try again. Read across the first two return arrows. The identity service reports the failure to the app. The app sends the retry message to the user.',
+          'Now read the second pair. The participants stay the same, but the app offers recovery. This diagram records one visit. It does not tell you what would happen if the second check passed.',
+        ],
+      },
+      {
+        heading: 'Change the second response',
+        paragraphs: [
+          'Select Edit this example. On the last two arrows, replace Second failure with Verified and Offer recovery with Start session. Keep the sender and receiver of each arrow unchanged.',
+          'Trace the new visit. The first attempt still fails. The second ends with a session instead of a recovery offer. Update accTitle and accDescr to describe that outcome before exporting the diagram.',
+        ],
+      },
+      {
+        heading: 'Compare both visits on one flowchart',
+        paragraphs: [
+          'Open Sign-in retries and account recovery below. Start at Checks pass? and follow No. After one failure, the answer to 2 failures reached? is No. Try again returns you to the first question.',
+          'On the second visit to Checks pass?, follow Yes for the edited example. Then trace No for the original example. You can explain both visits with one flowchart without repeating the messages.',
+        ],
+        bullets: [
+          'For a handoff between teams, use the sequence to name the sender and receiver.',
+          'For a review of the error screen, use the flowchart to show which choices remain.',
+        ],
+      },
+    ],
+    commonErrors: [
+      'A retry arrow that points to Grant access skips the check. Return it to the decision instead.',
+      'An offer of recovery is not a new session. Keep those outcomes separate.',
+      'Changing only the final message leaves a failure immediately before Start session. Check both return arrows together.',
+    ],
+    relatedTemplates: ['sign-in-decisions', 'sign-in-sequence', 'session-lifecycle'],
+    updatedAt: '2026-12-29',
+  },
 ] as const;
 
 export function getGuide(slug: string): DiagramGuide | undefined {
