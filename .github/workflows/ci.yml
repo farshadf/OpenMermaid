@@ -281,16 +281,32 @@ jobs:
       - name: Rehearse synthetic agency with independent aggregate telemetry
         run: sh scripts/verify-combined-deployment.sh
 
+      - name: Install Apache modules for loopback hosting tests
+        run: sudo apt-get install --no-install-recommends -y apache2-bin
+
       - name: Check the separate static hosting roots without contacting either domain
         run: |
           pnpm build:release
           pnpm test:metadata
           pnpm test:independence
-          node scripts/test-hostinger.mjs
+          node scripts/test-hostinger.mjs --apache --browser
         env:
           PUBLIC_SITE_URL: https://openmermaid.org
           PUBLIC_EDITOR_ORIGIN: https://app.openmermaid.org
           PUBLIC_INDEX_SITE: 'true'
+          PUBLIC_TELEMETRY_MODE: 'off'
+          PUBLIC_AD_MODE: 'off'
+
+      - name: Rehearse private test packaging on loopback
+        run: |
+          pnpm build
+          pnpm test:metadata
+          pnpm test:independence
+          node scripts/test-hostinger.mjs --apache --browser
+        env:
+          PUBLIC_SITE_URL: https://test.openmermaid.org
+          PUBLIC_EDITOR_ORIGIN: https://app-test.openmermaid.org
+          PUBLIC_INDEX_SITE: 'false'
           PUBLIC_TELEMETRY_MODE: 'off'
           PUBLIC_AD_MODE: 'off'
 
