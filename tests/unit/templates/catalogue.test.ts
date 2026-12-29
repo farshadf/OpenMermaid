@@ -10,6 +10,7 @@ import {
   TEMPLATE_USAGE_MAX_AGE_MS,
   selectCatalogueItems,
   parseCatalogueState,
+  resultGrouping,
   sortCatalogueItems,
   validateTemplateUsageSnapshot,
   writeCatalogueState,
@@ -139,6 +140,17 @@ describe('template catalogue data', () => {
 });
 
 describe('template catalogue state and matching', () => {
+  it.each([
+    ['', 'category'],
+    ['q=chart', 'none'],
+    ['q=chart&group=category', 'category'],
+    ['q=chart&group=kind', 'kind'],
+    ['q=chart&group=invalid', 'none'],
+    ['q=%20&group=auto', 'category'],
+  ])('uses ranked search unless a grouping is explicit: %s', (params, expected) => {
+    expect(resultGrouping(parseCatalogueState(new URLSearchParams(params)))).toBe(expected);
+  });
+
   it('parses repeated valid facets and ignores unsupported values', () => {
     const state = parseCatalogueState(
       new URLSearchParams(

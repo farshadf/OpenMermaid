@@ -17,7 +17,7 @@ export const catalogueCategories: readonly TemplateCategory[] = [
 export const catalogueMaturities: readonly DiagramMaturity[] = ['stable', 'beta', 'experimental'];
 export const catalogueKinds: readonly TemplateKind[] = ['starter', 'recipe'];
 export const catalogueSorts = ['recommended', 'popular', 'name', 'recent'] as const;
-export const catalogueGroups = ['category', 'maturity', 'kind', 'none'] as const;
+export const catalogueGroups = ['auto', 'category', 'maturity', 'kind', 'none'] as const;
 
 export type CatalogueSort = (typeof catalogueSorts)[number];
 export type CatalogueGroup = (typeof catalogueGroups)[number];
@@ -59,8 +59,13 @@ export const defaultCatalogueState: CatalogueState = {
   maturities: [],
   kinds: [],
   sort: 'recommended',
-  group: 'category',
+  group: 'auto',
 };
+
+export function resultGrouping({ group, query }: CatalogueState) {
+  if (group !== 'auto') return group;
+  return query ? 'none' : 'category';
+}
 
 function isAllowed<const T extends string>(
   value: string | null,

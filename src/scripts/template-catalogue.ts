@@ -6,9 +6,9 @@ import {
   catalogueKinds,
   catalogueMaturities,
   parseCatalogueState,
+  resultGrouping,
   validateTemplateUsageSnapshot,
   writeCatalogueState,
-  type CatalogueGroup,
   type CatalogueItem,
   type CatalogueState,
 } from '../lib/templates/catalogue.ts';
@@ -135,9 +135,6 @@ function initializeCatalogue(root: HTMLElement): void {
     return state;
   };
 
-  const groupValueFor = (item: CatalogueItem, grouping: CatalogueGroup): string =>
-    grouping === 'none' ? 'all' : item[grouping];
-
   const labelText = (box: HTMLInputElement) => box.nextElementSibling?.textContent ?? box.value;
   const renderChips = () => {
     const selected = boxes.filter((box) => box.checked);
@@ -178,16 +175,16 @@ function initializeCatalogue(root: HTMLElement): void {
     const focused = results.contains(document.activeElement) ? document.activeElement : null;
     const fragment = document.createDocumentFragment();
 
-    const grouping = state.group;
+    const grouping = resultGrouping(state);
     const groups =
       grouping === 'none'
-        ? [{ value: 'all', label: 'All templates' }]
+        ? [{ value: 'all', label: state.query ? 'Search results' : 'All templates' }]
         : boxes
             .filter((box) => box.name === grouping)
             .map((box) => ({ value: box.value, label: labelText(box) }));
     for (const { value: groupValue, label } of groups) {
       const groupCards = visibleCards.filter(
-        (card) => groupValueFor(card, state.group) === groupValue,
+        (card) => grouping === 'none' || card[grouping] === groupValue,
       );
       if (groupCards.length === 0) continue;
 

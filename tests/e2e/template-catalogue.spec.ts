@@ -134,6 +134,56 @@ test('catalogue search, facets, sorting, grouping, URL state, and clear action c
   expect(new URL(page.url()).searchParams.get('group')).toBe('none');
 });
 
+test('automatic grouping keeps search order identical to the editor picker', async ({ page }) => {
+  const picker = await page.context().newPage();
+  await page.goto('/templates/');
+  await picker.goto('/editor/');
+  await picker.getByRole('button', { name: 'Choose a Mermaid template' }).click();
+  const search = page.getByLabel('Search the catalogue');
+  const query = picker.getByLabel('Search templates');
+  const cards = page.locator('[data-template-card]');
+  const choices = picker.locator('.template-picker article');
+  const slugs = (elements: Element[]) => elements.map((el) => el.getAttribute('data-slug'));
+  for (const value of [
+    'chart',
+    'project',
+    'project timeline',
+    'API retry',
+    'Relese schedule',
+    'C4',
+    'résumé absent',
+  ]) {
+    await search.fill(value);
+    await query.fill(value);
+    const ordered = await cards.evaluateAll(slugs);
+    await expect.poll(() => choices.evaluateAll(slugs)).toEqual(ordered);
+    if (value === 'chart')
+      expect(ordered.slice(0, 3)).toEqual(['gantt-starter', 'pie-starter', 'quadrant-starter']);
+    if (value === 'project timeline') expect(ordered.slice(0, 3)).toContain('release-gantt-recipe');
+    if (value === 'API retry') expect(ordered[0]).toBe('api-retry-recipe');
+    if (value === 'Relese schedule') expect(ordered[0]).toBe('release-gantt-recipe');
+    if (value === 'résumé absent') expect(ordered).toEqual([]);
+  }
+  await search.fill('approval workflow');
+  await query.fill('approval workflow');
+  await expect(cards).toHaveCount(0);
+  await expect(page.locator('[data-alternative] a')).toHaveAttribute(
+    'href',
+    '/templates/flowchart-starter/',
+  );
+  await expect(choices).toHaveAttribute('data-slug', 'flowchart-starter');
+  await search.fill('chart');
+  await expect(page.locator('[data-template-group]')).toHaveCount(1);
+  await page.locator('.catalogue-filters summary').click();
+  await page.getByLabel('Group by').selectOption('category');
+  await expect(page.locator('[data-template-group]')).toHaveCount(2);
+  expect(new URL(page.url()).search).toBe('?group=category');
+  await page.getByLabel('Group by').selectOption('auto');
+  await search.fill('');
+  await expect(page.locator('[data-template-group]')).toHaveCount(5);
+  expect(new URL(page.url()).search).toBe('');
+});
+
 test('catalogue search recognizes canonical and legacy Mermaid directives', async ({ page }) => {
   await page.goto('/templates/');
 
