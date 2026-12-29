@@ -6,6 +6,8 @@ This is an operator procedure, not authorization. The hosting account, available
 
 ## Local qualification
 
+See the [local rehearsal record](evidence/V2_HOSTINGER.md) for verified hashes and scope.
+
 For **private testing**, use only these proposed, non-production roots in a separate checkout:
 
 ```bash
