@@ -118,11 +118,23 @@ try {
     assert.equal(profile.telemetryMode, aggregate ? 'aggregate' : 'off');
     const expected = active ? agencyDigest : offDigest;
     assert.equal(digest, expected, 'Image contains a stale or unverified artifact');
+    // A container switch can leave one Caddy handler recovering even when
+    // the other already serves 200. Never retry the application checks.
     await expect
-      .poll(async () => (await page.goto(site + '/healthz').catch(() => null))?.status(), {
-        timeout: 45000,
-      })
-      .toBe(200);
+      .poll(
+        async () => {
+          const statuses = [];
+          for (const origin of [site, editor]) {
+            const response = await page
+              .goto(origin + '/healthz', { timeout: 5000 })
+              .catch(() => null);
+            statuses.push(response?.status());
+          }
+          return statuses;
+        },
+        { timeout: 45000 },
+      )
+      .toEqual([200, 200]);
     for (const path of ['/', '/guides/flowcharts/', '/templates/gantt-starter/', '/privacy/']) {
       const inventory = active && (path.startsWith('/guides/') || path.startsWith('/templates/'));
       const response = await page.goto(site + path);
