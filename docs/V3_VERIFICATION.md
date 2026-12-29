@@ -108,4 +108,21 @@ The owner considered the pilot passed and asked to continue. No participant coun
 - Before `eebdcb3`, V2 and the initial V3 pilot completed all 360 editor observations apiece. Slow cold median source time increased from 921.5 to 1,007 ms. The editor now defers three stylesheets and groups shared controls. Repeat the full comparison on the final build.
 - With distinct image URLs, 200 simulated cards initially took 297.8 ms at search p95. Source-matched WebP thumbnails and deferred picker layout reduced that to 74.7 ms. Finder answers took 71 ms. At 100 entries the figures were 50.6 and 83.4 ms. These local tests used the 40-entry Batch A build and repeated content, not 200 published tasks.
 
-Resume with Batch C in the [task register](V3_TASK_REGISTER.md). Two incomplete drafts, BusinessSessions.tsx and studio-business.spec.ts, are in local Git stash `bcb16fe964104319fcc4465b376ffa16513368ec`. Apply, do not pop, after checking the worktree. Implement the matching generators, unit tests, examples, approval guide, Finder and search updates, then advance the client, collector and dashboard versions together. Repeat for D. Recheck all browsers, performance, packaging and manual review before any release decision. No V3 deployment.
+## First collection, 2026-12-29
+
+The two drafts from the pause are integrated. Do not reapply the earlier stash. Batch C (`89a6a66`) added purchase approval, onboarding, ticket routing, refunds and customer journeys. Batch D (`c335eb4`) added deployment, rollback, import, team structure and project milestones. The local site now has 34 starters, 20 guided recipes and 12 guides. All 66 SVG examples and 54 thumbnail bindings passed the static checks. The matching client, collector and dashboard catalogue is `11.16.1-v6`. No new routes were added to approved advertising inventory.
+
+At the Batch D checkpoint all 638 unit checks passed. Chromium ran all 20 detail pages at 320 and 1280 CSS pixels, opened the visual editor from each page, matched generated source and saw the live SVG. The ten new changed examples passed download and library round trips across the two batch runs. The 320 px customer journey needed close inspection: the SVG fallback used the background fill on the section text. At `c923bea` the text inherits the diagram color and a 320 px wide preview has 296 px available before zoom. Chromium screenshots confirmed the Order heading is visible again. Fine labels still need zoom on small screens. These are engineering checks, not human sign-off.
+
+### Catalogue stress test
+
+The first 200-entry test took 214 ms at Finder answer p95. Finder now loads source-matched WebP choices and expands to SVG. Search also exceeded budget once (115.1 ms); the shared index no longer repeats names, aliases and directives, and ranked search avoids a redundant sort. The threshold is unchanged at 100 ms. Final local measurements for `c923bea` used 50 search and 50 answer actions per size in Chromium at 4× CPU slowdown. Synthetic cards repeat authored examples at distinct asset paths. They are not included in the shipped inventory.
+
+| Simulated entries | Search p95 | Answer p95 | Cold Finder | Catalogue gzip | Picker index gzip | Max counts |
+| ----------------- | ---------- | ---------- | ----------- | -------------- | ----------------- | ---------- |
+| 100               | 66.6 ms    | 37.0 ms    | 83.3 ms     | 34,044 B       | 21,545 B          | 3,554 B    |
+| 200               | 64.3 ms    | 35.9 ms    | 83.3 ms     | 58,110 B       | 43,728 B          | 7,670 B    |
+
+The noindex, ads-off, counts-off build in the primary checkout has 81 pages and 328 manifest records. Manifest SHA-256: `645225dc26653d0598ecf2d0c814fe5f09fb1ec9ecd65d7e7704a672fb296791`. The two JSON reports under `reports/v3-performance/` have that prefix and timestamps `1798537136160` and `1798537147916`. Both sizes started with 28 requests including 16 images. The 200-entry picker used 31 requests including 26 images, and opened in 559 ms. First guided preview took 1,304 ms; four subsequent edits took 174–191 ms. The eager catalogue script graph is 13,914 raw and 5,772 gzip bytes. Metadata, independence, bundle and artifact checks passed. These lab measurements do not establish field vitals.
+
+Keep expansion beyond 20 guided tasks and deployment on hold for the [review register](V3_TASK_REGISTER.md), [task trials](V3_PILOT.md), manual accessibility and device review, and remaining qualification. No production changes.

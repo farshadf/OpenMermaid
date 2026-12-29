@@ -1,17 +1,37 @@
-# Release planning trial
+# Templates Studio task trials
 
 Use five people who have never used Templates Studio. Give each a fresh browser profile on the same candidate. Do not show the editor or explain the controls first. Keep the answer key out of view. Use only synthetic data and record no identifying details.
 
-## Participant card
+## Participant cards
+
+Give each participant just one task. Use five first-time participants per task. The first card is the release pilot; the other two test different decisions. Do not combine their results.
+
+### Release date
 
 > Your team freezes changes on March 1, 2027, for one day. Testing takes four days and release notes take six. Both start after the freeze and run in parallel. Count weekends. Show the earliest launch date and download an editable diagram.
+
+### Failed sign-in
+
+> A person gets three chances to sign in, counting the first try. A successful check lets them in. After the third failure, deny access and offer account recovery. Show what happens after each outcome and download an editable diagram.
+
+### Spending approval
+
+> A manager must approve every purchase. Starting at 750, Finance must also agree. Make an editable diagram for a purchase of exactly 750. Show how a refusal by either reviewer stops the order. Download the file.
 
 ## Observer instructions
 
 1. Record the candidate revision, device class and browser. Open [the local catalogue](http://127.0.0.1:4381/templates/) on the test machine. Start timing when the task and page are both visible.
 2. Let the participant choose any route. Do not coach, name the diagram type, or require a particular button. Stop timing on download. Record the first point of confusion, any intervention, or abandonment.
-3. Reopen the downloaded source in a separate clean editor profile. Verify a one-day freeze starting March 1, four days of testing and six days of notes, both after the freeze. Weekends count. The launch must depend on **both** tasks and render on March 8, 2027. A picture or a fixed milestone without dependencies fails.
+3. Reopen the downloaded source in a separate clean editor profile. Check the relevant answer below. A picture alone fails.
 4. Count a pass only for a correct example and correct editable file, without help, in at most 120 seconds. Count timeouts, errors and abandonment as failures. Do not replace failed participants.
+
+### Answer key (observer only)
+
+- Release: both tasks follow a one-day freeze starting March 1. Testing lasts four days and notes six. With weekends counted, launch waits on **both** and renders on March 8, 2027. A fixed date without dependencies fails.
+- Sign-in: trace three consecutive failures. The first two return to the check. The third denies access and offers recovery. Recovery must not grant access. Success on any permitted attempt does.
+- Spending: the amount and threshold are both 750. Trace the manager and Finance approvals at 750 and 751. At 749 the manager alone can approve. Neither refusal reaches approval.
+
+Copy this blank table for each task and revision. For a separate route comparison, assign fresh participants to Finder or browse/search, alternating which route runs first. Keep the task, device and time limit matched. Do not count assigned-route comparisons toward unaided discovery.
 
 | Trial | Device and browser | Seconds | Route and first friction | File verified | Pass |
 | ----- | ------------------ | ------- | ------------------------ | ------------- | ---- |
