@@ -78,6 +78,28 @@ test('opt-in history persists minimized samples and can be cleared', async ({ pa
   await expect.poll(async () => (await storedVitalSamples(page)).length).toBe(0);
 });
 
+test('history can be erased after opt-out and updates across tabs', async ({ page, context }) => {
+  await page.goto('/performance/');
+  const toggle = page.locator('#vitals-history-toggle');
+  await expect(page.locator("[data-current-vital='TTFB'] [data-vital-value]")).not.toHaveText(
+    'Waiting',
+  );
+  await toggle.check();
+  await expect(page.locator('#vitals-download')).toBeEnabled();
+  const other = await context.newPage();
+  await other.goto('/performance/');
+  await expect(other.locator('#vitals-history-toggle')).toBeChecked();
+  await other.locator('#vitals-history-toggle').uncheck();
+  await expect(toggle).not.toBeChecked();
+  await expect(page.locator('#vitals-download')).toBeDisabled();
+  expect((await storedVitalSamples(page)).length).toBeGreaterThan(0);
+  await page.reload();
+  await expect(toggle).not.toBeChecked();
+  await page.getByRole('button', { name: 'Clear performance history' }).click();
+  await expect.poll(() => storedVitalSamples(page)).toEqual([]);
+  await expect(toggle).not.toBeChecked();
+});
+
 test('editor and public origins keep independent opt-in history', async ({
   page,
   browserName,

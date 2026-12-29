@@ -1,6 +1,7 @@
 import { readFile, readdir, stat } from 'node:fs/promises';
 import { gzipSync } from 'node:zlib';
 import path from 'node:path';
+import { build } from 'esbuild';
 
 const dist = new URL('../dist/', import.meta.url);
 const assets = new URL('_assets/', dist);
@@ -59,13 +60,36 @@ enforce('Editor application JavaScript', await sizeReport(applicationJavaScript)
 });
 enforce('Application CSS', await sizeReport(applicationCss), { raw: 180_000, gzip: 35_000 });
 
-const localVitalsRuntime = assetFiles.filter((file) =>
-  /\/(?:VitalsBootstrap|measure|web-vitals|validation|preload-helper)\.[^/]+\.js$/u.test(file),
-);
-if (localVitalsRuntime.length === 0) {
-  errors.push('Local Web Vitals runtime chunks are unavailable.');
+const bootstrap = assetFiles.filter((file) => /\/VitalsBootstrap\.[^/]+\.js$/u.test(file));
+if (bootstrap.length !== 1) {
+  errors.push('Expected one local Web Vitals bootstrap.');
 } else {
-  enforce('Deferred local Web Vitals runtime', await sizeReport(localVitalsRuntime), {
+  // Inspect the built import graph, including shared chunks. Measure original
+  // files, not the analysis bundle, counting each file once per navigation.
+  const { metafile } = await build({
+    absWorkingDir: assets.pathname,
+    entryPoints: bootstrap,
+    bundle: true,
+    format: 'esm',
+    metafile: true,
+    write: false,
+  });
+  const eager = new Set([path.relative(assets.pathname, bootstrap[0])]);
+  for (const file of eager) {
+    for (const dependency of metafile.inputs[file].imports) {
+      if (dependency.kind !== 'dynamic-import') eager.add(dependency.path);
+    }
+  }
+  const deferred = Object.keys(metafile.inputs).filter((file) => !eager.has(file));
+  if (!deferred.some((file) => /^web-vitals\.[^/]+\.js$/u.test(file))) {
+    errors.push('The local Web Vitals library must be reachable and deferred.');
+  }
+  const fromAssets = (file) => path.join(assets.pathname, file);
+  enforce('Local Web Vitals bootstrap', await sizeReport([...eager].map(fromAssets)), {
+    raw: 6_000,
+    gzip: 2_500,
+  });
+  enforce('Deferred local Web Vitals runtime', await sizeReport(deferred.map(fromAssets)), {
     raw: 25_000,
     gzip: 8_000,
   });

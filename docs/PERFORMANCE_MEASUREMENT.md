@@ -4,6 +4,16 @@ Open Mermaid measures performance in three layers. Each layer answers a differen
 
 ## 1. Lab regression gates
 
+### Editor comparisons
+
+Run `pnpm performance:editor` on each verified default artifact, in separate worktrees on the same quiet machine. Keep the benchmark code, browser version, fixtures and hardware fixed. Run the V2 harness from the artifact's working directory; use `--legacy` only for the V1 reference that opens the wrong guide. Keep the Git revision of the built source alongside the manifest digest, especially if the harness lives in a different checkout. The script does not rebuild. The default run writes raw cold/warm samples to `reports/v2-performance/` for all three profiles, twelve scenarios and five repetitions each (360 observations). Check the final count before accepting either report.
+
+Use `pnpm performance:compare reference.json candidate.json` to print median, worst, sample count and median delta. Comparison rejects incompatible profiles, scenarios and incomplete repeat sets. It reports errors separately and returns nonzero on candidate failures. Timings are milliseconds; renderer transfer is gzip bytes. For a split renderer, summed resource durations can overlap and must not be read as elapsed time. Use the live metric for the end-to-end comparison. V1 explicit launches include a manual action, so also inspect the separate click-to-live interval.
+
+For a quick functional check run `pnpm performance:editor --smoke`. Compare with `--smoke --delay=1500` to isolate renderer latency. The negative control `--smoke --hide-svg` must fail at preview even if the source loads. Never mix these controls into the release comparison. For local library diagnostics see [V2-08](evidence/V2_LIBRARY.md).
+
+### Lighthouse
+
 Lighthouse CI runs repeated controlled builds for representative static routes, the editor, and the
 interactive diagnostics page. Static content routes retain a hard performance floor of 98 with 100
 Accessibility, Best Practices, and SEO. The editor and `/performance/` retain a performance floor
@@ -22,6 +32,12 @@ export, SVG sanitization, the optional performance repository, and the Mermaid r
 deferred until the feature that needs them is used. This is an initial-interactivity budget, not a
 limit on the complete editor feature set.
 
+The bundle check traverses the emitted Web Vitals bootstrap's import graph, counting each shared
+chunk once. The initial graph may use up to 6,000 raw / 2,500 gzip bytes. Additional opt-in
+dependencies (including the IndexedDB helper and measurement library) have a separate 25,000 raw /
+8,000 gzip budget. Every page except the renderer and active ad inventory must have exactly one
+bootstrap. The measurement library itself must remain deferred.
+
 Lighthouse measures LCP and CLS in the lab and uses Total Blocking Time as an interaction proxy. It cannot measure real INP without user interaction, so a green lab run is necessary but not sufficient field evidence.
 
 ## 2. On-device diagnostics
@@ -30,7 +46,7 @@ The `/performance/` page loads the pinned official `web-vitals` package after pr
 
 Each origin owns its preference and IndexedDB. On a split deployment use **Editor settings → Web Vitals** to enable, review or clear editor history. The editor summary includes only editor measurements; the toggle and clear action apply to the entire current origin. The public diagnostics page has no access to the separate editor store. On a single host both controls operate on the same local history. Turning off history stops new writes. Use **Clear performance history** to erase previously recorded data without removing diagrams.
 
-History is **off by default**. Current-visit readings on `/performance/` are ephemeral unless the user explicitly enables “Save 30-day history in this browser.” No consent banner is needed for the default because no metric is persisted or transmitted; enabling history is an explicit local preference, not permission to send data anywhere.
+History is **off by default**. Current-visit readings on `/performance/` are ephemeral unless the user explicitly enables “Save 30-day history in this browser.” Enabling history is a local preference, not permission to send data anywhere. Opting out hides saved history across same-origin diagnostics tabs and disables aggregate exports. Clearing is available even after opting out, without turning measurement history back on.
 
 Agency-enabled guide/template detail pages form a separate performance cohort. They intentionally
 omit the local Web Vitals bootstrap. This does not hide existing public-origin storage from
