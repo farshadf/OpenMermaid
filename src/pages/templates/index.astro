@@ -173,7 +173,7 @@ const jsonLd = {
               inputmode="search"
               autocomplete="off"
               maxlength="120"
-              placeholder="Try API retry, database, planning…"
+              placeholder="Try project timeline…"
               aria-controls="template-catalogue-results"
               aria-describedby="template-search-help template-results"
             />
@@ -184,7 +184,7 @@ const jsonLd = {
           </label>
         </div>
         <p id="template-search-help" class="muted">
-          Try “project timeline” or “sequenceDiagram”. Searches stay in this tab.
+          Search by task or diagram type. Text stays in this tab.
         </p>
         <details class="catalogue-filters">
           <summary>Filters</summary>
@@ -586,8 +586,99 @@ const jsonLd = {
   }
 
   @media (max-width: 42rem) {
+    .catalogue-header {
+      margin-block: 0.6rem 1rem;
+      gap: 0.4rem;
+    }
+    .catalogue-header h1 {
+      font-size: clamp(1.5rem, 7vw, 2rem);
+    }
+    .catalogue-header .eyebrow {
+      display: none;
+    }
+    .catalogue-header p,
+    #template-search-help {
+      font-size: 0.86rem;
+    }
+    .catalogue-header button {
+      inline-size: 100%;
+    }
+    .catalogue-controls .search-row {
+      display: contents;
+    }
+    .catalogue-search {
+      grid-column: 1/-1;
+    }
+    .guided-check {
+      grid-row: 3;
+      grid-column: 2;
+      justify-self: end;
+    }
+    .catalogue-filters {
+      grid-row: 3;
+      grid-column: 1;
+    }
+    .catalogue-filters[open] {
+      grid-column: 1/-1;
+    }
+    .catalogue-filters:not([open]) + .catalogue-view-controls {
+      display: none;
+    }
+    .catalogue-view-controls {
+      grid-column: 1/-1;
+    }
+    .catalogue-controls [data-active-filters] {
+      grid-column: 1/-1;
+    }
+    .catalogue-summary {
+      margin-block: 0.5rem;
+    }
+    .catalogue-group__heading {
+      padding-block-end: 0.35rem;
+      margin-block-end: 0.5rem;
+    }
+    .catalogue-header .muted {
+      margin-block-end: 0.1rem;
+    }
+    .catalogue-group__heading h2 {
+      font-size: 1.15rem;
+    }
+    .catalogue-controls .catalogue-filters > summary {
+      font-size: 0.8rem;
+    }
+    .catalogue-controls .guided-check {
+      font-size: 0.84rem;
+      z-index: 1;
+      align-self: start;
+    }
+    .catalogue-controls .guided-check,
+    .catalogue-controls .catalogue-filters > summary {
+      padding-inline: 0.35rem;
+    }
     .catalogue-controls {
-      grid-template-columns: minmax(0, 1fr);
+      column-gap: 0.5rem;
+    }
+    .catalogue-controls label {
+      font-size: 0.9rem;
+    }
+    .catalogue-controls input[type='search'] {
+      font-size: 1rem;
+    }
+    .catalogue-options fieldset:last-child {
+      columns: 1;
+    }
+    .catalogue-controls summary::after {
+      content: ' + sort';
+    }
+    .catalogue-controls > .catalogue-view-controls {
+      align-items: end;
+    }
+    .catalogue-controls > .catalogue-view-controls select {
+      font-size: 1rem;
+    }
+
+    .catalogue-controls {
+      grid-template-columns: minmax(0, 1fr) auto;
     }
     .catalogue-view-controls {
       display: grid;

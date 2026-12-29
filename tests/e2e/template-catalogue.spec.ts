@@ -81,7 +81,7 @@ test('catalogue renders every template with a lazy decorative thumbnail', async 
     expect(imageBox?.height).toBeLessThanOrEqual((thumbnailBox?.height ?? 0) + 1);
     expect(imageBox?.width).toBeLessThanOrEqual((thumbnailBox?.width ?? 0) + 1);
   }
-  await expect(page.getByRole('option', { name: 'Most reported' })).toHaveCount(0);
+  await expect(page.locator('[name="sort"] option[value="popular"]')).toHaveCount(0);
 });
 
 test('catalogue search, facets, sorting, grouping, URL state, and clear action compose', async ({
@@ -153,8 +153,8 @@ test('catalogue restores URL-backed state on popstate', async ({ page }) => {
     window.dispatchEvent(new PopStateEvent('popstate'));
   });
 
-  await expect(page.getByLabel('Data & comparison')).toBeChecked();
-  await expect(page.getByLabel('Beta')).toBeChecked();
+  await expect(page.locator('input[name="category"][value="data-comparison"]')).toBeChecked();
+  await expect(page.locator('input[name="maturity"][value="beta"]')).toBeChecked();
   await expect(page.getByLabel('Group by')).toHaveValue('maturity');
   await expect(page.getByRole('heading', { level: 2, name: 'Beta' })).toBeVisible();
   await expect(page.locator('[data-template-card]')).toHaveCount(3);
@@ -183,12 +183,13 @@ test('fresh aggregate lower bounds unlock usage labels and Most reported sorting
     },
   );
 
-  await expect(page.getByRole('option', { name: 'Most reported' })).toHaveCount(1);
+  await expect(page.locator('[name="sort"] option[value="popular"]')).toHaveCount(1);
   await expect(focused).toBeFocused();
   await expect(page.locator('[data-slug="flowchart-starter"] [data-template-usage]')).toHaveText(
     '120+ reported uses',
   );
   await expect(page.locator('[data-template-usage]:visible')).toHaveCount(2);
+  await page.locator('.catalogue-filters summary').click();
   await page.getByLabel('Sort by').selectOption('popular');
   await page.getByLabel('Group by').selectOption('none');
   await expect(page.locator('[data-template-card]').first()).toHaveAttribute(
@@ -248,6 +249,7 @@ test('a requested popularity sort activates only after a fresh snapshot arrives'
 
   await expect(page.getByLabel('Sort by')).toHaveValue('popular');
   await expect.poll(() => new URL(page.url()).searchParams.get('sort')).toBe('popular');
+  await page.locator('.catalogue-filters summary').click();
   await page.getByLabel('Group by').selectOption('none');
   await expect(page.locator('[data-template-card]').first()).toHaveAttribute(
     'data-slug',
@@ -258,6 +260,7 @@ test('a requested popularity sort activates only after a fresh snapshot arrives'
 test('an explicit sort choice cancels deferred popularity activation', async ({ page }) => {
   await page.goto('/templates/?sort=popular');
   await expect(page.getByLabel('Sort by')).toHaveValue('recommended');
+  await page.locator('.catalogue-filters summary').click();
   await page.getByLabel('Sort by').selectOption('name');
 
   await page.evaluate(() => {
@@ -298,7 +301,7 @@ test('stale or below-threshold aggregate data does not expose popularity', async
     );
   });
 
-  await expect(page.getByRole('option', { name: 'Most reported' })).toHaveCount(0);
+  await expect(page.locator('[name="sort"] option[value="popular"]')).toHaveCount(0);
   await expect(page.locator('[data-template-usage]:visible')).toHaveCount(0);
 });
 
