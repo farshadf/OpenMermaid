@@ -8,7 +8,20 @@ const refresh = byId('refresh');
 const actions = new Map([
   ['verify', ['Verify artifact', 'Compare the local build against its file manifest.']],
   ['tests', ['Run tests', 'Run the local unit test suite.']],
-  ['build', ['Stage package', 'Build a new .org package locally. No upload or deployment.']],
+  [
+    'staging',
+    [
+      'Prepare test package',
+      'Replace local dist/ with a noindex test build. Requires access controls before upload.',
+    ],
+  ],
+  [
+    'build',
+    [
+      'Prepare release package',
+      'Replace local dist/ with an indexed .org build. No upload or deployment.',
+    ],
+  ],
   [
     'snapshot',
     ['Export snapshot', 'Save a read-only copy locally. Upload only to an access-controlled site.'],

@@ -19,12 +19,30 @@ const app = 'https://app.openmermaid.org';
 const labels = {
   verify: 'Verify local artifact',
   tests: 'Run unit tests',
-  build: 'Stage Hostinger update',
+  staging: 'Prepare private test package',
+  build: 'Prepare indexed release package',
   health: 'Check live endpoints',
   updates: 'Check dependency updates',
   audit: 'Audit production dependencies',
   snapshot: 'Export private snapshot',
 };
+
+export function packageEnvironment(action, source = process.env) {
+  if (!['staging', 'build'].includes(action)) throw Error('Unknown package profile');
+  const test = action === 'staging';
+  const env = {
+    ...source,
+    PUBLIC_SITE_URL: test ? 'https://test.openmermaid.org' : site,
+    PUBLIC_EDITOR_ORIGIN: test ? 'https://app-test.openmermaid.org' : app,
+    PUBLIC_INDEX_SITE: String(!test),
+    PUBLIC_TELEMETRY_MODE: 'off',
+    PUBLIC_AD_MODE: 'off',
+  };
+  for (const key of Object.keys(env))
+    if (key.startsWith('PUBLIC_ADSENSE_') || key === 'PUBLIC_AD_PROVIDER')
+      Reflect.deleteProperty(env, key);
+  return env;
+}
 
 async function command(program, args, env = process.env) {
   return (
@@ -119,9 +137,15 @@ export function dashboard() {
     health = [],
     updates = [];
   async function status() {
-    const packages = (await readdir(file('reports/hostinger/')).catch(() => [])).filter((x) =>
-      /^[a-f0-9]{12,64}$/u.test(x),
-    );
+    const packages = [];
+    for (const directory of ['staging', 'hostinger']) {
+      const entries = await readdir(file('reports/' + directory), { withFileTypes: true }).catch(
+        () => [],
+      );
+      for (const entry of entries)
+        if (entry.isDirectory() && /^[a-f0-9]{64}$/u.test(entry.name))
+          packages.push(directory + '/' + entry.name);
+    }
     const commit = await command('git', ['rev-parse', 'HEAD']);
     const dirty = Boolean(await command('git', ['status', '--porcelain']));
     return {
@@ -171,26 +195,19 @@ export function dashboard() {
         case 'snapshot':
           check.detail = await snapshot(await status());
           break;
+        case 'staging':
         case 'build': {
           if ((await status()).dirty) {
             check.detail = 'Commit or isolate local changes before staging.';
             throw Error();
           }
-          const env = {
-            ...process.env,
-            PUBLIC_SITE_URL: site,
-            PUBLIC_EDITOR_ORIGIN: app,
-            PUBLIC_INDEX_SITE: 'true',
-            PUBLIC_TELEMETRY_MODE: 'off',
-            PUBLIC_AD_MODE: 'off',
-          };
-          for (const key of Object.keys(env))
-            if (key.startsWith('PUBLIC_ADSENSE_') || key === 'PUBLIC_AD_PROVIDER')
-              Reflect.deleteProperty(env, key);
+          const env = packageEnvironment(check.id);
           const verification = checks.find((c) => c.id === 'verify');
           Object.assign(verification, { status: 'unknown', at: null });
-          for (const task of ['build:release', 'test:metadata', 'test:independence'])
+          const build = check.id === 'staging' ? 'build' : 'build:release';
+          for (const task of [build, 'test:metadata', 'test:independence'])
             await command('pnpm', [task], env);
+          await command(process.execPath, ['scripts/test-hostinger.mjs'], env);
           await command(process.execPath, ['scripts/package-hostinger.mjs'], env);
           break;
         }

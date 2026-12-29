@@ -5,7 +5,31 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { pathToFileURL } from 'node:url';
-import { dashboard, probe, snapshot } from './dashboard.mjs';
+import { dashboard, packageEnvironment, probe, snapshot } from './dashboard.mjs';
+
+test('test and release packages pin separate origin pairs and strip provider settings', () => {
+  for (const action of ['staging', 'build']) {
+    const testBuild = action === 'staging';
+    assert.deepEqual(
+      packageEnvironment(action, {
+        PUBLIC_INDEX_SITE: String(testBuild),
+        PUBLIC_AD_PROVIDER: 'unexpected',
+        PUBLIC_ADSENSE_CLIENT: 'unexpected',
+        PUBLIC_TELEMETRY_MODE: 'aggregate',
+      }),
+      {
+        PUBLIC_SITE_URL: testBuild ? 'https://test.openmermaid.org' : 'https://openmermaid.org',
+        PUBLIC_EDITOR_ORIGIN: testBuild
+          ? 'https://app-test.openmermaid.org'
+          : 'https://app.openmermaid.org',
+        PUBLIC_INDEX_SITE: String(!testBuild),
+        PUBLIC_TELEMETRY_MODE: 'off',
+        PUBLIC_AD_MODE: 'off',
+      },
+    );
+  }
+  assert.throws(() => packageEnvironment('unknown'));
+});
 
 test('operator jobs require an exact origin, token and known action', async (t) => {
   const { server } = dashboard();
