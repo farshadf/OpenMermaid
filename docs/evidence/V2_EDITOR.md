@@ -29,29 +29,36 @@ All 30 guide trials opened the wrong example. They are failures, not V1 speed sa
 Manifest `a50fd565e03836136236595791eb1c7d7121ac5a4d5055edca6e9c48f3f06322`.
 The process at `adab1ebe` stopped after 262 observations. Use all 240 completed phone
 and desktop trials. A first slow replay at `8d8416d` paused after 78 observations.
-The slow rows below are provisional from that replay. Do not combine interrupted slow
-observations. A complete replacement profile is required for the release comparison.
+All slow rows use the complete replacement at `5546298` (identical manifest and harness).
+The guarded comparison passed: 360 candidate observations, zero failures. The
+[candidate archive](editor-candidate.tar.gz) includes the interrupted original and
+the full replacement. Extract both archives to reports/v2-performance and run:
+
+```sh
+node scripts/compare-editor.mjs reports/v2-performance/reference-original.json reports/v2-performance/2026-12-29T01-37-47.295Z.json --release --reference-share=reports/v2-performance/reference-share.json --candidate-slow=reports/v2-performance/2026-12-29T04-21-46.153Z.json
+```
+
 Each row below uses five cold and five warm samples. Visible includes a matching static
 example when available; live requires the interactive SVG. Only new workspaces below
 need a manual action. Other launches start automatically.
 
-| Profile / case    | Cold source | Cold visible |   Cold live | Click to live | Warm edit | Warm burst |
-| ----------------- | ----------: | -----------: | ----------: | ------------: | --------: | ---------: |
-| phone flowchart   |   202 / 377 |    287 / 438 |   559 / 959 |             — | 114 / 949 |  114 / 757 |
-| phone sequence    |   165 / 192 |    212 / 238 |   443 / 475 |             — | 144 / 197 |  106 / 165 |
-| phone gantt       |   169 / 271 |    230 / 316 |   467 / 880 |             — | 101 / 113 |  103 / 152 |
-| phone guide       |   168 / 279 |    249 / 369 |   579 / 675 |             — |         — |          — |
-| phone new         |   106 / 122 |    561 / 583 |   561 / 583 |     394 / 417 |         — |          — |
-| desktop flowchart |   233 / 664 |    340 / 945 |  912 / 2546 |             — | 223 / 303 |  190 / 477 |
-| desktop sequence  |   262 / 682 |    342 / 810 |  675 / 1044 |             — | 173 / 296 |  183 / 216 |
-| desktop gantt     |   126 / 176 |    195 / 397 |   404 / 556 |             — | 149 / 155 |  156 / 187 |
-| desktop guide     |   145 / 168 |    192 / 243 |   513 / 618 |             — |         — |          — |
-| desktop new       |   113 / 147 |    574 / 747 |   574 / 747 |     405 / 559 |         — |          — |
-| slow flowchart    | 1064 / 1247 |  1265 / 1442 | 4179 / 4319 |             — | 488 / 629 |  635 / 701 |
-| slow sequence     | 1063 / 1074 |  1264 / 1368 | 4108 / 4283 |             — | 344 / 460 |  330 / 746 |
-| slow gantt        | 1042 / 1092 |  1204 / 1309 | 3966 / 4568 |             — | 329 / 364 |  311 / 369 |
-| slow guide        | 1001 / 1013 |  1191 / 1250 | 4259 / 4583 |             — |         — |          — |
-| slow new          |   871 / 935 |  4330 / 4381 | 4330 / 4381 |   3171 / 3239 |         — |          — |
+| Profile / case    | Cold source | Cold visible |    Cold live | Click to live | Warm edit | Warm burst |
+| ----------------- | ----------: | -----------: | -----------: | ------------: | --------: | ---------: |
+| phone flowchart   |   202 / 377 |    287 / 438 |    559 / 959 |             — | 114 / 949 |  114 / 757 |
+| phone sequence    |   165 / 192 |    212 / 238 |    443 / 475 |             — | 144 / 197 |  106 / 165 |
+| phone gantt       |   169 / 271 |    230 / 316 |    467 / 880 |             — | 101 / 113 |  103 / 152 |
+| phone guide       |   168 / 279 |    249 / 369 |    579 / 675 |             — |         — |          — |
+| phone new         |   106 / 122 |    561 / 583 |    561 / 583 |     394 / 417 |         — |          — |
+| desktop flowchart |   233 / 664 |    340 / 945 |   912 / 2546 |             — | 223 / 303 |  190 / 477 |
+| desktop sequence  |   262 / 682 |    342 / 810 |   675 / 1044 |             — | 173 / 296 |  183 / 216 |
+| desktop gantt     |   126 / 176 |    195 / 397 |    404 / 556 |             — | 149 / 155 |  156 / 187 |
+| desktop guide     |   145 / 168 |    192 / 243 |    513 / 618 |             — |         — |          — |
+| desktop new       |   113 / 147 |    574 / 747 |    574 / 747 |     405 / 559 |         — |          — |
+| slow flowchart    |  992 / 6899 |  1215 / 8105 | 4295 / 10440 |             — | 564 / 675 | 643 / 1231 |
+| slow sequence     |   934 / 990 |  1107 / 1310 |  3621 / 4209 |             — | 316 / 444 |  282 / 648 |
+| slow gantt        |   912 / 997 |  1170 / 1179 |  3701 / 3733 |             — | 246 / 359 |  229 / 351 |
+| slow guide        |   877 / 917 |  1111 / 1171 |  3821 / 3879 |             — |         — |          — |
+| slow new          |   765 / 778 |  3797 / 3900 |  3797 / 3900 |   2866 / 2971 |         — |          — |
 
 Phone starter medians met the 1,000 ms source, 2,000 ms interactive and 200 ms update
 objectives. Source itself was slower by 77, 17 and 13 ms respectively. Automatic launch
