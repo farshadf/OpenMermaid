@@ -1,6 +1,8 @@
-# V1 release checklist
+# Open Mermaid release checklist
 
 A public release requires evidence for every applicable item. “Not tested” is not a pass.
+
+For V2, attach the [verification ledger](V2_VERIFICATION.md) and distinguish the ad-off release from the separate, owner-authorized advertising launch. Synthetic provider tests never satisfy live provider checks.
 
 ## Identity and governance
 
@@ -25,6 +27,8 @@ A public release requires evidence for every applicable item. “Not tested” i
 - [ ] Record commit, dependency lock digest, artifact manifest/archive digest, browser versions, and
       test reports.
 - [ ] Record the shipped image digest, pinned base-image digest, container SBOM, and deployment-contract report alongside the JavaScript SBOM.
+- [ ] Verify the high-severity image scan for both the static application and any optional collector. Match the scan and SBOM to the exact image under review.
+- [ ] Attach the complete paired browser reports, include failed samples and target misses, and check the static-to-live handoff independently from plain editor startup.
 - [ ] Confirm `dist/` contains no source maps, symbolic links, or files absent from its manifest.
 - [ ] Confirm all ChatGPT/OpenAI/AI environment variables are absent during build and test.
 
