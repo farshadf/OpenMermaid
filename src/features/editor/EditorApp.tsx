@@ -151,6 +151,7 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
   const [renderError, setRenderError] = useState<Error>();
   const [renderRevision, setRenderRevision] = useState(0);
   const [rendererActive, setRendererActive] = useState(false);
+  const [preparingExample, setPreparingExample] = useState(false);
   const [typing, setTyping] = useState(false);
   const [composing, setComposing] = useState(false);
   const [tool, setTool] = useState<EditorTool>();
@@ -269,6 +270,7 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
               .then(({ exampleIndex }) => resolveExample(launch, exampleIndex))
               .catch(() => null)
           : undefined;
+      if (requestedExample) setPreparingExample(true);
       let repository: EditorRepository = new IndexedDbDiagramRepository();
       let mode: StorageMode = 'indexeddb';
       let initialDocuments: DiagramDocumentV1[];
@@ -975,6 +977,42 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
               state: 'saved',
             };
 
+  const preview = (
+    <PreviewPane
+      key="preview"
+      active={rendererActive || (preparingExample && !ready)}
+      pending={!ready}
+      typing={typing}
+      composing={composing}
+      exampleDigest={exampleDigest}
+      source={draft?.source ?? ''}
+      revision={renderRevision}
+      theme={draft?.appearance.theme ?? 'default'}
+      mobileHidden={mobilePane !== 'preview'}
+      canFullscreen={hostBridge.capabilities.fullscreen}
+      onSvgChange={handleSvgChange}
+      onError={handleRenderError}
+      onActivate={() => setRendererActive(true)}
+    />
+  );
+  if (!ready && preparingExample) {
+    // Keep the same frame mounted while the local library and reviewed example
+    // load. Moving an iframe between parents would restart its navigation.
+    return (
+      <div class="editor-app">
+        <div class="editor-loading" role="status">
+          {en.editor.shell.loading}
+        </div>
+        <main class="app-main" key="editor-main" style={{ display: 'none' }}>
+          <div class="editor-workspace" key="workspace">
+            <div class="split-workspace" key="split">
+              {preview}
+            </div>
+          </div>
+        </main>
+      </div>
+    );
+  }
   if (!ready || draft === undefined) {
     return (
       <main class="editor-loading" aria-busy={!ready}>
@@ -1162,7 +1200,7 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
         />
       </header>
 
-      <main class="app-main">
+      <main class="app-main" key="editor-main">
         <DocumentLibrary
           documents={filteredDocuments}
           activeId={draft.id}
@@ -1176,7 +1214,7 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
           onClose={() => setLibraryOpen(false)}
           onClearData={() => setDialog('clear')}
         />
-        <div class="editor-workspace">
+        <div class="editor-workspace" key="workspace">
           <div class="mobile-tabs" role="tablist" aria-label={en.editor.shell.editorView}>
             <button
               id="source-tab"
@@ -1232,6 +1270,7 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
             </button>
           </div>
           <div
+            key="split"
             ref={splitRef}
             class="split-workspace"
             style={{ '--source-width': `${String(sourcePercent)}%` }}
@@ -1260,20 +1299,7 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
               {...separatorProps}
               data-dragging={dragging ? 'true' : 'false'}
             />
-            <PreviewPane
-              active={rendererActive}
-              typing={typing}
-              composing={composing}
-              exampleDigest={exampleDigest}
-              source={draft.source}
-              revision={renderRevision}
-              theme={draft.appearance.theme}
-              mobileHidden={mobilePane !== 'preview'}
-              canFullscreen={hostBridge.capabilities.fullscreen}
-              onSvgChange={handleSvgChange}
-              onError={handleRenderError}
-              onActivate={() => setRendererActive(true)}
-            />
+            {preview}
           </div>
         </div>
       </main>
