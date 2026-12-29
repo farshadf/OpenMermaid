@@ -46,6 +46,7 @@
     "lighthouse:static": "lhci autorun --config=lighthouserc.static.json",
     "lighthouse:editor": "lhci autorun --config=lighthouserc.editor.json",
     "performance:crux": "node scripts/report-crux.mjs",
+    "performance:editor": "node scripts/benchmark-editor.mjs",
     "telemetry:start": "node services/telemetry/src/server.ts",
     "sbom": "node node_modules/@cyclonedx/cdxgen/bin/cdxgen.js -t js --no-recurse --no-install-deps --validate --fail-on-error --profile license-compliance --json-pretty -o reports/sbom.cdx.json ."
   },
