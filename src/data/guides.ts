@@ -403,6 +403,63 @@ export const guides: readonly DiagramGuide[] = [
     relatedTemplates: ['flowchart-starter', 'incident-triage-recipe', 'info-starter'],
     updatedAt: '2026-12-28',
   },
+  {
+    slug: 'release-dependencies',
+    title: 'Which task controls a release date?',
+    description:
+      'Use a Mermaid Gantt chart to test a delay. See why two short tasks can hold up a release even when testing takes longer than either one.',
+    readingMinutes: 3,
+    source: `gantt
+  title June release
+  accTitle: June release dependencies
+  accDescr: Testing runs alongside drafting and review. Launch waits for both paths.
+  dateFormat YYYY-MM-DD
+  axisFormat %d
+  tickInterval 1day
+  todayMarker off
+  section Build
+  Freeze :freeze, 2027-06-07, 1d
+  section Checks
+  Tests :tests, after freeze, 4d
+  Draft :draft, after freeze, 2d
+  Review :review, after draft, 1d
+  section Ship
+  Launch :milestone, launch, after tests review, 0d`,
+    sourceDescription:
+      'Tests and the draft start on June 8. Review follows the draft and finishes June 11. Tests finish June 12, so the launch diamond sits on June 12.',
+    visualKind: 'chart',
+    sections: [
+      {
+        heading: 'Read the launch line first',
+        paragraphs: [
+          'Select Edit this example. Find “after tests review” on the last line. Those two IDs tell Mermaid to wait for both checks. The launch takes zero days, so the diamond marks the instant the later check finishes.',
+          'Trace each check back to the freeze. Tests take four days. Drafting takes two days, then review takes one. The paths start together, so compare four days with three. Adding all seven would count the same days twice.',
+        ],
+      },
+      {
+        heading: 'Give the reviewer one more day',
+        paragraphs: [
+          'On the Review line, change 1d to 2d. The bar now ends beside the end of Tests. The launch diamond stays on June 12. Review used its one spare day.',
+          'Change 2d to 3d on that same line. Review now ends on June 13. The diamond moves one day to the right. Testing still takes longer than any single task, but the five days of drafting and review now control the date.',
+        ],
+      },
+      {
+        heading: 'Check the dependency before you promise a date',
+        paragraphs: [
+          'Leave review at three days. Remove only the word review from the Launch line. Mermaid still draws the chart. The diamond moves to June 12, while review continues past it. Undo the edit to restore the missing requirement.',
+          'Try shortening Tests to 3d. The launch stays on June 13. To bring it forward one day, shorten review by one day instead. Confirm the change with the reviewer before you share the chart.',
+          'This example counts calendar days. June 12 and 13, 2027, fall on a weekend. If your team ships only on weekdays, check the next available release window separately.',
+        ],
+      },
+    ],
+    commonErrors: [
+      'Starting Review after the freeze lets it overlap the draft. Use after draft when the reviewer needs the finished text.',
+      'Putting a comma between tests and review splits the dependency list. Separate the two IDs with a space.',
+      'A fixed launch date hides delays. Keep the dependencies on the milestone when the date should follow the work.',
+    ],
+    relatedTemplates: ['release-gantt-recipe', 'release-gate-recipe', 'timeline-starter'],
+    updatedAt: '2026-12-28',
+  },
 ] as const;
 
 export function getGuide(slug: string): DiagramGuide | undefined {

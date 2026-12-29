@@ -6,7 +6,8 @@ import DiagramTypeBadge from '../../components/static/DiagramTypeBadge.astro';
 import SourceBlock from '../../components/static/SourceBlock.astro';
 import StaticDiagramExample from '../../components/static/StaticDiagramExample.astro';
 import { getGuide } from '../../data/guides';
-import { diagramTemplates, type DiagramTemplate } from '../../data/templates';
+import { difficultyLabels } from '../../data/template-taxonomy';
+import { diagramTemplates, getTemplate, type DiagramTemplate } from '../../data/templates';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { editorHref } from '../../lib/site/origins';
 
@@ -17,16 +18,11 @@ export function getStaticPaths() {
   }));
 }
 
-const { template } = Astro.props as { template: DiagramTemplate };
+const { template }: { template: DiagramTemplate } = Astro.props;
 const guide = getGuide(template.relatedGuide);
-const related = diagramTemplates
-  .filter(
-    (candidate) =>
-      candidate.slug !== template.slug &&
-      (candidate.relatedGuide === template.relatedGuide ||
-        candidate.visualKind === template.visualKind),
-  )
-  .slice(0, 3);
+const difficulty = difficultyLabels[template.difficulty];
+const directHref = editorHref(`?template=${template.slug}`);
+const related = template.relatedSlugs.map(getTemplate).filter((item) => item !== undefined);
 const breadcrumbs = [
   { href: '/', label: 'Home' },
   { href: '/templates/', label: 'Templates' },
@@ -52,7 +48,7 @@ const jsonLd = {
     height: 630,
   },
   inLanguage: 'en',
-  proficiencyLevel: 'Beginner',
+  proficiencyLevel: difficulty,
   about: template.diagramType,
   isAccessibleForFree: true,
   author: {
@@ -76,7 +72,7 @@ const jsonLd = {
 
 <BaseLayout
   title={`${template.name} — Mermaid template`}
-  description={`${template.summary} View source, an accessible example, usage guidance, and common errors.`}
+  description={template.summary}
   canonicalPath={canonicalPath}
   pageType="article"
   jsonLd={jsonLd}
@@ -87,10 +83,21 @@ const jsonLd = {
     <Breadcrumbs items={breadcrumbs} />
     <header class="page-hero page-hero--compact template-heading">
       <div>
-        <p class="eyebrow">{template.diagramType} template</p>
-        <h1>{template.name}</h1>
-        <a class="button" href={editorHref(`?template=${template.slug}`)}>Edit this template</a>
-        <p class="lede">{template.summary}</p>
+        <p class="eyebrow">{template.diagramType} · {difficulty}</p>
+        <h1>{template.question}</h1>
+        <p class="lede">{template.sourceDescription}</p>
+        <div class="button-row">
+          {
+            template.customizerId && (
+              <a class="button" href={editorHref(`?customize=${template.slug}`)}>
+                Customize visually
+              </a>
+            )
+          }
+          <a class={template.customizerId ? 'button-secondary' : 'button'} href={directHref}>
+            Open in editor
+          </a>
+        </div>
       </div>
       <DiagramTypeBadge maturity={template.maturity} />
     </header>
@@ -108,7 +115,7 @@ const jsonLd = {
         }
 
         <section aria-labelledby="example-heading">
-          <h2 id="example-heading">Rendered example</h2>
+          <h2 id="example-heading">Worked example</h2>
           <StaticDiagramExample
             id={`template-${template.slug}`}
             title={template.name}
@@ -118,11 +125,16 @@ const jsonLd = {
           />
         </section>
 
+        <section aria-labelledby="exercise-heading" class="exercise">
+          <h2 id="exercise-heading">Try one change</h2>
+          <p>{template.exercise}</p>
+        </section>
+
         <section aria-labelledby="source-heading">
           <h2 id="source-heading">Mermaid source</h2>
           <SourceBlock source={template.source} label={`Source for ${template.name}`} />
           <div class="button-row">
-            <a class="button" href={editorHref(`?template=${template.slug}`)}>Use this template</a>
+            <a class="button" href={directHref}>Use this template</a>
             <a class="button-secondary" href={editorHref()}>Open my workspace</a>
           </div>
         </section>
@@ -130,11 +142,7 @@ const jsonLd = {
         <section aria-labelledby="when-heading">
           <h2 id="when-heading">When to use it</h2>
           <p>{template.useWhen}</p>
-          <p>
-            Replace the example labels and IDs with terms your readers already know. Keep the first
-            version small, verify its reading order, then add only the relationships needed to
-            answer the diagram’s question.
-          </p>
+          <p>{template.tradeoff}</p>
         </section>
 
         <AgencyAdSlot routeKind="template-detail" />
@@ -143,11 +151,16 @@ const jsonLd = {
           <h2 id="errors-heading">Common errors</h2>
           <ul>
             {template.commonErrors.map((error) => <li>{error}</li>)}
-            <li>
-              Valid syntax can still be confusing; check the visual at its final size and provide
-              supporting text.
-            </li>
           </ul>
+        </section>
+        <section aria-labelledby="description-heading">
+          <h2 id="description-heading">Describe your result</h2>
+          <p>
+            Update the caption after you edit the example. If your diagram type supports
+            <code>accTitle</code> and <code>accDescr</code>, give it a short title and describe the
+            result in words. See <a href="/guides/accessible-diagrams/">accessible diagrams</a>
+            for a worked example.
+          </p>
         </section>
       </article>
 
@@ -164,12 +177,13 @@ const jsonLd = {
             </p>
           )
         }
-        <h3>Related templates</h3>
-        <ul>
+        <h3>Related questions</h3>
+        <ul class="alternatives">
           {
             related.map((item) => (
               <li>
                 <a href={`/templates/${item.slug}/`}>{item.name}</a>
+                <p class="muted">{item.question}</p>
               </li>
             ))
           }
@@ -192,9 +206,44 @@ const jsonLd = {
     max-inline-size: 52rem;
   }
 
+  .template-heading h1 {
+    font-size: clamp(1.8rem, 4vw, 3.25rem);
+    text-wrap: balance;
+  }
+
+  .template-heading .button-row {
+    margin-block-end: 0;
+  }
+
+  .article-content > .exercise {
+    padding: var(--space-4);
+    margin-block-end: var(--space-4);
+    border-inline-start: 0.25rem solid var(--color-brand);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface-raised);
+  }
+
+  .exercise h2 {
+    font-size: 1.15rem;
+  }
+
+  .exercise p {
+    margin-block-end: 0;
+  }
+
+  .alternatives {
+    padding: 0;
+    list-style: none;
+  }
+
+  .alternatives p {
+    font-size: 0.9rem;
+  }
+
   @media (max-width: 38rem) {
     .template-heading {
       flex-direction: column-reverse;
+      gap: var(--space-2);
     }
   }
 </style>
