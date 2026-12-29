@@ -136,6 +136,8 @@ See [SECURITY.md](SECURITY.md), the public [security overview](src/pages/securit
 
 ## Deployment
 
+Run `pnpm dashboard` for [local monitoring, release management and update staging](docs/OPERATIONS.md). The optional protected `ops.openmermaid.org` snapshot is read-only.
+
 The owner selected [openmermaid.org](docs/DOMAIN_SELECTION.md). For the existing Business web hosting plan, follow the [Hostinger static deployment guide](docs/HOSTINGER.md). Keep previews unindexed. The following release inputs are for local qualification until launch approval:
 
 ```bash

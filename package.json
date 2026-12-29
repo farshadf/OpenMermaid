@@ -18,6 +18,9 @@
   },
   "scripts": {
     "dev": "astro dev",
+    "dashboard": "node scripts/dashboard.mjs",
+    "dashboard:snapshot": "node scripts/dashboard.mjs --snapshot",
+    "test:dashboard": "node --test scripts/dashboard.test.mjs",
     "build": "astro check && astro build && node scripts/inject-csp.mjs && node scripts/write-advertising-manifest.mjs && node scripts/dist-manifest.mjs write",
     "build:release": "node scripts/validate-release-env.mjs && astro check && astro build && node scripts/inject-csp.mjs && node scripts/write-advertising-manifest.mjs && node scripts/dist-manifest.mjs write",
     "preview": "astro preview",
