@@ -13,7 +13,10 @@ test('field reports distinguish hostnames, route-level data and missing observat
     const latest = query.formFactor === 'DESKTOP' ? null : '0.02';
     return Response.json({
       record: {
-        collectionPeriods: [{ lastDate: { year: 2026, month: 4, day: 1 } }],
+        collectionPeriods: [
+          { lastDate: { year: 2026, month: 3, day: 25 } },
+          { lastDate: { year: 2026, month: 4, day: 1 } },
+        ],
         metrics: { cumulative_layout_shift: { percentilesTimeseries: { p75s: [0.3, latest] } } },
       },
     });
@@ -62,4 +65,30 @@ test('field reports distinguish hostnames, route-level data and missing observat
   );
   assert.equal((await collectFieldReport({})).status, 'not-configured');
   assert.equal(requests.length, 0);
+});
+
+test('field reports reject misaligned series and invalid measurements instead of reusing earlier values', async (t) => {
+  const periods = [
+    { lastDate: { year: 2026, month: 3, day: 25 } },
+    { lastDate: { year: 2026, month: 4, day: 1 } },
+  ];
+  t.mock.method(globalThis, 'fetch', async () =>
+    Response.json({
+      record: {
+        collectionPeriods: periods,
+        metrics: {
+          largest_contentful_paint: { percentilesTimeseries: { p75s: [1200] } },
+          cumulative_layout_shift: { percentilesTimeseries: { p75s: ['0.1', '-1'] } },
+          interaction_to_next_paint: { percentilesTimeseries: { p75s: [150, 201] } },
+        },
+      },
+    }),
+  );
+  const { results } = await collectFieldReport(config);
+  assert.equal(results.length, 10);
+  for (const row of results) {
+    assert.equal(row.status, 'partial');
+    assert.deepEqual(row.latestPeriod, periods[1]);
+    assert.deepEqual(row.metrics, [{ name: 'INP', value: 201, passes: false }]);
+  }
 });

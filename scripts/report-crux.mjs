@@ -28,13 +28,14 @@ function canonicalOrigin(value, name) {
   return url.origin;
 }
 
-function latestMetric(metrics, metricName) {
+function latestMetric(metrics, metricName, periodCount) {
   const p75s = metrics?.[metricName]?.percentilesTimeseries?.p75s;
-  if (!Array.isArray(p75s) || p75s.length === 0) return undefined;
+  // A missing latest value must not shift an older p75 into the current week.
+  if (!Array.isArray(p75s) || p75s.length !== periodCount) return undefined;
   const raw = p75s.at(-1);
   if (typeof raw === 'string' && !raw.trim()) return undefined;
   const value = typeof raw === 'string' ? Number(raw) : raw;
-  if (typeof value !== 'number' || !Number.isFinite(value)) return undefined;
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) return undefined;
   const name = metricNames[metricName];
   return { name, value, passes: value <= thresholds[name] };
 }
@@ -55,7 +56,7 @@ async function queryHistory(apiKey, identifier, formFactor) {
   }
   const latestPeriod = periods.at(-1);
   const values = Object.keys(metricNames)
-    .map((name) => latestMetric(metrics, name))
+    .map((name) => latestMetric(metrics, name, periods.length))
     .filter((metric) => metric !== undefined);
   if (!latestPeriod || !values.length) return { status: 'unavailable' };
   return { status: values.length === 3 ? 'available' : 'partial', latestPeriod, metrics: values };
