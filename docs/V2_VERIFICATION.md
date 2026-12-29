@@ -4,6 +4,8 @@ Development checkpoint, not a production authorization. Default profile: unindex
 
 ## Integration evidence
 
+The [editor timing report](evidence/V2_EDITOR.md) separates the preserved V1 measurements from candidate results. The reference guide failures and invalid same-page share measurements are not successful launches.
+
 The build including the native composition fix (`56cdbdd`, before subsequent rehearsal and documentation changes) checked 166 source files without diagnostics. It emitted 63 HTML pages. Metadata and discovery checks covered 61 canonical URLs, 48 maintained examples and 212 artifact records. The independence check confirmed both optional services were off. Editor JS totaled 221,909 gzip bytes across chunks; the full isolated renderer was 957,573 gzip bytes. These are bundle sizes, not startup transfers. The 220 unit checks passed. This checkpoint does not establish final release readiness.
 
 | ID  | Change and current evidence                                                                                                                      | Remaining release evidence                                              |
