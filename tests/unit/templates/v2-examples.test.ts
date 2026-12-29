@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 
 import { diagramTemplates } from '../../../src/data/templates';
@@ -27,11 +28,13 @@ it.each(inventory)('keeps the V2 example and launch contract for $slug', (row) =
   }
   expect(original.source.trimStart().split(/\s/u)[0]).toBe(row.directive);
   // V3 illustrates early success and exhaustion explicitly. Keep the V2 fixture frozen.
-  const digest =
+  const sourceDigest =
     row.slug === 'api-retry-recipe'
       ? '1040e91458380d7dae5aadb8607a1bcf4730ea3256da407e31da6de2162b2262'
       : row.digest;
-  expect(createHash('sha256').update(original.source).digest('hex')).toBe(digest);
+  expect(createHash('sha256').update(original.source).digest('hex')).toBe(sourceDigest);
+  const svg = readFileSync(`public/examples/${kind}s/${row.slug}.svg`);
+  const imageDigest = createHash('sha256').update(svg).digest('hex');
   expect(row.launch).toBe('/editor/?' + kind + '=' + row.slug);
   if (row.kind === 'starter') expect(row.legacy).toBe(row.launch.replace(/-starter$/u, ''));
   for (const link of row.legacy ? [row.launch, row.legacy] : [row.launch]) {
@@ -40,7 +43,7 @@ it.each(inventory)('keeps the V2 example and launch contract for $slug', (row) =
     expect(resolveExample(request, editorExamples)).toMatchObject({
       kind,
       slug: row.slug,
-      digest,
+      digest: imageDigest,
       source: original.source,
     });
   }
