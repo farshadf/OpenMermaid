@@ -36,13 +36,13 @@ runtime CDN.
 - Lighthouse CI, opt-in local Web Vitals history, and an optional aggregate CrUX reporting workflow
 - An optional, separately deployed aggregate template-use adapter with explicit opt-in, a strict
   data allowlist, prior-day privacy-coarsened counts, and no diagram content
-- Optional agency-measured advertising on substantive public detail pages, isolated from the
+- Simulated agency advertising on approved public detail pages, isolated from the
   editor by a separate hostname and disabled in the default build
 
 Version 1 deliberately excludes accounts, a document backend, cloud sync, collaboration, public
 galleries, general-purpose analytics, session replay, identity tracking, AI, ChatGPT code, active
 editor advertising, service workers/offline guarantees, PDF, JPEG, and a visual drag-and-drop
-builder. Aggregate template-use reporting and public-content agency advertising are optional
+builder. Aggregate template-use reporting and the public-content agency simulation are optional
 adapters; the default build contains neither runtime and remains fully functional without them.
 
 ## Requirements
@@ -108,7 +108,8 @@ Static Astro pages                 Editor route
                                     Mermaid + sanitizer only
 ```
 
-An agency-enabled deployment exposes public content and the editor on distinct hostnames. Caddy
+The agency rehearsal accepts only synthetic IDs and test hostnames. Live activation requires a
+separate reviewed adapter. It exposes public content and the editor on distinct hostnames. Caddy
 redirects the editor route away from the monetized public hostname and refuses public content on
 the editor hostname, preventing provider JavaScript from sharing the origin authority of local
 documents.

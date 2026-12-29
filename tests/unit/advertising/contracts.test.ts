@@ -113,9 +113,9 @@ describe('advertising configuration', () => {
       { PUBLIC_EDITOR_ORIGIN: 'https://other.test' },
       { PUBLIC_EDITOR_ORIGIN: 'https://openmermaid.test:8443' },
     ]) {
-      expect(parseAdvertisingEnvironment({ ...fixture, ...override }).errors.length).toBeGreaterThan(
-        0,
-      );
+      expect(
+        parseAdvertisingEnvironment({ ...fixture, ...override }).errors.length,
+      ).toBeGreaterThan(0);
     }
   });
 });

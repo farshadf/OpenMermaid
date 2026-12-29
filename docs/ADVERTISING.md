@@ -1,11 +1,11 @@
 # Agency advertising architecture
 
-**Status:** Implemented behind an explicit release switch; default build remains `off`
+**Status:** Local simulation only. The default build remains `off`. Real agency IDs are rejected.
 
-**Policy version:** 2026-07-28
+**Policy version:** 2026-12-28
 
-Open Mermaid supports advertising supplied and measured by approved external agencies. There is no
-direct-sponsor or first-party creative mode. Google AdSense is the first concrete web adapter;
+Open Mermaid plans advertising supplied and measured by approved external agencies. There is no
+direct-sponsor or first-party creative mode. Google AdSense is the first proposed integration;
 additional agencies require a separate adapter, data-flow review, CSP review, and release decision.
 
 The privacy objective is not zero agency processing, which would be incompatible with agency
@@ -71,12 +71,12 @@ An indexed placeholder build fails.
 
 ### `agency`
 
-An indexed release mode using an approved provider account and ad unit. It emits:
+An indexed rehearsal with the exact synthetic configuration below. Never publish it. It emits:
 
 - one content stripe on each eligible detail route;
-- an origin-gated local bootstrap that loads the unchanged provider tag only on
-  `PUBLIC_SITE_URL`;
-- a provider-compatible CSP only on pages carrying agency inventory;
+- an origin-gated bootstrap that loads only synthetic consent and unit scripts from a reserved
+  test hostname, intercepted by the browser harness;
+- a simulation-only CSP on pages carrying agency inventory;
 - a deterministic advertising manifest with placement inventory, policy version, provider origins,
   isolated public/editor origins, and a hash of the public account/ad-unit tuple;
 - no agency bytes on the editor, renderer, homepage, indexes, privacy, security, about,
@@ -90,12 +90,11 @@ and the editor hostname differs from the public hostname.
 Only one placement is implemented:
 
 - **Placement:** `content-stripe`
-- **Routes:** `/guides/<slug>/` and `/templates/<slug>/`
+- **Routes:** [Explicitly approved paths](../src/lib/advertising/contracts.ts) under guides and templates. Adding a page does not add inventory.
 - **Count:** at most one per page
 - **Label:** visible `Advertisement`
 - **Behavior:** non-sticky, no expansion, no application-controlled refresh
-- **Desktop box:** responsive width, 90 CSS px high
-- **Compact box:** responsive width, 100 CSS px high
+- **Boxes:** 728×90, 468×60 or 320×100 according to available article width. Below 320 px the unit is hidden and no creative is requested.
 - **Location:** after substantive publisher content and separated from editor/template action
   controls
 - **Excluded:** homepage, catalogue/index pages, editor, renderer, fragment shares, exports, print,
@@ -167,20 +166,39 @@ measurement. Provider-created frames remain governed by the provider.
 Provider code is never executed during local preview because the preview origin cannot equal the
 configured production HTTPS origin. Operators must not click production inventory during QA.
 
+## Simulated consent states
+
+The CMP is initialized on eligible pages at the matching origin, independently of scrolling.
+The test CMP adds a keyboard-accessible Privacy choices dialog. The unit is requested only
+after acceptance and within 200 px of the viewport, at most once per page. No state writes
+cookies, product telemetry, or persistent browser storage. External requests in tests are intercepted.
+
+| State                                | Maximum simulated requests   | Display                               |
+| ------------------------------------ | ---------------------------- | ------------------------------------- |
+| Pending, managed, denied, restricted | Consent only                 | Reserved space, no creative           |
+| Accepted, fitting, near viewport     | Consent and one unit         | Exact-size creative                   |
+| Withdrawn                            | No further request           | Remove creative, ignore late response |
+| CMP blocked or timed out             | Consent attempt only         | No unit                               |
+| No fill, outage, oversized creative  | Consent and one unit attempt | Empty reserved space                  |
+
+Reopening choices after withdrawal cannot refresh the unit. This is a conservative test contract,
+not a certified CMP protocol. Compare actual provider-supported scheduling with immediate loading
+before activation. Do not infer permitted storage or destinations from this simulation.
+
 ## CSP and supply-chain posture
 
 Ad-off, placeholder, editor, renderer, and non-inventory pages retain the existing restrictive CSP.
-Only an agency inventory page receives the provider-compatible policy.
+Only simulated inventory permits the two test script paths alongside build hashes. No arbitrary
+network, frame, or script permissions are added. This cannot serve live AdSense.
 
-Google's [AdSense CSP guidance](https://support.google.com/adsense/answer/16283098) documents a
-`strict-dynamic` policy with a trusted nonce plus `unsafe-inline`, `unsafe-eval`, and dynamic
-HTTPS/HTTP script loading. Open Mermaid uses a build hash instead of a runtime nonce:
-the small origin gate is the modern-browser trust root and `strict-dynamic` delegates provider
-descendants. The `unsafe-inline` token is retained as Google's compatibility fallback; it is
-ignored as an unrestricted source by modern CSP implementations when the hash-based strict policy
-is active. Agency pages also permit the HTTPS connections, frames, images, fonts, workers, and
-media needed for the provider. This broader policy is isolated to the public content hostname,
-which stores no local documents.
+Google's [AdSense CSP guidance](https://support.google.com/adsense/answer/16283098) calls for
+strict CSP with a fresh nonce on all scripts. A static hash is not proof of support. Before a live
+adapter, design and review a public-only edge handler behind Caddy. Match the checked inventory
+and artifact digest. Generate a fresh unpredictable nonce per response, apply it to every approved
+script and the matching response policy, and replace the incompatible simulation meta policy in the
+same transformation. Disable shared caching of transformed HTML and stale validators, transform
+before compression, and fall back to ad-off HTML on any mismatch. Test distinct nonces across
+requests and failure paths. Never commit a fixed nonce or change editor/renderer policy.
 
 The selected provider can change nested origins over time. Before every activation or provider
 change:
@@ -206,16 +224,16 @@ PUBLIC_INDEX_SITE=false
 PUBLIC_AD_MODE=placeholder
 ```
 
-Agency release:
+Local synthetic rehearsal only:
 
 ```dotenv
-PUBLIC_SITE_URL=https://openmermaid.example
-PUBLIC_EDITOR_ORIGIN=https://app.openmermaid.example
+PUBLIC_SITE_URL=https://openmermaid.test
+PUBLIC_EDITOR_ORIGIN=https://app.openmermaid.test
 PUBLIC_INDEX_SITE=true
 PUBLIC_AD_MODE=agency
 PUBLIC_AD_PROVIDER=google-adsense
-PUBLIC_ADSENSE_CLIENT=ca-pub-0000000000000000
-PUBLIC_ADSENSE_SLOT=0000000000
+PUBLIC_ADSENSE_CLIENT=ca-pub-1234567890123456
+PUBLIC_ADSENSE_SLOT=1234567890
 ```
 
 Example IDs are invalid operational placeholders. Never publish them in `/ads.txt` or a production
