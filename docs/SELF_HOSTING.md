@@ -38,26 +38,27 @@ Do not put Caddy in this Compose project. A host-level Caddy can safely serve ot
 
 ## Build and verify an immutable release
 
-From a clean, reviewed checkout, choose the final origin and an image tag tied to the source revision:
+From a clean, reviewed checkout, choose the final origins. Use the verification harness to package
+the static files once. Keep its tested image instead of building a second copy for deployment:
 
 ```bash
 corepack enable
-pnpm install --frozen-lockfile
+pnpm install --frozen-lockfile --ignore-scripts
 
 export PUBLIC_SITE_URL=https://openmermaid.example
 export PUBLIC_EDITOR_ORIGIN=https://app.openmermaid.example
 export PUBLIC_INDEX_SITE=true
 export PUBLIC_TELEMETRY_MODE=off
-export OPEN_MERMAID_IMAGE_TAG="$(git rev-parse --short=12 HEAD)"
+export PUBLIC_AD_MODE=off
 
 pnpm build:release
 pnpm test:metadata
 pnpm test:independence
 pnpm test:licenses
 pnpm sbom
-docker compose build --pull
 pnpm exec playwright install chromium
-pnpm test:deployment:browser
+OPEN_MERMAID_RETAIN_VERIFIED_IMAGE=true pnpm test:deployment:browser
+sha256sum dist/openmermaid-artifact-manifest.json pnpm-lock.yaml
 ```
 
 Replace the `.example` origin only after the domain and name clearance gates pass. The image build context contains only `dist/`, the Dockerfile, and the static-server configuration. It has no source checkout, package manager, build toolchain, application secret, or writable content volume.
@@ -75,13 +76,21 @@ Record the source commit, `dist/` checksum, image ID, pinned base-image digest, 
 
 ## Start the static container
 
-Persist the selected release tag in the deployment environment, then start the already-built image:
+For a separate VPS, transfer only the reviewed image and matching operator files using an approved
+channel. A Docker save/load transfer preserves the local image ID. Compare that ID on the host
+before starting. Keep the previous image and edge configuration available for rollback. Do not
+transfer the repository, development credentials or test profiles to a web root.
+
+After deployment approval, set `OPEN_MERMAID_IMAGE_TAG` to the part **after** `open-mermaid:`
+in the retained tag. Check against the separately recorded ID and start without pulling or building:
 
 ```bash
 : "${OPEN_MERMAID_IMAGE_TAG:?Set the reviewed static image tag from the build step}"
+: "${EXPECTED_IMAGE_ID:?Set the verified sha256 image ID from the release record}"
+test "$(docker image inspect --format '{{.Id}}' "open-mermaid:$OPEN_MERMAID_IMAGE_TAG")" = "$EXPECTED_IMAGE_ID" || exit 1
 export OPEN_MERMAID_BIND_PORT=8088
 
-docker compose up --detach --wait --no-build
+docker compose up --detach --wait --no-build --pull never
 docker compose ps
 curl --fail --show-error http://127.0.0.1:8088/healthz
 ```
