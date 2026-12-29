@@ -260,6 +260,15 @@ if [ "$public_renderer_status" != 404 ]; then
   exit 1
 fi
 
+public_runtime_status=$(curl --silent --output /dev/null --write-out '%{http_code}' "$edge_origin$runtime_path")
+if [ "$public_runtime_status" != 404 ]; then
+  echo "Expected the public host to deny the fingerprinted runtime." >&2
+  exit 1
+fi
+fetch "$editor_edge_origin$runtime_path" "$verify_dir/runtime-edge.headers" "$verify_dir/runtime-edge.js"
+cmp "$verify_dir/runtime-edge.js" "dist$runtime_path"
+assert_header "$verify_dir/runtime-edge.headers" '^Cache-Control: public, max-age=31536000, immutable\r?$' 'editor edge runtime cache'
+
 fetch "$editor_edge_origin/editor/" "$verify_dir/editor-edge.headers" "$verify_dir/editor-edge.html"
 rg --quiet '<title>Mermaid editor' "$verify_dir/editor-edge.html"
 assert_header "$verify_dir/editor-edge.headers" '^Strict-Transport-Security: max-age=31536000\r?$' 'editor-origin HSTS'

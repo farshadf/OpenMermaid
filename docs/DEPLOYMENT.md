@@ -68,8 +68,8 @@ At minimum:
 - preserve the build-derived CSP and apply the stricter renderer response policy;
 - limit referrer and permissions exposure;
 - prevent cross-origin framing of the standalone site;
-- cache hashed `/_assets/` files immutably;
-- revalidate HTML, policies, `robots.txt`, `llms.txt`, and the renderer entry;
+- cache successful fingerprinted `/_assets/` and `/renderer/assets/` responses immutably;
+- revalidate HTML including `/renderer/`, policies, `robots.txt`, `llms.txt`, and missing assets;
 - keep the previous immutable artifact available for rollback.
 
 The portable `_headers` example intentionally omits HSTS because it cannot know whether a deployment uses the final HTTPS domain or a temporary preview hostname. After confirming the canonical production host is permanently HTTPS, add `Strict-Transport-Security: max-age=31536000` in that host's production-only response configuration and verify it on the final origin. Keep it off previews and provider-default hostnames. Do not add `includeSubDomains` or preload without auditing every affected subdomain.
