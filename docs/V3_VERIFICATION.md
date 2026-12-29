@@ -54,3 +54,22 @@ The [Studio benchmark](PERFORMANCE_MEASUREMENT.md#templates-studio) initially me
 Three runs measured search p95 of 83.2, 67.2 and 67.6 ms and answer p95 of 51.8, 49.3 and 34.4 ms. With the additional render timing checks, a fourth run measured 66.7 and 49.5 ms, respectively. Cold Finder opening took 137 ms. Guided preview was ready at 1,222 ms and four edits took 173 to 214 ms each at 4× slowdown. These are local measurements on repeated examples, not field evidence.
 
 The earlier `87eee10` desktop Gantt smoke sample took 119 ms to source and 369 ms to live preview cold, then 54 ms and 295 ms warm. Do not infer a release improvement from individual samples. Rerun the full comparison, Lighthouse, complete browser suite, both package profiles and rollback rehearsal against the eventual candidate.
+
+## Pilot lab scores
+
+At `4cf512c`, a clean, frozen install and noindex build passed `pnpm lighthouse` (45 local runs). The build manifest SHA-256 was `a3b6b56479d44c7abf479a178fd01bb88e1047882807001518cadda5c2ca6e43`. Each route had three runs. Accessibility, best practices and SEO scored 100 on every run under the repository's preview configuration.
+
+| Route group                                              | Performance scores | Highest measured CLS |
+| -------------------------------------------------------- | ------------------ | -------------------- |
+| Catalogue                                                | 99, 100, 100       | 0                    |
+| Other 12 static routes, including release page and guide | 100 on every run   | 0                    |
+| Editor                                                   | 95, 99, 99         | 0                    |
+| Performance diagnostics                                  | 100, 100, 95       | 0.034 (rounded up)   |
+
+These are lab checks of the pilot before the retry fixes. They do not measure field Web Vitals or user success.
+
+## Recovery candidate
+
+At `fec7514`, the default local build passed metadata, bundle, independence and artifact checks. Its manifest SHA-256 is `f9cc8b3e7b5607e1b232c503399092c407f9038e165d44a8dbe0793d08da048d`. All 368 unit tests passed during hardening. The focused `studio-pilot` and `studio-recovery` suites passed 45 checks across Chromium, Firefox, WebKit and mobile WebKit. The renderer timeout ran only on Chromium, accounting for three skips.
+
+Before the fix, WebKit reused a failed form preload after a reload. A picker retry also reopened the catalogue instead of the chosen form. Both entry points now recover without changing the original document. A failed snapshot save keeps the edited form available for download. The focused runs do not replace the full browser suite, actual iOS Safari checks or the [five-person pilot](V3_PILOT.md). No participant results have been recorded.
