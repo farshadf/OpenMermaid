@@ -71,7 +71,7 @@ async function requireDirectory(path) {
 
 // Integrity is not provenance. Require a separately reviewed inventory digest;
 // never infer deployment history or an approved rollback from timestamps.
-async function verifyPackage(path, profile, expectedDigest) {
+export async function verifyPackage(path, profile, expectedDigest) {
   await requireDirectory(path);
   const inventory = join(path, 'package.json');
   if (!(await lstat(inventory)).isFile()) throw Error('Invalid inventory file');

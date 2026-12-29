@@ -305,11 +305,14 @@ jobs:
         run: sudo apt-get install --no-install-recommends -y apache2-bin libapache2-mod-php php-cli php-sqlite3
 
       - name: Check the separate static hosting roots without contacting either domain
+        id: static-pair
         run: |
           pnpm build:release
           pnpm test:metadata
           pnpm test:independence
           node scripts/test-hostinger.mjs --apache --browser
+          package_path=$(node scripts/package-hostinger.mjs | tail -1)
+          echo "inventory=${package_path##*/}" >> "$GITHUB_OUTPUT"
         env:
           PUBLIC_SITE_URL: https://openmermaid.org
           PUBLIC_EDITOR_ORIGIN: https://app.openmermaid.org
@@ -317,7 +320,7 @@ jobs:
           PUBLIC_TELEMETRY_MODE: 'off'
           PUBLIC_AD_MODE: 'off'
 
-      - name: Verify disabled Hostinger stripe and emergency rollback on loopback
+      - name: Verify package rollback and disabled Hostinger stripe on loopback
         run: |
           pnpm build:release
           pnpm test:metadata
@@ -328,6 +331,7 @@ jobs:
           candidate=$(node scripts/stripe-package.mjs "${package_path##*/}")
           node scripts/stripe-check.mjs "$candidate"
         env:
+          OM_PREVIOUS_PACKAGE: ${{ steps.static-pair.outputs.inventory }}
           PUBLIC_SITE_URL: https://openmermaid.org
           PUBLIC_EDITOR_ORIGIN: https://app.openmermaid.org
           PUBLIC_INDEX_SITE: 'true'

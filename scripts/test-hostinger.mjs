@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
+import { prepareTransition, exerciseTransition } from './hostinger-transition.mjs';
 import {
   packageHostinger,
   publicHost as pub,
@@ -15,6 +16,11 @@ import {
 } from './package-hostinger.mjs';
 
 const aggregate = !staging && process.env.PUBLIC_TELEMETRY_MODE === 'aggregate';
+const previous = process.env.OM_PREVIOUS_PACKAGE;
+if (previous !== undefined) {
+  assert.match(previous, /^[a-f0-9]{64}$/u);
+  assert(!staging && process.argv.includes('--apache') && process.argv.includes('--browser'));
+}
 const scratch = await mkdtemp(join(tmpdir(), 'om-hostinger-'));
 const source = join(scratch, 'dist');
 const output = join(scratch, 'reports');
@@ -240,7 +246,7 @@ async function smokeApache(result, files) {
     request(pub, '/.well-known/security.txt', 200);
     request(pub, '/guides/', 200);
     request(app, '/guides/', 404);
-    if (process.argv.includes('--browser')) await checkBrowser(tls);
+    if (process.argv.includes('--browser')) await checkBrowser(tls, result);
     console.log('Apache HTTP and HTTPS loopback checks passed.');
   } catch (error) {
     console.error(await readFile(join(scratch, 'error.log'), 'utf8').catch(() => ''));
@@ -251,7 +257,7 @@ async function smokeApache(result, files) {
   }
 }
 
-async function checkBrowser(tls) {
+async function checkBrowser(tls, result) {
   const { chromium, expect } = await import('@playwright/test');
   const site = 'https://' + pub;
   const editor = 'https://' + app;
@@ -360,6 +366,10 @@ async function checkBrowser(tls) {
     await form.getByRole('button', { name: 'Open in full editor' }).click();
     await expect(pilot).toHaveURL(editor + '/editor/');
     await expect(pilot.getByLabel('Mermaid diagram source')).toHaveValue(/after tests notes, 0d/u);
+    if (previous) {
+      const transition = await prepareTransition(scratch, result, previous);
+      await exerciseTransition(transition, isolatedPage, expect, site, editor);
+    }
     assert.deepEqual(errors, []);
     console.log('Split-root render, reload, SVG/PNG and fresh legacy share passed on loopback.');
   } finally {
