@@ -4,7 +4,7 @@ Development checkpoint, not a production authorization. Default profile: unindex
 
 ## Integration evidence
 
-### Resume checkpoint (2026-12-28 Pacific)
+### Integrated checks (2026-12-28 Pacific)
 
 This is an engineering checkpoint, not a release sign-off. The table below records earlier
 evidence; rows awaiting an integrated repeat are **not** cleared by a merge. No production
@@ -19,8 +19,26 @@ the browser workflow, `9f8fcb9` retains simulation evidence, and `1524c4f` inclu
 revised collector image. Shell and JS syntax and CI configuration checks passed (39 pinned
 action references, seven frozen installs). Runtime checks for these changes are pending.
 
-Resume in this order, using isolated clean checkouts at the same revision for jobs that
-replace dist. Ignore any partial output from the interrupted verification sessions:
+At `5546298`, `pnpm check` and coverage both passed 224 tests. Statements 84.95%,
+branches 78.72%, functions 83.28%, lines 87%. Dependency license checks, SBOM generation,
+production dependency audit (no known findings), metadata, budget, 48 examples,
+independence, artifact contract and same-checkout reproducibility passed. The proof
+checkout produced `16127941be3f035c8ddecff2b9f050f01c0dab036efbf237929f389492d98f01`.
+Compared with the measured default, 211 files were identical. The only change in
+`editor/index.html` was the Astro island uid (`YXhsO` vs `1GMc2K`); no runtime chunk
+changed. Do not treat these as the same digest. The original default remains the
+artifact used for the editor comparison and static container.
+
+The patched static image passed Compose hardening, Chromium and Caddy. The archived
+Docker index `54fb70e0df468c7752a8789829c515b7dc299d78f5d16ee63215805c8fb5bef0`
+points to Linux amd64 manifest `41f8ae826338bab2d897c06a8b7428ec0826975e7e5b67f1d371ea366f5e046f`,
+config `9cd5f9b863f616b988089ae95db070bfe2a948d9c622e969cf830c6a675fbda0`.
+Grype 0.124.0 with the 2026-12-28 database found zero matches for that config.
+Local evidence: `reports/v2-rc1/static/{grype,inventory.cdx}.json`. This is not
+a collector scan. Both [Hostinger profiles](evidence/V2_HOSTINGER.md) passed
+Apache and Chromium checks on loopback; no external host was used.
+
+Repeat in this order, using isolated clean checkouts for jobs that replace dist:
 
 1. Verify Node 24.18.0, pnpm 10.34.5 and frozen install without scripts. Run
    `pnpm check`, `pnpm test:coverage --maxWorkers=1`, `pnpm test:dashboard`,
@@ -61,13 +79,13 @@ The [private local dashboard](OPERATIONS.md) is not part of either static root. 
 
 | ID  | Local evidence                                                                                              | Remaining gate                                             |
 | --- | ----------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| 01  | V1 360 observations plus 30 corrected share trials                                                          | Candidate matrix and negative controls                     |
+| 01  | V1 360 observations plus 30 corrected share trials, V2 360 successful trials, delay and hidden-SVG controls | Recheck outliers on quiet hardware                         |
 | 02  | Local diagnostics and opt-out sync, two mocked CrUX checks for split routing and missing data               | Field data unavailable                                     |
 | 03  | Caddy split origins, legacy continuity, opt-in and ad-off profiles passed at `1b12091`                      | Owner inventory of prior origins and real TLS              |
 | 04  | Editor-only preference, one POST across reload, collector persistence and threshold checks                  | Separate collector image review before enabling            |
 | 05  | Immediate explicit work, typing backoff, IME fix, cross-engine launch tests                                 | Integrated scheduling and export regression                |
 | 06  | Content hashes, stale asset retry, deterministic builds and artifact integrity checks                       | Confirm actual host caching                                |
-| 07  | Full renderer control and [family prototype](RENDERER_EXPERIMENT.md), cross-engine cache and fallback smoke | Timing decision and ADR                                    |
+| 07  | Full renderer control and [family prototype](RENDERER_EXPERIMENT.md), cross-engine cache and fallback smoke | ADR-019 retains full runtime; transfer target missed       |
 | 08  | [Library measurements](evidence/V2_LIBRARY.md), 30 cases and recovery checks                                | Integrated workspace suite                                 |
 | 09  | 48 exact Chromium launches with digest, both widths, quota failures and share precedence                    | Integrated cross-engine repeat                             |
 | 10  | Early frame, matching preview, latest-edit handoff, standalone launch matrix                                | Cold timings, real devices                                 |
