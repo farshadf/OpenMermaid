@@ -228,6 +228,10 @@ for (const scenario of [
     // bounding box can change by a few millionths of a pixel after scrolling.
     const surfaceHeight = () => surface.evaluate((node: HTMLElement) => node.offsetHeight);
     const reservedHeight = await surfaceHeight();
+    const nextSection = page.locator('#errors-heading');
+    const contentTop = () =>
+      nextSection.evaluate((node) => node.getBoundingClientRect().top + scrollY);
+    const originalTop = await contentTop();
     if (scenario === 'blocked' || scenario === 'timeout') {
       await expect(slot).toHaveAttribute('data-ad-state', 'unavailable', { timeout: 10000 });
     } else {
@@ -267,6 +271,7 @@ for (const scenario of [
       }
     }
     expect(await surfaceHeight()).toBe(reservedHeight);
+    expect(Math.abs((await contentTop()) - originalTop)).toBeLessThanOrEqual(1);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
     );

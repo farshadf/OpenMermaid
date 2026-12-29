@@ -22,6 +22,10 @@ test('isolated operations console: navigation, failures, reports and narrow layo
       return route.fulfill({
         json: {
           checkedAt: new Date().toISOString(),
+          adPages: {
+            home: { ownership: true, loader: false, stripes: 0 },
+            editor: { ownership: false, loader: true, stripes: 0 },
+          },
           ok: true,
           alerts: [],
           usage: {
@@ -81,6 +85,8 @@ test('isolated operations console: navigation, failures, reports and narrow layo
     );
   }
   await page.getByRole('link', { name: 'Advertising' }).click();
+  await expect(page.locator('#advertising')).toContainText('Investigate');
+  await expect(page.locator('#advertising')).toContainText('No matched baseline');
   await page
     .locator('#advertising textarea')
     .fill('month,currency,pageViews,impressions,clicks,earnings\n2025-01,USD,100,80,1,10');

@@ -1,5 +1,7 @@
 # Production advertising rollout
 
+See the [manual unit and consent review kit](ADS_REVIEW.md) for Hostinger preparation, artifact generation, account steps, lab budgets and dashboard checks. These are not serving instructions.
+
 Production activation remains blocked pending the readiness checks below. See the
 [V2 strategy](V2_PLAN.md) and [agency implementation tasks](V2_IMPLEMENTATION_PLAN.md#phase-4-prepare-agency-advertising).
 This runbook covers operations. The only implemented agency mode is the

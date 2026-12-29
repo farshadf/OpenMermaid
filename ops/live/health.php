@@ -124,6 +124,31 @@ function opsHealthProbe(): array
     return opsHealthReport($results, time());
 }
 
+function adPageStatus(string $html): array
+{
+    return [
+        'ownership'=>preg_match('/<meta name="google-adsense-account" content="ca-pub-[0-9]{16}"/', $html) === 1,
+        'loader'=>str_contains($html,'pagead2.googlesyndication.com/pagead/js/adsbygoogle.js'),
+        'stripes'=>substr_count($html,'data-ad-placement="content-stripe"'),
+    ];
+}
+
+function adReadiness(): array
+{
+    $pages=[];
+    foreach (['home'=>'https://openmermaid.org/', 'guide'=>'https://openmermaid.org/guides/flowcharts/',
+              'template'=>'https://openmermaid.org/templates/flowchart-starter/',
+              'editor'=>'https://app.openmermaid.org/editor/'] as $name=>$url) {
+        $h=curl_init($url);
+        curl_setopt_array($h,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_TIMEOUT_MS=>1400,
+            CURLOPT_MAXFILESIZE=>256000,CURLOPT_FOLLOWLOCATION=>false,CURLOPT_PROXY=>'']);
+        $html=curl_exec($h);
+        $pages[$name]=curl_getinfo($h,CURLINFO_RESPONSE_CODE)===200 && $html && str_contains($html,'</html>')
+            ? adPageStatus($html) : null;
+    }
+    return $pages;
+}
+
 if (PHP_SAPI !== 'cli') {
     ini_set('display_errors', '0');
     header('Content-Type: application/json; charset=utf-8');
@@ -137,6 +162,11 @@ if (PHP_SAPI !== 'cli') {
     }
     try {
         $report = opsHealthProbe();
+        try {
+            $report['adPages'] = adReadiness();
+        } catch (Throwable $ignored) {
+            // A failed page sample is not evidence of a clean page.
+        }
         try {
             $handle = curl_init('https://openmermaid.org/api/telemetry/v1/template-counts');
             curl_setopt_array($handle, [CURLOPT_RETURNTRANSFER=>true, CURLOPT_TIMEOUT_MS=>3500,

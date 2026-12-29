@@ -55,6 +55,9 @@ if [ "$PUBLIC_TELEMETRY_MODE" = off ]; then
 fi
 export PUBLIC_AD_MODE=off
 package_candidate
+if [ "$PUBLIC_TELEMETRY_MODE" = off ]; then
+  cp -R dist "$evidence/control"
+fi
 control=$(sha256sum dist/openmermaid-artifact-manifest.json | cut -d ' ' -f1)
 unset PUBLIC_ADSENSE_VERIFICATION
 export PUBLIC_AD_MODE=agency
@@ -62,6 +65,10 @@ export PUBLIC_AD_PROVIDER=google-adsense
 export PUBLIC_ADSENSE_CLIENT=ca-pub-1234567890123456
 export PUBLIC_ADSENSE_SLOT=1234567890
 package_candidate
+if [ "$PUBLIC_TELEMETRY_MODE" = off ]; then
+  node scripts/ad-baseline.mjs dist "$evidence/control"
+  cp reports/ad-review/baseline.json "$evidence/"
+fi
 candidate=$(sha256sum dist/openmermaid-artifact-manifest.json | cut -d ' ' -f1)
 sh scripts/rehearse-advertising.sh "$(cat "$evidence/off.iid")" "$(cat "$evidence/agency.iid")" \
   "$control" "$candidate"

@@ -133,7 +133,58 @@ byId('clear').onclick = () => {
   remember();
   showOverview();
 };
+const adLab = card('Stripe performance', 'Waiting for evidence…');
+const adHealth = card('Advertising checks', 'Waiting for live checks…');
+byId('advertising').prepend(adHealth, adLab);
+function showAdHealth() {
+  const rows = ['home', 'guide', 'template', 'editor'].map((name) => {
+    const p = latest?.adPages?.[name];
+    if (!p) return [name, '—', '—', '—', 'Unavailable'];
+    const ok = p.ownership === (name === 'home') && !p.loader && p.stripes === 0;
+    return [
+      name,
+      p.ownership ? 'Present' : 'Absent',
+      p.loader ? 'Detected' : 'Absent',
+      p.stripes,
+      ok ? 'Expected' : 'Investigate',
+    ];
+  });
+  adHealth.replaceChildren(
+    el('h2', 'Advertising checks · verification only'),
+    el(
+      'p',
+      'Live HTML samples, not Google approval or delivery data. No ad loader or placement is expected before activation.',
+    ),
+    table(['Sample', 'Ownership', 'Loader', 'Stripes', 'Status'], rows),
+  );
+  if (rows.some((r) => r[4] === 'Investigate'))
+    problem += ' Unexpected advertising markup. Check Advertising.';
+}
 function showEvidence(e) {
+  const lab = e.advertising;
+  adLab.replaceChildren(el('h2', 'Stripe performance · local simulation'));
+  if (lab?.rows?.length)
+    adLab.append(
+      el(
+        'p',
+        date(lab.at) +
+          ' · ' +
+          (lab.passed ? 'Within lab budgets' : 'Review budget overrun') +
+          ' · Three runs per layout. Median LCP and maximum summed layout shift. No Google traffic.',
+      ),
+      table(
+        ['Page', 'Width', 'Off LCP', 'Stripe LCP', 'Off shift', 'Stripe shift'],
+        lab.rows.map((r) => [
+          r.path.split('/')[1],
+          r.width,
+          r.baseMs + ' ms',
+          r.testMs + ' ms',
+          r.baseShift,
+          r.testShift,
+        ]),
+      ),
+    );
+  else adLab.append(el('p', 'No matched baseline for this artifact.'));
   const labs = el('div'),
     select = el('select');
   const routes = [...new Set(e.lighthouse.map((x) => x.route))].sort();
@@ -304,6 +355,7 @@ async function refresh() {
         el('p', 'Live counts unavailable or stale.'),
       );
     }
+    showAdHealth();
     showOverview();
     byId('notice').textContent = latest
       ? 'Hostinger origin checks · ' +

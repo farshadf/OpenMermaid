@@ -300,6 +300,50 @@ export async function releasesFrom(reports, alerts) {
   return [...deployed.sort((a, b) => b.at.localeCompare(a.at)), ...packages];
 }
 
+export function adEvidence(raw, manifest) {
+  if (
+    !manifest ||
+    raw?.control !== manifest ||
+    !hash(raw.candidate) ||
+    !Number.isFinite(Date.parse(raw.at)) ||
+    !Array.isArray(raw.rows) ||
+    raw.rows.length !== 6
+  )
+    return null;
+  const rows = [];
+  for (const path of ['/guides/flowcharts/', '/templates/flowchart-starter/']) {
+    for (const width of [390, 710, 1440]) {
+      const row = raw.rows.find((r) => r?.path === path && r.width === width);
+      if (
+        !row ||
+        ![row.off, row.simulated].every(
+          (x) => Number.isFinite(x?.lcp) && x.lcp > 0 && Number.isFinite(x.shifts) && x.shifts >= 0,
+        )
+      )
+        return null;
+      const { off, simulated } = row;
+      rows.push({
+        path,
+        width,
+        baseMs: off.lcp,
+        testMs: simulated.lcp,
+        baseShift: off.shifts,
+        testShift: simulated.shifts,
+      });
+    }
+  }
+  return {
+    at: new Date(raw.at).toISOString(),
+    rows,
+    passed: rows.every(
+      (r) =>
+        Math.max(r.baseMs, r.testMs) <= 2500 &&
+        Math.max(r.baseShift, r.testShift) <= 0.1 &&
+        r.testShift - r.baseShift <= 0.01,
+    ),
+  };
+}
+
 export async function collectEvidence(registryEnabled = false) {
   const reports = join(root, 'reports');
   const pkg = await json(join(root, 'package.json'));
@@ -316,6 +360,8 @@ export async function collectEvidence(registryEnabled = false) {
     alerts.push('Local build missing or failed manifest verification.');
   }
   const releases = await releasesFrom(reports, alerts);
+  const advertising = adEvidence(await json(join(reports, 'ad-review', 'baseline.json')), manifest);
+  if (advertising && !advertising.passed) alerts.push('Simulated ad performance exceeded budget.');
   const images = [];
   for (const name of ['static', 'collector']) {
     const row = scanRow(await json(join(reports, 'v2-rc1', name, 'grype.json')), name);
@@ -343,6 +389,7 @@ export async function collectEvidence(registryEnabled = false) {
     commit,
     dirty,
     manifest,
+    advertising,
     releases,
     lighthouse,
     crux,
