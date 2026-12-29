@@ -1,0 +1,874 @@
+[
+  {
+    "commit": "48924749734ec52d364bf43a1e7b78e843ae1ff9",
+    "manifestSha256": "e8a70badf60037719fc47394ec202ddb0cb1846ad65454778c36c1e7c4d6fb6d",
+    "profile": {
+      "latencyMs": 0,
+      "mbps": 0
+    },
+    "engine": "chromium",
+    "version": "149.0.7827.55",
+    "results": [
+      {
+        "variant": "full",
+        "family": "flowchart",
+        "live": 598,
+        "taskMs": 411,
+        "requests": 1,
+        "gzip": 964693,
+        "warm": 462,
+        "switch_sequence": 321,
+        "switch_gantt": 230,
+        "switch_flowchart": 348,
+        "totalBytes": 964693,
+        "complex": 943,
+        "unknown": 244
+      },
+      {
+        "variant": "split",
+        "family": "flowchart",
+        "live": 536,
+        "taskMs": 433,
+        "requests": 11,
+        "gzip": 247474,
+        "warm": 297,
+        "switch_sequence": 238,
+        "switch_gantt": 297,
+        "switch_flowchart": 247,
+        "totalBytes": 296459,
+        "complex": 915,
+        "unknown": 322
+      },
+      {
+        "variant": "full",
+        "family": "sequence",
+        "live": 385,
+        "taskMs": 266,
+        "requests": 1,
+        "gzip": 964693,
+        "warm": 238
+      },
+      {
+        "variant": "split",
+        "family": "sequence",
+        "live": 317,
+        "taskMs": 214,
+        "requests": 4,
+        "gzip": 227785,
+        "warm": 220
+      },
+      {
+        "variant": "full",
+        "family": "gantt",
+        "live": 426,
+        "taskMs": 303,
+        "requests": 1,
+        "gzip": 964693,
+        "warm": 261
+      },
+      {
+        "variant": "split",
+        "family": "gantt",
+        "live": 274,
+        "taskMs": 225,
+        "requests": 2,
+        "gzip": 211952,
+        "warm": 142
+      },
+      {
+        "variant": "split",
+        "family": "flowchart",
+        "live": 377,
+        "taskMs": 268,
+        "requests": 11,
+        "gzip": 247474,
+        "warm": 173,
+        "switch_sequence": 258,
+        "switch_gantt": 173,
+        "switch_flowchart": 182,
+        "totalBytes": 296459,
+        "complex": 515,
+        "unknown": 331
+      },
+      {
+        "variant": "full",
+        "family": "flowchart",
+        "live": 469,
+        "taskMs": 363,
+        "requests": 1,
+        "gzip": 964693,
+        "warm": 355,
+        "switch_sequence": 251,
+        "switch_gantt": 214,
+        "switch_flowchart": 215,
+        "totalBytes": 964693,
+        "complex": 766,
+        "unknown": 213
+      },
+      {
+        "variant": "split",
+        "family": "sequence",
+        "live": 442,
+        "taskMs": 358,
+        "requests": 4,
+        "gzip": 227785,
+        "warm": 210
+      },
+      {
+        "variant": "full",
+        "family": "sequence",
+        "live": 518,
+        "taskMs": 311,
+        "requests": 1,
+        "gzip": 964693,
+        "warm": 388
+      },
+      {
+        "variant": "split",
+        "family": "gantt",
+        "live": 375,
+        "taskMs": 282,
+        "requests": 2,
+        "gzip": 211952,
+        "warm": 412
+      },
+      {
+        "variant": "full",
+        "family": "gantt",
+        "live": 395,
+        "taskMs": 272,
+        "requests": 1,
+        "gzip": 964693,
+        "warm": 300
+      },
+      {
+        "variant": "full",
+        "family": "flowchart",
+        "live": 539,
+        "taskMs": 382,
+        "requests": 1,
+        "gzip": 964693,
+        "warm": 359,
+        "switch_sequence": 245,
+        "switch_gantt": 299,
+        "switch_flowchart": 331,
+        "totalBytes": 964693,
+        "complex": 862,
+        "unknown": 220
+      },
+      {
+        "variant": "split",
+        "family": "flowchart",
+        "live": 446,
+        "taskMs": 372,
+        "requests": 11,
+        "gzip": 247474,
+        "warm": 216,
+        "switch_sequence": 296,
+        "switch_gantt": 231,
+        "switch_flowchart": 215,
+        "totalBytes": 296459,
+        "complex": 865,
+        "unknown": 339
+      },
+      {
+        "variant": "full",
+        "family": "sequence",
+        "live": 447,
+        "taskMs": 325,
+        "requests": 1,
+        "gzip": 964693,
+        "warm": 321
+      },
+      {
+        "variant": "split",
+        "family": "sequence",
+        "live": 578,
+        "taskMs": 469,
+        "requests": 4,
+        "gzip": 227785,
+        "warm": 177
+      },
+      {
+        "variant": "full",
+        "family": "gantt",
+        "live": 850,
+        "taskMs": 268,
+        "requests": 1,
+        "gzip": 964693,
+        "warm": 270
+      },
+      {
+        "variant": "split",
+        "family": "gantt",
+        "live": 452,
+        "taskMs": 339,
+        "requests": 2,
+        "gzip": 211952,
+        "warm": 199
+      },
+      {
+        "variant": "split",
+        "family": "flowchart",
+        "live": 536,
+        "taskMs": 423,
+        "requests": 11,
+        "gzip": 247474,
+        "warm": 263,
+        "switch_sequence": 273,
+        "switch_gantt": 199,
+        "switch_flowchart": 215,
+        "totalBytes": 296459,
+        "complex": 813,
+        "unknown": 325
+      },
+      {
+        "variant": "full",
+        "family": "flowchart",
+        "live": 571,
+        "taskMs": 407,
+        "requests": 1,
+        "gzip": 964693,
+        "warm": 389,
+        "switch_sequence": 216,
+        "switch_gantt": 230,
+        "switch_flowchart": 231,
+        "totalBytes": 964693,
+        "complex": 964,
+        "unknown": 115
+      },
+      {
+        "variant": "split",
+        "family": "sequence",
+        "live": 514,
+        "taskMs": 400,
+        "requests": 4,
+        "gzip": 227785,
+        "warm": 247
+      },
+      {
+        "variant": "full",
+        "family": "sequence",
+        "live": 581,
+        "taskMs": 389,
+        "requests": 1,
+        "gzip": 964693,
+        "warm": 426
+      },
+      {
+        "variant": "split",
+        "family": "gantt",
+        "live": 494,
+        "taskMs": 335,
+        "requests": 2,
+        "gzip": 211952,
+        "warm": 333
+      },
+      {
+        "variant": "full",
+        "family": "gantt",
+        "live": 532,
+        "taskMs": 396,
+        "requests": 1,
+        "gzip": 964693,
+        "warm": 493
+      },
+      {
+        "variant": "full",
+        "family": "flowchart",
+        "live": 595,
+        "taskMs": 436,
+        "requests": 1,
+        "gzip": 964693,
+        "warm": 299,
+        "switch_sequence": 220,
+        "switch_gantt": 198,
+        "switch_flowchart": 231,
+        "totalBytes": 964693,
+        "complex": 781,
+        "unknown": 196
+      },
+      {
+        "variant": "split",
+        "family": "flowchart",
+        "live": 514,
+        "taskMs": 418,
+        "requests": 11,
+        "gzip": 247474,
+        "warm": 229,
+        "switch_sequence": 243,
+        "switch_gantt": 253,
+        "switch_flowchart": 333,
+        "totalBytes": 296459,
+        "complex": 933,
+        "unknown": 355
+      },
+      {
+        "variant": "full",
+        "family": "sequence",
+        "live": 530,
+        "taskMs": 379,
+        "requests": 1,
+        "gzip": 964693,
+        "warm": 356
+      },
+      {
+        "variant": "split",
+        "family": "sequence",
+        "live": 552,
+        "taskMs": 468,
+        "requests": 4,
+        "gzip": 227785,
+        "warm": 280
+      },
+      {
+        "variant": "full",
+        "family": "gantt",
+        "live": 468,
+        "taskMs": 336,
+        "requests": 1,
+        "gzip": 964693,
+        "warm": 340
+      },
+      {
+        "variant": "split",
+        "family": "gantt",
+        "live": 526,
+        "taskMs": 405,
+        "requests": 2,
+        "gzip": 211952,
+        "warm": 256
+      }
+    ],
+    "fallback": {
+      "variant": "missing",
+      "family": "flowchart",
+      "live": 994,
+      "taskMs": 663,
+      "requests": 7,
+      "gzip": 1176272
+    }
+  },
+  {
+    "commit": "48924749734ec52d364bf43a1e7b78e843ae1ff9",
+    "manifestSha256": "e8a70badf60037719fc47394ec202ddb0cb1846ad65454778c36c1e7c4d6fb6d",
+    "profile": {
+      "latencyMs": 100,
+      "mbps": 4
+    },
+    "engine": "chromium",
+    "version": "149.0.7827.55",
+    "results": [
+      {
+        "variant": "full",
+        "family": "flowchart",
+        "live": 5069,
+        "taskMs": 2761,
+        "requests": 1,
+        "gzip": 964693,
+        "warm": 2595,
+        "switch_sequence": 781,
+        "switch_gantt": 840,
+        "switch_flowchart": 919,
+        "totalBytes": 964693,
+        "complex": 4247,
+        "unknown": 392
+      },
+      {
+        "variant": "split",
+        "family": "flowchart",
+        "live": 7155,
+        "taskMs": 4662,
+        "requests": 11,
+        "gzip": 247474,
+        "warm": 3480,
+        "switch_sequence": 970,
+        "switch_gantt": 1062,
+        "switch_flowchart": 949,
+        "totalBytes": 296459,
+        "complex": 3967,
+        "unknown": 3196
+      },
+      {
+        "variant": "full",
+        "family": "sequence",
+        "live": 3939,
+        "taskMs": 1618,
+        "requests": 1,
+        "gzip": 964693,
+        "warm": 1161
+      },
+      {
+        "variant": "split",
+        "family": "sequence",
+        "live": 2838,
+        "taskMs": 1753,
+        "requests": 4,
+        "gzip": 227785,
+        "warm": 890
+      },
+      {
+        "variant": "full",
+        "family": "gantt",
+        "live": 4233,
+        "taskMs": 1985,
+        "requests": 1,
+        "gzip": 964693,
+        "warm": 1002
+      },
+      {
+        "variant": "split",
+        "family": "gantt",
+        "live": 2865,
+        "taskMs": 1700,
+        "requests": 2,
+        "gzip": 211952,
+        "warm": 1043
+      },
+      {
+        "variant": "split",
+        "family": "flowchart",
+        "live": 3203,
+        "taskMs": 2101,
+        "requests": 11,
+        "gzip": 247474,
+        "warm": 892,
+        "switch_sequence": 725,
+        "switch_gantt": 924,
+        "switch_flowchart": 880,
+        "totalBytes": 296459,
+        "complex": 3511,
+        "unknown": 2410
+      },
+      {
+        "variant": "full",
+        "family": "flowchart",
+        "live": 4165,
+        "taskMs": 1788,
+        "requests": 1,
+        "gzip": 964693,
+        "warm": 1267,
+        "switch_sequence": 651,
+        "switch_gantt": 751,
+        "switch_flowchart": 584,
+        "totalBytes": 964693,
+        "complex": 3161,
+        "unknown": 390
+      },
+      {
+        "variant": "split",
+        "family": "sequence",
+        "live": 2796,
+        "taskMs": 1702,
+        "requests": 4,
+        "gzip": 227785,
+        "warm": 871
+      },
+      {
+        "variant": "full",
+        "family": "sequence",
+        "live": 4038,
+        "taskMs": 1676,
+        "requests": 1,
+        "gzip": 964693,
+        "warm": 948
+      },
+      {
+        "variant": "split",
+        "family": "gantt",
+        "live": 2566,
+        "taskMs": 1516,
+        "requests": 2,
+        "gzip": 211952,
+        "warm": 691
+      },
+      {
+        "variant": "full",
+        "family": "gantt",
+        "live": 3922,
+        "taskMs": 1626,
+        "requests": 1,
+        "gzip": 964693,
+        "warm": 854
+      },
+      {
+        "variant": "full",
+        "family": "flowchart",
+        "live": 4146,
+        "taskMs": 1809,
+        "requests": 1,
+        "gzip": 964693,
+        "warm": 1240,
+        "switch_sequence": 510,
+        "switch_gantt": 396,
+        "switch_flowchart": 481,
+        "totalBytes": 964693,
+        "complex": 2965,
+        "unknown": 208
+      },
+      {
+        "variant": "split",
+        "family": "flowchart",
+        "live": 2936,
+        "taskMs": 1704,
+        "requests": 11,
+        "gzip": 247474,
+        "warm": 1365,
+        "switch_sequence": 850,
+        "switch_gantt": 914,
+        "switch_flowchart": 795,
+        "totalBytes": 296459,
+        "complex": 2914,
+        "unknown": 2419
+      },
+      {
+        "variant": "full",
+        "family": "sequence",
+        "live": 4491,
+        "taskMs": 2415,
+        "requests": 1,
+        "gzip": 964693,
+        "warm": 1109
+      },
+      {
+        "variant": "split",
+        "family": "sequence",
+        "live": 3024,
+        "taskMs": 1944,
+        "requests": 4,
+        "gzip": 227785,
+        "warm": 1292
+      },
+      {
+        "variant": "full",
+        "family": "gantt",
+        "live": 4229,
+        "taskMs": 1975,
+        "requests": 1,
+        "gzip": 964693,
+        "warm": 1051
+      },
+      {
+        "variant": "split",
+        "family": "gantt",
+        "live": 2527,
+        "taskMs": 1447,
+        "requests": 2,
+        "gzip": 211952,
+        "warm": 1096
+      },
+      {
+        "variant": "split",
+        "family": "flowchart",
+        "live": 3092,
+        "taskMs": 1948,
+        "requests": 11,
+        "gzip": 247474,
+        "warm": 1163,
+        "switch_sequence": 763,
+        "switch_gantt": 880,
+        "switch_flowchart": 831,
+        "totalBytes": 296459,
+        "complex": 3817,
+        "unknown": 2972
+      },
+      {
+        "variant": "full",
+        "family": "flowchart",
+        "live": 4364,
+        "taskMs": 2120,
+        "requests": 1,
+        "gzip": 964693,
+        "warm": 1582,
+        "switch_sequence": 805,
+        "switch_gantt": 877,
+        "switch_flowchart": 878,
+        "totalBytes": 964693,
+        "complex": 3847,
+        "unknown": 375
+      },
+      {
+        "variant": "split",
+        "family": "sequence",
+        "live": 2805,
+        "taskMs": 1699,
+        "requests": 4,
+        "gzip": 227785,
+        "warm": 1024
+      },
+      {
+        "variant": "full",
+        "family": "sequence",
+        "live": 3575,
+        "taskMs": 1484,
+        "requests": 1,
+        "gzip": 964693,
+        "warm": 720
+      },
+      {
+        "variant": "split",
+        "family": "gantt",
+        "live": 1996,
+        "taskMs": 847,
+        "requests": 2,
+        "gzip": 211952,
+        "warm": 613
+      },
+      {
+        "variant": "full",
+        "family": "gantt",
+        "live": 3848,
+        "taskMs": 1546,
+        "requests": 1,
+        "gzip": 964693,
+        "warm": 834
+      },
+      {
+        "variant": "full",
+        "family": "flowchart",
+        "live": 4154,
+        "taskMs": 1907,
+        "requests": 1,
+        "gzip": 964693,
+        "warm": 1189,
+        "switch_sequence": 625,
+        "switch_gantt": 847,
+        "switch_flowchart": 798,
+        "totalBytes": 964693,
+        "complex": 3397,
+        "unknown": 376
+      },
+      {
+        "variant": "split",
+        "family": "flowchart",
+        "live": 3060,
+        "taskMs": 1936,
+        "requests": 11,
+        "gzip": 247474,
+        "warm": 1007,
+        "switch_sequence": 786,
+        "switch_gantt": 867,
+        "switch_flowchart": 745,
+        "totalBytes": 296459,
+        "complex": 3451,
+        "unknown": 2467
+      },
+      {
+        "variant": "full",
+        "family": "sequence",
+        "live": 5266,
+        "taskMs": 2768,
+        "requests": 1,
+        "gzip": 964693,
+        "warm": 1030
+      },
+      {
+        "variant": "split",
+        "family": "sequence",
+        "live": 2742,
+        "taskMs": 1916,
+        "requests": 4,
+        "gzip": 227785,
+        "warm": 915
+      },
+      {
+        "variant": "full",
+        "family": "gantt",
+        "live": 3834,
+        "taskMs": 1642,
+        "requests": 1,
+        "gzip": 964693,
+        "warm": 865
+      },
+      {
+        "variant": "split",
+        "family": "gantt",
+        "live": 2511,
+        "taskMs": 1473,
+        "requests": 2,
+        "gzip": 211952,
+        "warm": 845
+      }
+    ],
+    "fallback": {
+      "variant": "missing",
+      "family": "flowchart",
+      "live": 5263,
+      "taskMs": 2789,
+      "requests": 7,
+      "gzip": 1176272
+    }
+  },
+  {
+    "commit": "c315cf439faad0ce2e963e17fa06e1590e3a3075",
+    "manifestSha256": "e8a70badf60037719fc47394ec202ddb0cb1846ad65454778c36c1e7c4d6fb6d",
+    "profile": {
+      "latencyMs": 0,
+      "mbps": 0
+    },
+    "engine": "webkit",
+    "version": "26.5",
+    "results": [
+      {
+        "variant": "full",
+        "family": "flowchart",
+        "live": 3632,
+        "taskMs": null,
+        "requests": 1,
+        "gzip": 964693,
+        "warm": 1757,
+        "switch_sequence": 757,
+        "switch_gantt": 1183,
+        "switch_flowchart": 2090,
+        "totalBytes": 964693,
+        "complex": 10009,
+        "unknown": 232
+      },
+      {
+        "variant": "split",
+        "family": "flowchart",
+        "live": 2675,
+        "taskMs": null,
+        "requests": 11,
+        "gzip": 247474,
+        "warm": 1199,
+        "switch_sequence": 1302,
+        "switch_gantt": 930,
+        "switch_flowchart": 726,
+        "totalBytes": 296459,
+        "complex": 3054,
+        "unknown": 2345
+      },
+      {
+        "variant": "full",
+        "family": "sequence",
+        "live": 1685,
+        "taskMs": null,
+        "requests": 1,
+        "gzip": 964693,
+        "warm": 444
+      },
+      {
+        "variant": "split",
+        "family": "sequence",
+        "live": 1602,
+        "taskMs": null,
+        "requests": 4,
+        "gzip": 227785,
+        "warm": 564
+      },
+      {
+        "variant": "full",
+        "family": "gantt",
+        "live": 2071,
+        "taskMs": null,
+        "requests": 1,
+        "gzip": 964693,
+        "warm": 447
+      },
+      {
+        "variant": "split",
+        "family": "gantt",
+        "live": 1710,
+        "taskMs": null,
+        "requests": 2,
+        "gzip": 211952,
+        "warm": 688
+      }
+    ],
+    "fallback": {
+      "variant": "missing",
+      "family": "flowchart",
+      "live": 2679,
+      "taskMs": null,
+      "requests": 7,
+      "gzip": 1176272
+    }
+  },
+  {
+    "commit": "48924749734ec52d364bf43a1e7b78e843ae1ff9",
+    "manifestSha256": "e8a70badf60037719fc47394ec202ddb0cb1846ad65454778c36c1e7c4d6fb6d",
+    "profile": {
+      "latencyMs": 0,
+      "mbps": 0
+    },
+    "engine": "firefox",
+    "version": "151.0",
+    "results": [
+      {
+        "variant": "full",
+        "family": "flowchart",
+        "live": 2784,
+        "taskMs": null,
+        "requests": 1,
+        "gzip": 964693,
+        "warm": 1818,
+        "switch_sequence": 325,
+        "switch_gantt": 347,
+        "switch_flowchart": 360,
+        "totalBytes": 964693,
+        "complex": 1191,
+        "unknown": 314
+      },
+      {
+        "variant": "split",
+        "family": "flowchart",
+        "live": 1382,
+        "taskMs": null,
+        "requests": 11,
+        "gzip": 247474,
+        "warm": 1130,
+        "switch_sequence": 354,
+        "switch_gantt": 546,
+        "switch_flowchart": 454,
+        "totalBytes": 296459,
+        "complex": 1110,
+        "unknown": 1554
+      },
+      {
+        "variant": "full",
+        "family": "sequence",
+        "live": 1541,
+        "taskMs": null,
+        "requests": 1,
+        "gzip": 964693,
+        "warm": 1177
+      },
+      {
+        "variant": "split",
+        "family": "sequence",
+        "live": 1638,
+        "taskMs": null,
+        "requests": 4,
+        "gzip": 227785,
+        "warm": 1106
+      },
+      {
+        "variant": "full",
+        "family": "gantt",
+        "live": 1983,
+        "taskMs": null,
+        "requests": 1,
+        "gzip": 964693,
+        "warm": 1638
+      },
+      {
+        "variant": "split",
+        "family": "gantt",
+        "live": 1260,
+        "taskMs": null,
+        "requests": 2,
+        "gzip": 211952,
+        "warm": 1426
+      }
+    ],
+    "fallback": {
+      "variant": "missing",
+      "family": "flowchart",
+      "live": 3595,
+      "taskMs": null,
+      "requests": 7,
+      "gzip": 1176272
+    }
+  }
+]
