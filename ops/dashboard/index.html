@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Local operations · Open Mermaid</title>
+    <link rel="stylesheet" href="./panel.css" />
+    <script defer src="./panel.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap bar">
+        <strong><span class="mark" aria-hidden="true">OM</span> Open Mermaid</strong>
+        <a id="guide" href="/guide" hidden>Operator guide ↗</a>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="bar">
+        <div>
+          <h1>Local operations</h1>
+          <p id="intro">Nothing on this panel deploys the site.</p>
+        </div>
+        <button id="refresh" type="button" hidden>Refresh status</button>
+      </div>
+      <p role="status" id="status">Reading local status…</p>
+      <p role="alert" id="error"></p>
+      <noscript>Enable JavaScript to read local status and run checks.</noscript>
+      <div class="layout">
+        <div>
+          <section aria-labelledby="local-heading">
+            <h2 id="local-heading">Local checks</h2>
+            <div id="local"></div>
+          </section>
+          <section aria-labelledby="network-heading">
+            <h2 id="network-heading">Network checks</h2>
+            <p id="network-info"></p>
+            <div id="network"></div>
+          </section>
+        </div>
+        <aside aria-label="Release information">
+          <section>
+            <h2>Checkout</h2>
+            <dl id="checkout"></dl>
+          </section>
+          <section>
+            <h2>Local artifact</h2>
+            <dl id="artifact"></dl>
+          </section>
+          <section>
+            <h2>Staged packages</h2>
+            <ul id="packages"></ul>
+          </section>
+        </aside>
+      </div>
+    </main>
+    <template id="check">
+      <article>
+        <div class="bar">
+          <h3></h3>
+          <span class="badge"></span>
+        </div>
+        <p class="help"></p>
+        <ul></ul>
+        <details>
+          <summary>Check output</summary>
+          <pre></pre>
+        </details>
+        <div class="bar">
+          <button type="button"></button>
+          <small></small>
+        </div>
+      </article>
+    </template>
+  </body>
+</html>
