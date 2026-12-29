@@ -174,3 +174,60 @@ The primary checkout served the default build from `f244d7e`, manifest `16ecc33d
 - Local Chromium screenshots in `reports/v3-review/16ecc33/` cover the catalogue at 1280 and 320 px and the purchase form and preview at 320 px. The desktop first row has four distinct examples. Narrow-screen navigation scrolls to About with Tab and back with a simulated swipe, but the partly visible next label is easy to miss. The mobile form keeps both actions visible. The preview fits, but fine text needs zoom. Review those points on a real phone. These screenshots and internal walkthroughs are not participant results.
 
 Before expanding or releasing, finish browser and performance qualification, [task review](V3_TASK_REGISTER.md), [independent trials](V3_PILOT.md), manual accessibility and actual device checks. No change to release authorization.
+
+## Discovery and preview checks, 2026-12-29
+
+- At `105be0d`, the default manifest was `3e1cc6ad6c7e93d09a031473bcb906eabeb40e22235a062e27190e83f301a71f`. All 39 static Lighthouse observations (13 routes, three runs each) scored 100 in all four categories. Maximum LCP was 1,541 ms and CLS was zero. The editor scored 100, 100 and 97 for performance and 100 in the other categories. The interactive job stopped after the first diagnostics-page result. Do not treat it as a completed run or as evidence for later CSS.
+- In the narrow-screen review of the 20 guided examples, the session diagram had overlapping transition labels. `258dea0` replaces its self-loop with an explicit timer reset, updates the form, exercise, source, SVG and thumbnail together, and checks label bounds at 1, 30 and 1,440 minutes. At 320 px the primary navigation now exposes all six links. The no-script check covers 320, 390, 576, 577, 768 and 769 px with a 44 px minimum target. The shared discovery fixture covers 57 unambiguous phrases across all 20 tasks plus syntax directives, aliases and ambiguous searches.
+- The default build for those changes (`c3f93962d9a609d2d8ae10339b2be23a67012f286fd1339b76bdfd6e2c4ebfe8`) passed 61 focused Chromium/Firefox tests and 56 desktop/mobile WebKit tests with 15 skips. The session bounds test passed in all four projects. Local screenshots: `output/playwright/om55-catalogue-320.png` and `output/playwright/om55-session-320.png`.
+- `272b5aa` removes the permanent compositing hint that blurred enlarged text in Chromium. A clean default checkout passed the frozen offline install, `pnpm check` (658 tests), all 66 static examples, metadata, budgets, independence, artifact verification, manifest contract and reproducibility. Two consecutive builds produced the same 328 records, manifest `e3571e76844cbee09809daef0b97367c2262e7b3949eccdb978a5b4955a1b9bc`. The eager catalogue graph measured 13,914 raw / 5,772 gzip bytes.
+- On that clean build, 24 focused preview checks passed with 12 project skips. Coverage included 320 px reflow, resize, automatic Gantt fit, hidden-tab geometry, touch pan and pinch, wheel, zoom, reset and fullscreen. At 1280 × 840 a Chromium walkthrough zoomed from 260% to 312% and Fit returned to 260% with sharp text. See local capture `output/playwright/v3-272b5aa-session-fit.png`. These checks are not a full release suite or a human trial.
+- The same build passed dependency licenses (1,175 versions, 130 production) and SBOM validation. Interactive Lighthouse completed all six runs. Editor performance was 99/100/100, diagnostics 100/100/100. Accessibility, best practices and SEO were 100 throughout. Maximum LCP was 1,583 ms for the editor and 941 ms for diagnostics. All six measured zero CLS.
+
+## Live search and retained thumbnails, 2026-12-29
+
+The earlier build missed 100 ms at 4× CPU slowdown: search p95 was 205.6 ms at 100 simulated entries and 124.2 ms at 200 while dependency reporting ran. With the additional synchronous timing from `19e3099` and the machine quiet, 100 passed at 69.6 ms but 200 still took 108.5 and 108.8 ms. Removing card containers produced no consistent advantage on alternating runs and was discarded. The unchanged reference varied between 50.7 and 112.4 ms.
+
+`1769116` retains groups and still-matching cards in place when results narrow. An alternating 200-entry run measured 66.5 ms on the candidate, 112.4 ms on the reference, then 67.8 ms on the candidate. These are individual local runs, not a guaranteed percentage improvement. The gate still measures the entire interaction, not just event dispatch.
+
+The clean noindex build passed 658 unit tests, metadata, 66 static examples, budgets, independence and all 328 artifact records. Manifest: `9297aa02a57c181c2537098552a356bd0b42f3eaebde58405a071513abc87509`. The 81-page site is 8,394,891 bytes. Catalogue interaction: 14,259 raw / 5,887 gzip bytes. Run `pnpm performance:studio --entries=100` and then `--entries=200` with no other build or test running. Reports in `reports/v3-performance/` use the manifest prefix and timestamps 1798541543016 and 1798541554406.
+
+| Entries | Search p95 | Finder answer p95 | Cold Finder | Picker open | Catalogue / picker index gzip | Maximum counts |
+| ------- | ---------- | ----------------- | ----------- | ----------- | ----------------------------- | -------------- |
+| 100     | 55.8 ms    | 34.5 ms           | 82.8 ms     | 509 ms      | 34,233 / 21,803 B             | 3,554 B        |
+| 200     | 71.4 ms    | 33.8 ms           | 98.2 ms     | 570 ms      | 58,457 / 44,110 B             | 7,670 B        |
+
+Each run used 50 searches and 50 answers. The catalogue started with 28 requests including 16 images and the picker with 31 including 26. At 200 entries, first live preview took 1,343 ms and four edits took 173–193 ms. The stress fixtures are not published examples.
+
+The catalogue browser suite used a separate checkout with identical public assets and only a different generated editor island UID. Manifest: `684543ef138959906590353d88f688adf9ee8016933f8db9488f691ef1d2951f`. The initial runner stalled probing unused ports. Using a verified running preview, Chromium/Firefox passed 33 tests with one skip and desktop/mobile WebKit passed 32 with two skips. The new test failed on the old grid and passed in all four projects. At 390 px, narrowing “api” to “api retry” kept the preview attached. Escape returned focus to its thumbnail. Local screenshot: `output/playwright/v3-narrowing-390.png`.
+
+### Local split-host packages at `1769116`
+
+Built the [three Hostinger profiles](HOSTINGER.md) with ads off. Ran metadata, independence, artifact integrity, `node scripts/test-hostinger.mjs --apache --browser` and `node scripts/package-hostinger.mjs` on each. All passed, including HTTP/HTTPS routing, browser rendering, local reload, SVG and PNG export, legacy share and package rejection. The counts build also passed `tests/hostinger-usage.php` with PHP 8.5 and PDO SQLite.
+
+The update and rollback check supplied the previous receipt pair to `OM_PREVIOUS_PACKAGE`. It kept 88 prior files on update and 225 candidate files on restore. The picker, Finder, form and saved draft remained usable across both switches. This checks local packages only. It does not change either host or verify live caches, credentials, publisher approval or private counts.
+
+The pair is the SHA-256 of the exact `package.json` bytes. The public and editor digests are SHA-256 of `JSON.stringify(inventory.files.filter(file => file.host === hostname))` in inventory order. Recomputed all four pairs and verified the SHA-256 of every referenced file on disk. Use the pair IDs, not the per-host digests, for the [rollback rehearsal](HOSTINGER.md#rehearse-an-update-and-rollback).
+
+- **Counts and ownership** (245 public / 178 editor files)
+  - Pair: `bbbaccf0d22bd6fee2a88411b2c8820da8286f16080e145f0f68149bf1d493df`
+  - Manifest: `dbc3bba91bf2a3f063a0fdcafc14e4ded582fead6b7c8d258a8a7601dafe5ea1`
+  - Public: `6d95fa990c0c7c09a3e405a1ccfb959bb01eb8a0aa7e4a4508e43654b7f6ba63`
+  - Editor: `1beca9fe4288017fa2a2ecbb282cd6afa0a2f239a7ae938bf78c2ae0b960ed59`
+- **Static fallback** (234 public / 168 editor files)
+  - Pair: `8f012a1d4951643802135ea2fe6421ac1498ff5381f245df309e7f1b5784c3db`
+  - Manifest: `179f1f2b1adcedbc53658209e39340fe311411c45ca1d9fe735ba8a8ea4e0801`
+  - Public: `552c90bfe316ea5cea32f06b771b199993468f69d71298efc1fb9873c6cd54c6`
+  - Editor: `7fd244d01f59228ab2b29b04a1f3c6a2eb7fe19784c3af93ae7f3c7effe1dd0a`
+- **Private test** (234 public / 168 editor files)
+  - Pair: `a1f8f71ad870493f5f5e8b7cbb3c0401e089d8d268a6a03db04999e40cfafe1b`
+  - Manifest: `ae8f04b1af2bae5e6051e71d3d3260a0a6ec12e7a30e6aa3576d8081f330005b`
+  - Public: `634d26d19d014cd85584d01b67fb23249da3073f8923b25c5d6df9ec8f734753`
+  - Editor: `e0a5906081d718ed58cb0f6bfa6951adcc4fda37594a93b9ecffdf4832bb1c40`
+- **Previous receipt** (151 public / 99 editor files)
+  - Pair: `7668359839319dc54caa92fc6a9dd10db8076cc1cde812ed4949d756cbae7be0`
+  - Manifest: `1397aaae9bd6433ff7040cf4285d63d9050fc1165156e965f23482ed86d1e59e`
+  - Public: `112351f83be89d1d0afee9ca1f1787ec801290b1f7cdd0c7a307406a69718aa0`
+  - Editor: `1280113f03f6e53491537573049b90103465fd3eca2175639bd3dc5f6f7f9d44`
+
+Release owner approval, independent participant results, batch reviews, assistive technology, physical iOS, final performance comparison and full browser qualification remain open. No deployment or catalogue expansion authorized by these results.

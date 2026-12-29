@@ -53,3 +53,15 @@ Automation does not replace manual review.
 8. Exported SVG and PNG reviewed with their final background and text alternative.
 
 Record browser/assistive-technology versions and unresolved limitations in the release evidence.
+
+### Templates Studio walkthrough
+
+Use the [trial build](V3_PILOT.md) with synthetic data. This is a reviewer checklist, not a script to give to first-time participants. Record the revision, browser, device, assistive technology, observed result and first failing step for each pass.
+
+1. At 400% browser zoom on a 1280 px window, tab through the six navigation links. Check that the focused link remains visible. Search for `rollback plan`, open the procedure and return. Confirm the result and thumbnail still describe the same diagram.
+2. With a screen reader, clear the search and open **Help me choose**. Answer, go back, skip and show matches. Check that the question, selected answer, result count and alternatives are understandable without seeing the images. Exit and check focus and the previous catalogue state.
+3. Use the sign-in examples to compare a sequence and a decision. Read the question, trade-off and source without a pointer. In the session example, set the length to 0, correct it to 15 and turn off renewal. Confirm that the invalid value is explained, the corrected preview has no renewal path and switching tabs does not lose the edit.
+4. On iOS Safari, repeat the form at narrow width with VoiceOver. Reach preview, zoom, Fit, download and cancel without a gesture that requires two fingers. Check that the software keyboard does not trap focus or hide the current field. Turn VoiceOver off and verify pinch and drag separately.
+5. In forced colors and reduced motion, review the threshold example at 749 and 750 with a 750 cutoff. Verify the decision and the selected tab without relying on color. Cancel the modified form and check that the prior document remains unchanged.
+
+Keep actual hardware, browser emulation and automated axe results separate. A missing device or assistive technology is an untested case.

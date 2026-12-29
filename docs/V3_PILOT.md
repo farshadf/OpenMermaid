@@ -1,6 +1,8 @@
 # Templates Studio task trials
 
-Use five people who have never used Templates Studio. Give each a fresh browser profile on the same candidate. Do not show the editor or explain the controls first. Keep the answer key out of view. Use only synthetic data and record no identifying details.
+Use five people who have never used Templates Studio **per task** (15 different people for all three cards). Give each a fresh browser profile on the same candidate. Do not show the editor or explain the controls first. Keep the answer key out of view. Use only synthetic data and record no identifying details.
+
+Before the first session, run `pnpm test:artifact` in the built checkout. Record `git rev-parse HEAD` and `sha256sum dist/openmermaid-artifact-manifest.json`. Serve that directory with `pnpm preview --host 127.0.0.1 --port 4381`. If a preview is already running, compare its manifest digest with the local one before using it. Do not rebuild or switch versions during a trial.
 
 ## Participant cards
 
