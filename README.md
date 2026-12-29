@@ -8,6 +8,11 @@ runtime CDN.
 
 > V2 is under verification. The [release checklist](docs/RELEASE_CHECKLIST.md) covers name, domain, and launch approvals. Production advertising is disabled.
 
+## V3 plans
+
+- [Templates Studio product direction](docs/V3_PLAN.md) describes Diagram Finder and guided customization without an AI backend.
+- [V3 implementation plan](docs/V3_IMPLEMENTATION_PLAN.md) covers the release planning pilot, the first 20 guided templates, catalogue growth, and release checks. Start with V3-01.
+
 ## V2 plans
 
 - [V2 strategy and service review](docs/V2_PLAN.md) records the performance baseline, business assumptions, and six delivery phases.
