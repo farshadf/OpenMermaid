@@ -1,9 +1,15 @@
 import { createHash } from 'node:crypto';
 import { readFile, readdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
+import mermaidPackage from 'mermaid/package.json' with { type: 'json' };
 
 import { guides } from '../src/data/guides.ts';
 import { diagramTemplates } from '../src/data/templates.ts';
+import { MERMAID_VERSION } from '../src/lib/documents/constants.ts';
+
+if (mermaidPackage.version !== MERMAID_VERSION) {
+  throw new Error('The document version must match the installed Mermaid runtime.');
+}
 
 const workspace = resolve(import.meta.dirname, '..');
 const examples = [
@@ -24,7 +30,7 @@ function sourceDigest(source) {
 const editorAssets = new Map();
 for (const example of examples) {
   const contents = await readFile(resolve(workspace, example.relativePath), 'utf8');
-  const expectedHeader = `<!-- OpenMermaid source-sha256:${sourceDigest(example.source)} mermaid:11.16.0 -->`;
+  const expectedHeader = `<!-- OpenMermaid source-sha256:${sourceDigest(example.source)} mermaid:${MERMAID_VERSION} -->`;
   if (!contents.startsWith(expectedHeader)) {
     throw new Error(`${example.relativePath} is stale; run pnpm examples:generate.`);
   }

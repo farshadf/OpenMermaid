@@ -1,6 +1,6 @@
 import type { DiagramAppearance } from './contracts';
 
-export const MERMAID_VERSION = '11.16.0';
+export const MERMAID_VERSION = '11.16.1';
 export const MAX_DOCUMENT_ID_LENGTH = 128;
 export const MAX_DOCUMENT_TITLE_LENGTH = 200;
 export const MAX_DOCUMENT_SOURCE_LENGTH = 50_000;
