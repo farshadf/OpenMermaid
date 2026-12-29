@@ -147,6 +147,22 @@ export class RendererFrameClient {
     return this.lastValidResultValue;
   }
 
+  invalidate(revision: number): void {
+    if (this.disposed || revision <= this.latestRenderRevision) return;
+    this.latestRenderRevision = revision;
+    // The iframe may still be processing the previous revision during debounce.
+    if (!this.pending.size) return;
+    this.iframe.contentWindow?.postMessage(
+      createRendererRequest({
+        sessionId: this.sessionIdValue,
+        requestId: createOpaqueId(),
+        revision,
+        operation: 'invalidate',
+      }),
+      '*',
+    );
+  }
+
   async render(input: {
     source: string;
     theme?: MermaidTheme;
@@ -160,6 +176,8 @@ export class RendererFrameClient {
       );
     }
     this.latestRenderRevision = Math.max(this.latestRenderRevision, input.revision);
+    const sanitizer = import('./sanitize');
+    void sanitizer.catch(() => undefined);
     const response = await this.request({
       operation: 'render',
       source: input.source,
@@ -174,7 +192,7 @@ export class RendererFrameClient {
     }
 
     // Re-sanitize at the trust boundary before exposing data to copy/download helpers.
-    const { sanitizeSvg } = await import('./sanitize');
+    const { sanitizeSvg } = await sanitizer;
     // The first sanitizer import may require a network turn. A newer edit can
     // become authoritative, or the isolated realm can be replaced, while that
     // optional chunk is loading.
@@ -184,12 +202,15 @@ export class RendererFrameClient {
     if (response.revision < this.latestRenderRevision) {
       throw new RendererOperationError('stale', response.revision, 'A newer preview is available.');
     }
+    const started = performance.now();
     const result: RendererRenderResult = {
       revision: response.revision,
       ...(response.payload.diagramType ? { diagramType: response.payload.diagramType } : {}),
       svg: sanitizeSvg(response.payload.svg),
     };
     this.lastValidResultValue = result;
+    performance.clearMeasures('openmermaid:parent-sanitize');
+    performance.measure('openmermaid:parent-sanitize', { start: started });
     this.lastValidInput = {
       source: input.source,
       theme: input.theme ?? 'default',
@@ -417,7 +438,11 @@ export class RendererFrameClient {
     clearTimeout(pending.timer);
     this.pending.delete(response.requestId);
 
-    if (response.kind === 'error') {
+    if (pending.operation === 'render' && response.revision < this.latestRenderRevision) {
+      pending.reject(
+        new RendererOperationError('stale', response.revision, 'A newer preview was requested.'),
+      );
+    } else if (response.kind === 'error') {
       pending.reject(
         new RendererOperationError(
           response.payload.code,

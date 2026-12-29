@@ -133,6 +133,31 @@ describe('RendererFrameClient trust boundary', () => {
     await expect(newer).rejects.toThrow(/disposed/iu);
   });
 
+  it('invalidates obsolete failures while the next edit is still debouncing', async () => {
+    const iframe = createFrame();
+    const client = new RendererFrameClient({ iframe });
+    const postMessage = captureRequests(iframe);
+    announceReady(iframe, client);
+    const older = client.render({ source: 'broken', revision: 4 });
+    const request = await latestRequest(postMessage);
+    client.invalidate(5);
+    expect(await latestRequest(postMessage)).toMatchObject({
+      operation: 'invalidate',
+      revision: 5,
+      payload: {},
+    });
+    dispatchFromFrame(iframe, {
+      ...responseEnvelope(client),
+      kind: 'error',
+      requestId: request.requestId,
+      revision: 4,
+      operation: 'render',
+      payload: { code: 'invalid-source', message: 'Old error' },
+    });
+    await expect(older).rejects.toMatchObject({ code: 'stale', revision: 4 });
+    client.dispose();
+  });
+
   it('rechecks staleness after the lazy sanitizer boundary', async () => {
     const iframe = createFrame();
     const client = new RendererFrameClient({ iframe });

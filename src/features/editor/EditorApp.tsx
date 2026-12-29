@@ -54,6 +54,7 @@ import { TemplateDialog } from './TemplateDialog';
 import { VolatileDiagramRepository } from './VolatileDiagramRepository';
 import { useColorScheme } from './useColorScheme';
 import { usePaneResize } from './usePaneResize';
+import { parseLaunch, consumedLaunch, resolveExample, type EditorTool } from './launch';
 
 type MobilePane = 'source' | 'preview';
 type StorageMode = 'indexeddb' | 'volatile';
@@ -150,6 +151,11 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
   const [renderError, setRenderError] = useState<Error>();
   const [renderRevision, setRenderRevision] = useState(0);
   const [rendererActive, setRendererActive] = useState(false);
+  const [typing, setTyping] = useState(false);
+  const [composing, setComposing] = useState(false);
+  const [tool, setTool] = useState<EditorTool>();
+  const [exampleDigest, setExampleDigest] = useState<string>();
+  const [retryLaunch, setRetryLaunch] = useState(false);
   const [pngScale, setPngScale] = useState<PngScale>(2);
   const [exportBusy, setExportBusy] = useState(false);
   const [conflict, setConflict] = useState<ConflictState>();
@@ -238,7 +244,10 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
     });
   }, []);
 
-  const invalidateRenderedOutput = useCallback(() => {
+  const invalidateRenderedOutput = useCallback((isTyping = false) => {
+    setTyping(isTyping);
+    if (!isTyping) setComposing(false);
+    setExampleDigest(undefined);
     renderRevisionRef.current += 1;
     setRenderRevision(renderRevisionRef.current);
     setSanitizedSvg(undefined);
@@ -252,6 +261,14 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
     let persistWhenHidden: (() => void) | undefined;
 
     const initialize = async () => {
+      const url = new URL(location.href);
+      const launch = parseLaunch(url);
+      const requestedExample =
+        launch.kind === 'template' || launch.kind === 'guide'
+          ? import('./example-index')
+              .then(({ exampleIndex }) => resolveExample(launch, exampleIndex))
+              .catch(() => null)
+          : undefined;
       let repository: EditorRepository = new IndexedDbDiagramRepository();
       let mode: StorageMode = 'indexeddb';
       let initialDocuments: DiagramDocumentV1[];
@@ -322,55 +339,63 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
         }
       }
 
-      if (/^#v\d+:/u.test(location.hash)) {
+      const consumeLaunch = () => history.replaceState(null, '', consumedLaunch(url));
+      if (launch.kind === 'share') {
         try {
           const { decodeShareHash } = await import('@lib/share/codec');
           const shared = shareEnvelopeToDocument(decodeShareHash(location.hash));
-          await putDuringBootstrap(shared);
+          await repository.put(shared);
           initialDocuments = [shared, ...initialDocuments.filter(({ id }) => id !== shared.id)];
-          const cleanUrl = new URL(location.href);
-          cleanUrl.hash = '';
-          cleanUrl.searchParams.delete('template');
-          history.replaceState(null, '', `${cleanUrl.pathname}${cleanUrl.search}`);
+          if (mode === 'indexeddb') consumeLaunch();
           showToast(en.editor.messages.sharedSnapshotOpened);
         } catch (error) {
           showToast(errorMessage(error, en.editor.messages.shareLinkOpenFailed), {
             tone: 'error',
           });
         }
-      } else {
-        const requestedTemplate = new URLSearchParams(location.search)
-          .get('template')
-          ?.replace(/-starter$/u, '');
-        let template: MermaidDiagramCatalogEntry | undefined;
-        if (requestedTemplate !== undefined) {
-          try {
-            template = (await loadTemplateCatalog()).find(({ id }) => id === requestedTemplate);
-          } catch {
-            showToast(en.editor.templateDialog.loadError, { tone: 'error' });
-          }
+      } else if (launch.kind === 'tool') {
+        setTool(launch.tool);
+        consumeLaunch();
+      } else if (launch.kind === 'invalid') {
+        showToast(en.editor.messages.unknownExample, { tone: 'error' });
+      } else if (requestedExample) {
+        const example = await requestedExample;
+        if (cancelled) {
+          await repository.close?.();
+          return;
         }
-        if (template !== undefined) {
-          const fromTemplate = createDiagramDocument({
-            title: template.label,
-            source: template.source,
-          });
-          await putDuringBootstrap(fromTemplate);
-          if (import.meta.env.PUBLIC_TELEMETRY_MODE === 'aggregate') {
-            void import('@lib/telemetry/reporter')
-              .then(({ recordTemplateApplied }) => {
-                recordTemplateApplied(template.slug);
-              })
-              .catch(() => undefined);
+        if (example === null) setRetryLaunch(true);
+        else if (!example) showToast(en.editor.messages.unknownExample, { tone: 'error' });
+        else {
+          try {
+            const draftFromExample = createDiagramDocument({
+              title: example.title,
+              source: example.source,
+            });
+            await repository.put(draftFromExample);
+            initialDocuments.unshift(draftFromExample);
+            setRendererActive(true);
+            setMobilePane('preview');
+            setExampleDigest(example.digest);
+            if (mode === 'indexeddb') {
+              consumeLaunch();
+              if (
+                example.kind === 'template' &&
+                import.meta.env.PUBLIC_TELEMETRY_MODE === 'aggregate'
+              ) {
+                void import('@lib/telemetry/reporter')
+                  .then(({ recordTemplateApplied }) => recordTemplateApplied(example.slug))
+                  .catch(() => undefined);
+              }
+              showToast(
+                example.kind === 'template'
+                  ? en.editor.messages.createdFromTemplate(example.title)
+                  : en.editor.messages.guideOpened,
+              );
+            }
+          } catch {
+            setRetryLaunch(true);
           }
-          initialDocuments = [
-            fromTemplate,
-            ...initialDocuments.filter(({ id }) => id !== fromTemplate.id),
-          ];
-          const cleanUrl = new URL(location.href);
-          cleanUrl.searchParams.delete('template');
-          history.replaceState(null, '', `${cleanUrl.pathname}${cleanUrl.search}`);
-          showToast(en.editor.messages.createdFromTemplate(template.label));
         }
       }
 
@@ -548,13 +573,7 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
       })();
       deleteUndoRef.current?.dispose();
     };
-  }, [
-    commitDraft,
-    invalidateRenderedOutput,
-    loadTemplateCatalog,
-    replaceDocumentInList,
-    showToast,
-  ]);
+  }, [commitDraft, invalidateRenderedOutput, replaceDocumentInList, showToast]);
 
   const filteredDocuments = useMemo(() => {
     const normalized = query.trim().toLocaleLowerCase();
@@ -574,7 +593,9 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
       replaceDocumentInList(next);
       writeRecoveryJournal(next, savedRevisionsRef.current.get(next.id));
       autosaveRef.current?.schedule(next);
-      invalidateRenderedOutput();
+      if (patch.source !== undefined || patch.appearance !== undefined) {
+        invalidateRenderedOutput(patch.source !== undefined);
+      }
     },
     [commitDraft, invalidateRenderedOutput, replaceDocumentInList],
   );
@@ -968,7 +989,7 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
   }
 
   return (
-    <div class="editor-app">
+    <div class="editor-app" data-tool={tool}>
       <header class="app-header">
         <button
           ref={libraryButtonRef}
@@ -1172,7 +1193,10 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
                 const nextPane =
                   event.key === 'ArrowLeft' || event.key === 'Home' ? 'source' : 'preview';
                 setMobilePane(nextPane);
-                if (nextPane === 'preview') setRendererActive(true);
+                if (nextPane === 'preview') {
+                  setRendererActive(true);
+                  setTyping(false);
+                }
                 requestAnimationFrame(() => document.getElementById(`${nextPane}-tab`)?.focus());
               }}
             >
@@ -1188,7 +1212,7 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
               tabIndex={mobilePane === 'preview' ? 0 : -1}
               onClick={() => {
                 setRendererActive(true);
-                invalidateRenderedOutput();
+                setTyping(false);
                 setMobilePane('preview');
               }}
               onKeyDown={(event) => {
@@ -1197,7 +1221,10 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
                 const nextPane =
                   event.key === 'ArrowRight' || event.key === 'End' ? 'preview' : 'source';
                 setMobilePane(nextPane);
-                if (nextPane === 'preview') setRendererActive(true);
+                if (nextPane === 'preview') {
+                  setRendererActive(true);
+                  setTyping(false);
+                }
                 requestAnimationFrame(() => document.getElementById(`${nextPane}-tab`)?.focus());
               }}
             >
@@ -1216,6 +1243,7 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
               mobileHidden={mobilePane !== 'source'}
               canImport={hostBridge.capabilities.fileUpload}
               onChange={handleSourceChange}
+              onComposing={setComposing}
               onExternalPaste={handleExternalPaste}
               onNormalizeSource={handleNormalizeSource}
               onPasteLimit={handlePasteLimit}
@@ -1234,6 +1262,9 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
             />
             <PreviewPane
               active={rendererActive}
+              typing={typing}
+              composing={composing}
+              exampleDigest={exampleDigest}
               source={draft.source}
               revision={renderRevision}
               theme={draft.appearance.theme}
@@ -1357,6 +1388,30 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
       </Modal>
 
       <div class="toast-region" aria-live="polite" aria-atomic="true">
+        {retryLaunch && storageMode === 'indexeddb' && (
+          <div class="toast" data-tone="error">
+            <span>{en.editor.messages.exampleUnavailable}</span>
+            <button
+              type="button"
+              class="button"
+              onClick={() =>
+                void flushAutosave().then((saved) => {
+                  if (saved) location.reload();
+                })
+              }
+            >
+              {en.editor.messages.retryExample}
+            </button>
+            <button
+              type="button"
+              class="icon-button"
+              aria-label={en.editor.shell.dismissNotification}
+              onClick={() => setRetryLaunch(false)}
+            >
+              <Icon name="close" />
+            </button>
+          </div>
+        )}
         {undoDeletions.map((deletion) => (
           <div class="toast" data-tone="default" key={deletion.token}>
             <span>{en.editor.messages.deletedBrief(deletion.title)}</span>

@@ -14,6 +14,7 @@ interface SourcePaneProps {
   readonly mobileHidden: boolean;
   readonly canImport: boolean;
   readonly onChange: (source: string) => void;
+  readonly onComposing: (active: boolean) => void;
   readonly onExternalPaste: (text: string) => SourceTransformation;
   readonly onNormalizeSource: (source: string) => SourceTransformation;
   readonly onPasteLimit: () => void;
@@ -29,6 +30,7 @@ export function SourcePane({
   mobileHidden,
   canImport,
   onChange,
+  onComposing,
   onExternalPaste,
   onNormalizeSource,
   onPasteLimit,
@@ -56,6 +58,9 @@ export function SourcePane({
       class="editor-pane source-pane"
       data-mobile-hidden={mobileHidden ? 'true' : 'false'}
       aria-labelledby="source-tab"
+      onCompositionStartCapture={() => onComposing(true)}
+      onCompositionEndCapture={() => onComposing(false)}
+      onBlurCapture={() => onComposing(false)}
     >
       <div class="pane-header">
         <h2 class="pane-heading" id="source-heading">
