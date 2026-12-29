@@ -20,6 +20,57 @@ const staticRoutes = [
   '/tools/png/',
 ];
 
+for (const width of [320, 390, 1440]) {
+  test(`detail actions and source stay usable at ${String(width)} CSS pixels`, async ({
+    page,
+    browserName,
+  }) => {
+    test.skip(
+      browserName !== 'chromium',
+      'Cross-browser coverage runs at the configured viewports',
+    );
+    await page.setViewportSize({ width, height: 844 });
+    await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'dark' });
+    for (const route of staticRoutes.filter((route) =>
+      /^\/(?:templates|tools|guides)\/.+/u.test(route),
+    )) {
+      await page.goto(route);
+      const action = page.locator('main header a.button');
+      await expect(action).toBeVisible();
+      const bounds = await action.boundingBox();
+      expect(bounds, route).not.toBeNull();
+      if (!bounds) continue;
+      expect(bounds.y + bounds.height, route).toBeLessThanOrEqual(844);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), route).toBe(width);
+      const source = page.locator('.source-block pre').first();
+      await source.focus();
+      await expect(source).toBeFocused();
+      if (route.startsWith('/tools/')) continue;
+      const image = page.locator('.static-diagram img').first();
+      await expect(image).toHaveAttribute('loading', 'eager');
+      await expect(image).toHaveAttribute('alt', /\S/u);
+      await expect(image).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+      await image.evaluate(async (node: HTMLImageElement) => node.decode());
+      if (route === '/guides/troubleshoot-mermaid/') {
+        const links = page.getByRole('region', { name: 'Try it with your own diagram' });
+        await expect(links.getByRole('link', { name: 'Mermaid syntax validator' })).toHaveAttribute(
+          'href',
+          '/tools/validate/',
+        );
+        await expect(links.getByRole('link', { name: 'Mermaid source cleaner' })).toHaveAttribute(
+          'href',
+          '/tools/clean/',
+        );
+        if (process.env.OPEN_MERMAID_CAPTURE_CATALOGUE === 'true') {
+          await page.locator('.static-diagram').screenshot({
+            path: `output/playwright/troubleshoot-${String(width)}.png`,
+          });
+        }
+      }
+    }
+  });
+}
+
 for (const route of staticRoutes) {
   test(`${route} is substantive, local-only, and has no editor runtime`, async ({ page }) => {
     const externalRequests: string[] = [];

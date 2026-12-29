@@ -31,6 +31,23 @@ async function codeMirrorValue(code: Locator): Promise<string> {
 
 test.beforeEach(async ({ page }) => openEditor(page));
 
+test('the preview explains fenced input and recovers after keyboard cleanup', async ({ page }) => {
+  const source = page.getByLabel('Mermaid diagram source');
+  await source.fill(simpleFencedSource);
+  const preview = page.getByRole('tab', { name: 'Preview' });
+  if (await preview.isVisible()) await preview.click();
+  const status = page.locator('.render-state');
+  await expect(status).toContainText('Remove Markdown fences with Clean up source', {
+    timeout: 30000,
+  });
+  if (await preview.isVisible()) await page.getByRole('tab', { name: 'Source' }).click();
+  await expect(source).toHaveValue(simpleFencedSource);
+  await page.getByRole('button', { name: 'Clean up source' }).press('Enter');
+  await expect(source).toHaveValue(cleanedSource);
+  if (await preview.isVisible()) await preview.click();
+  await expect(status).toHaveAttribute('data-state', 'ready', { timeout: 30000 });
+});
+
 test('cleans only the pasted payload in the native editor and preserves the insertion point', async ({
   page,
 }) => {

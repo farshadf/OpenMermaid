@@ -37,6 +37,57 @@ async function openEditor(page: Page): Promise<Locator> {
   return source;
 }
 
+test('the editor keeps the draft usable when preview startup times out and can retry', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName !== 'chromium', 'Exercise the real startup deadline once');
+  test.setTimeout(65000);
+  let unavailable = true;
+  await page.route('**/renderer/**', async (route) => {
+    if (unavailable) await route.abort('failed');
+    else await route.continue();
+  });
+  const source = await openEditor(page);
+  await source.fill(GANTT_DIAGRAM);
+  const retry = page.getByRole('button', { name: 'Retry preview' });
+  await expect(retry).toBeVisible({ timeout: 35000 });
+  await expect(source).toHaveValue(GANTT_DIAGRAM);
+  await expect(page.getByRole('button', { name: 'Fit diagram' })).toBeDisabled();
+  unavailable = false;
+  await retry.press('Enter');
+  await waitForDiagram(page, /gantt preview ready/iu);
+  await expect(source).toHaveValue(GANTT_DIAGRAM);
+});
+
+test('320 CSS pixel reflow keeps tab navigation and fit controls reachable', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName !== 'chromium', '400% reflow equivalent at 1280px');
+  await page.setViewportSize({ width: 320, height: 225 });
+  await page.emulateMedia({ reducedMotion: 'reduce', forcedColors: 'active' });
+  const source = await openEditor(page);
+  await source.fill(GANTT_DIAGRAM);
+  const sourceTab = page.getByRole('tab', { name: 'Source' });
+  const previewTab = page.getByRole('tab', { name: 'Preview' });
+  await sourceTab.press('ArrowRight');
+  await expect(previewTab).toBeFocused();
+  await waitForDiagram(page, /gantt preview ready/iu);
+  const fit = page.getByRole('button', { name: 'Fit diagram' });
+  await expect(fit).toBeInViewport();
+  const stage = page.locator('.preview-stage');
+  await stage.scrollIntoViewIfNeeded();
+  await expect(stage).toBeInViewport();
+  expect(await page.evaluate(() => getComputedStyle(document.body).overflowY)).toBe('auto');
+  const viewport = await page.locator('.preview-stage').boundingBox();
+  expect(viewport?.height).toBeGreaterThan(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await previewTab.press('ArrowLeft');
+  await expect(sourceTab).toBeFocused();
+  await expect(source).toBeInViewport();
+});
+
 async function waitForDiagram(page: Page, diagramType: RegExp): Promise<void> {
   await expect(page.locator('.render-state')).toContainText(diagramType, {
     timeout: 30_000,
@@ -84,6 +135,22 @@ async function measureAutomaticFit(page: Page): Promise<DiagramFit> {
 test.describe('desktop editor canvas', () => {
   test.use({ viewport: { width: 1920, height: 1080 } });
   test.skip(({ isMobile }) => isMobile, 'This contract covers desktop layout.');
+
+  test('resizing by keyboard keeps a fitted diagram readable with reduced motion', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const source = await openEditor(page);
+    await source.fill(GANTT_DIAGRAM);
+    await waitForDiagram(page, /gantt preview ready/iu);
+    const resize = page.getByRole('separator');
+    await resize.press('End');
+    await expect(resize).toHaveAttribute('aria-valuenow', '75');
+    await expect.poll(async () => (await measureAutomaticFit(page)).clipped).toBe(false);
+    await resize.press('ArrowLeft');
+    await expect(resize).toHaveAttribute('aria-valuenow', '73');
+    await expect(resize).toBeFocused();
+  });
 
   test('uses the available viewport and automatically fits a first Gantt preview', async ({
     page,
