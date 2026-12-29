@@ -1,27 +1,18 @@
+import {
+  approvedDetailPaths,
+  parseAdvertisingEnvironment,
+  sellerRelationship,
+  simulatedProviderOrigin,
+} from '../src/lib/advertising/contracts.ts';
 import { createHash } from 'node:crypto';
-import { readFile, readdir, unlink, writeFile } from 'node:fs/promises';
-import path from 'node:path';
+import { readFile, unlink, writeFile } from 'node:fs/promises';
 
 const dist = new URL('../dist/', import.meta.url);
 const manifestUrl = new URL('openmermaid-advertising-manifest.json', dist);
 const adsTxtUrl = new URL('ads.txt', dist);
-const mode = process.env.PUBLIC_AD_MODE ?? 'off';
-
-if (!['off', 'placeholder', 'agency'].includes(mode)) {
-  throw new Error('PUBLIC_AD_MODE must be "off", "placeholder", or "agency".');
-}
-
-async function htmlFiles(directory) {
-  const entries = await readdir(directory, { withFileTypes: true });
-  const files = [];
-  for (const entry of entries) {
-    const resolved = path.join(directory, entry.name);
-    if (entry.isDirectory()) files.push(...(await htmlFiles(resolved)));
-    else if (entry.name.endsWith('.html')) files.push(resolved);
-  }
-  return files;
-}
-
+const { config, errors } = parseAdvertisingEnvironment(process.env);
+if (errors.length) throw new Error(errors.join('\n'));
+const { mode } = config;
 if (mode === 'off') {
   try {
     await unlink(manifestUrl);
@@ -37,44 +28,48 @@ if (mode === 'off') {
   process.exit(0);
 }
 
-const placementRoutes = [];
-for (const file of await htmlFiles(dist.pathname)) {
-  const html = await readFile(file, 'utf8');
-  if (!html.includes('data-ad-placement="content-stripe"')) continue;
-  placementRoutes.push(path.relative(dist.pathname, file).replaceAll(path.sep, '/'));
-}
-placementRoutes.sort();
+const placementRoutes = approvedDetailPaths.map((p) => p.slice(1) + 'index.html');
 
 const manifest = {
   schemaVersion: 1,
-  policyVersion: '2026-07-28',
+  policyVersion: config.policyVersion,
   mode,
   placements: [
     {
-      id: 'content-stripe',
-      routeKinds: ['guide-detail', 'template-detail'],
+      id: config.placement,
+      routeKinds: config.allowedRouteKinds,
       routes: placementRoutes,
       refresh: false,
     },
   ],
   ...(mode === 'agency'
     ? {
-        provider: 'google-adsense',
-        publicOrigin: new URL(process.env.PUBLIC_SITE_URL).origin,
-        editorOrigin: new URL(process.env.PUBLIC_EDITOR_ORIGIN).origin,
+        provider: config.provider,
+        publicOrigin: config.publicOrigin,
+        editorOrigin: config.editorOrigin,
         accountHash: createHash('sha256')
-          .update(`${process.env.PUBLIC_ADSENSE_CLIENT}:${process.env.PUBLIC_ADSENSE_SLOT}`, 'utf8')
+          .update(`${config.client}:${config.slot}`, 'utf8')
           .digest('hex'),
-        consentStrategy: 'google-privacy-messaging',
-        providerOrigins: ['https://pagead2.googlesyndication.com'],
+        consentStrategy: config.consentStrategy,
+        providerOrigins: [simulatedProviderOrigin],
       }
     : {}),
 };
 
 await writeFile(manifestUrl, `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
 if (mode === 'agency') {
-  const publisherId = process.env.PUBLIC_ADSENSE_CLIENT.replace(/^ca-/u, '');
-  await writeFile(adsTxtUrl, `google.com, ${publisherId}, DIRECT, f08c47fec0942fa0\n`, 'utf8');
+  const headersUrl = new URL('_headers', dist);
+  const headers = await readFile(headersUrl, 'utf8');
+  const rules = approvedDetailPaths
+    .flatMap((p) => [p, p + 'index.html'])
+    .map((p) => p + '\n  ! Referrer-Policy\n  Referrer-Policy: strict-origin-when-cross-origin\n');
+  await writeFile(headersUrl, headers + '\n' + rules.join('\n'));
+  const publisherId = config.client.replace(/^ca-/u, '');
+  await writeFile(
+    adsTxtUrl,
+    `google.com, ${publisherId}, ${sellerRelationship}, f08c47fec0942fa0\n`,
+    'utf8',
+  );
 } else {
   try {
     await unlink(adsTxtUrl);

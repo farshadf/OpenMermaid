@@ -8,6 +8,7 @@ interface ImportMetaEnv {
   readonly PUBLIC_AD_MODE?: 'off' | 'placeholder' | 'agency';
   readonly PUBLIC_AD_PROVIDER?: 'google-adsense';
   readonly PUBLIC_ADSENSE_CLIENT?: string;
+  readonly PUBLIC_ADSENSE_VERIFICATION?: string;
   readonly PUBLIC_ADSENSE_SLOT?: string;
 }
 

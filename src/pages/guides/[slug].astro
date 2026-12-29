@@ -1,5 +1,6 @@
 ---
 import Breadcrumbs from '../../components/static/Breadcrumbs.astro';
+import { isApprovedDetail } from '../../lib/advertising/contracts';
 import AgencyAdSlot from '../../components/advertising/AgencyAdSlot.astro';
 import SourceBlock from '../../components/static/SourceBlock.astro';
 import StaticDiagramExample from '../../components/static/StaticDiagramExample.astro';
@@ -49,7 +50,7 @@ const jsonLd = {
   pageType="article"
   jsonLd={jsonLd}
   breadcrumbs={breadcrumbs}
-  agencyEligible={true}
+  agencyEligible={isApprovedDetail(Astro.url.pathname)}
 >
   <div class="shell">
     <Breadcrumbs items={breadcrumbs} />
