@@ -1,6 +1,6 @@
 # Open Mermaid V3 implementation plan
 
-Status: planned. No V3 milestone has passed. Use this as the single work order for [Templates Studio](V3_PLAN.md). V3 names the product release. It does not change the document, share, renderer, or telemetry schema versions.
+Status: release planning pilot in local qualification. See the [verification record](V3_VERIFICATION.md) and [first user trial](V3_PILOT.md). Use this as the single work order for [Templates Studio](V3_PLAN.md). V3 names the product release. It does not change the document, share, renderer, or telemetry schema versions.
 
 **No AI dependency.** Build search and Finder with local rules over reviewed tags. Generate Mermaid with typed functions in the browser. The entire flow must work on the static build with no API key, model, search service, or new backend.
 

@@ -1139,14 +1139,20 @@ input.document-title {
   }
 
   .split-workspace {
-    display: block;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   }
 
   .editor-pane {
+    grid-area: 1 / 1;
     block-size: 100%;
   }
 
-  .editor-pane[data-mobile-hidden='true'],
+  /* Keep the frame measurable when a diagram renders on the Source tab. */
+  .editor-pane[data-mobile-hidden='true'] {
+    visibility: hidden;
+    pointer-events: none;
+  }
+
   .pane-resizer {
     display: none;
   }

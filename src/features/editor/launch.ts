@@ -7,14 +7,17 @@ interface RequestedExample {
   slug: string;
 }
 export type EditorLaunch =
-  { kind: 'plain' | 'share' | 'invalid' } | { kind: 'tool'; tool: EditorTool } | RequestedExample;
+  | { kind: 'plain' | 'share' | 'invalid' }
+  | { kind: 'customize'; slug: string }
+  | { kind: 'tool'; tool: EditorTool }
+  | RequestedExample;
 export type EditorExample = RequestedExample & {
   title: string;
   source: string;
   digest: string;
 };
 
-const launchKeys = ['guide', 'template', 'tool'];
+const launchKeys = ['guide', 'template', 'tool', 'customize'];
 
 export function parseLaunch(url: URL): EditorLaunch {
   if (/^#v\d+:/u.test(url.hash)) return { kind: 'share' };
@@ -28,9 +31,11 @@ export function parseLaunch(url: URL): EditorLaunch {
       ? { kind: 'tool', tool }
       : { kind: 'invalid' };
   }
-  const kind = params.has('guide') ? 'guide' : 'template';
+  const kind = params.has('customize') ? 'customize' : params.has('guide') ? 'guide' : 'template';
   const slug = params.get(kind);
-  return slug && /^[a-z0-9]+(?:-[a-z0-9]+)*$/u.test(slug) ? { kind, slug } : { kind: 'invalid' };
+  return slug && slug.length <= 120 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/u.test(slug)
+    ? { kind, slug }
+    : { kind: 'invalid' };
 }
 
 export function consumedLaunch(url: URL): string {

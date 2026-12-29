@@ -11,7 +11,8 @@ runtime CDN.
 ## V3 plans
 
 - [Templates Studio product direction](docs/V3_PLAN.md) describes Diagram Finder and guided customization without an AI backend.
-- [V3 implementation plan](docs/V3_IMPLEMENTATION_PLAN.md) covers the release planning pilot, the first 20 guided templates, catalogue growth, and release checks. Start with V3-01.
+- [V3 implementation plan](docs/V3_IMPLEMENTATION_PLAN.md) covers the release planning pilot, the first 20 guided templates, catalogue growth, and release checks.
+- [Pilot trial card](docs/V3_PILOT.md) and [verification record](docs/V3_VERIFICATION.md) separate user trials from automated checks.
 
 ## V2 plans
 

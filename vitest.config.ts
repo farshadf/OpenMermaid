@@ -1,6 +1,8 @@
 import { defineConfig } from 'vitest/config';
+import { mermaidDiagramCatalog } from './src/lib/mermaid-language/catalog';
 
 export default defineConfig({
+  define: { __MERMAID_SNIPPETS__: JSON.stringify(mermaidDiagramCatalog) },
   resolve: {
     alias: {
       '@components': new URL('./src/components', import.meta.url).pathname,

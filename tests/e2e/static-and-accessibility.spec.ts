@@ -6,6 +6,7 @@ const staticRoutes = [
   '/templates/',
   '/guides/',
   '/guides/troubleshoot-mermaid/',
+  '/guides/release-dependencies/',
   '/templates/release-gantt-recipe/',
   '/templates/oauth-code-recipe/',
   '/templates/order-schema-recipe/',

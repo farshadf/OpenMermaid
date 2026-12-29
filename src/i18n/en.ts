@@ -91,6 +91,8 @@ export const en = {
     },
     templateDialog: {
       title: 'Choose a diagram template',
+      directOnly: 'This example has no guided form. Open a new copy in the editor?',
+      discard: 'Discard your changes to this form and open the shared diagram?',
       description:
         'Start a new local diagram from a maintained example. Experimental diagram types are marked and may change in upstream Mermaid releases.',
       search: 'Search templates',

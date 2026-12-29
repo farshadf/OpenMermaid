@@ -28,7 +28,8 @@ const agencyAdvertisingEnabled = import.meta.env.PUBLIC_AD_MODE === 'agency';
       <p class="muted">Last updated: <time datetime="2026-12-28">December 28, 2026</time></p>
       <p>
         <a href="#storage">Delete local data</a> · <a href="#advertising">Advertising choices</a> · <a
-          href="#contact">Contact us</a>
+          href="#contact">Contact us</a
+        >
       </p>
     </header>
 
@@ -137,8 +138,11 @@ const agencyAdvertisingEnabled = import.meta.env.PUBLIC_AD_MODE === 'agency';
           may also be mirrored briefly in same-origin browser storage so closing a page cannot
           discard an edit before its asynchronous IndexedDB write starts. That recovery record is
           removed after the matching save. Theme and interface preferences may use browser storage.
-          This data is governed by the device, browser profile, private-browsing rules, storage
-          limits, and any device backup policy you use.
+          The editor keeps up to 100 favorite template IDs and 12 recently used template IDs in this
+          browser. You can clear each list in the template picker. Diagram Finder answers stay in
+          memory. Guided changes stay temporary until you create a document or save a file. This
+          data is governed by the device, browser profile, private-browsing rules, storage limits,
+          and any device backup policy you use.
         </p>
         <p>
           You can delete individual documents or choose <strong>Clear local data</strong> in the editor’s

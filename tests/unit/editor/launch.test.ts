@@ -13,6 +13,9 @@ const sample = {
 describe('explicit editor launches', () => {
   it.each([
     '?template=gantt&guide=a',
+    '?customize=gantt&template=gantt',
+    '?customize=a&customize=b',
+    '?customize=..%2Ffoo',
     '?guide=a&guide=b',
     '?template=',
     '?tool=svg&template=gantt',
@@ -22,6 +25,14 @@ describe('explicit editor launches', () => {
     '?template=%3Csvg%3E',
   ])('rejects %s', (search) => {
     expect(parseLaunch(launch(search))).toEqual({ kind: 'invalid' });
+  });
+  it('consumes only the guided launch and gives snapshots priority', () => {
+    const url = launch('?customize=release-gantt-recipe&lang=en');
+    expect(parseLaunch(url)).toEqual({ kind: 'customize', slug: 'release-gantt-recipe' });
+    expect(consumedLaunch(url)).toBe('/editor/?lang=en');
+    url.hash = '#v1:test';
+    expect(parseLaunch(url)).toEqual({ kind: 'share' });
+    expect(consumedLaunch(url)).toBe('/editor/?lang=en');
   });
   it('prioritizes a versioned share even when decoding will fail', () => {
     const url = launch('?lang=en&template=gantt&guide=a&tool=svg#v2:bad!');

@@ -101,10 +101,33 @@ const templateCatalogueRuntime = assetFiles.filter((file) =>
 if (templateCatalogueRuntime.length !== 1) {
   errors.push('Expected exactly one page-only template catalogue runtime chunk.');
 } else {
-  enforce('Template catalogue interaction', await sizeReport(templateCatalogueRuntime), {
-    raw: 30_000,
-    gzip: 10_000,
+  const { metafile } = await build({
+    absWorkingDir: assets.pathname,
+    entryPoints: templateCatalogueRuntime,
+    format: 'esm',
+    bundle: true,
+    metafile: true,
+    write: false,
   });
+  const eager = new Set(
+    templateCatalogueRuntime.map((file) => path.relative(assets.pathname, file)),
+  );
+  for (const file of eager) {
+    for (const dependency of metafile.inputs[file].imports) {
+      if (dependency.kind !== 'dynamic-import') eager.add(dependency.path);
+    }
+  }
+  if ([...eager].some((file) => /diagram-finder|template-catalog\.|GuidedSession/u.test(file))) {
+    errors.push('Finder, picker data and customization must not load with the catalogue.');
+  }
+  enforce(
+    'Template catalogue interaction',
+    await sizeReport([...eager].map((file) => path.join(assets.pathname, file))),
+    {
+      raw: 30_000,
+      gzip: 10_000,
+    },
+  );
 }
 
 try {

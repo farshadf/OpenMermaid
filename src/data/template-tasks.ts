@@ -156,7 +156,7 @@ export const taskMetadata = {
     question: 'Which feature reached the tagged release?',
     objectiveIds: ['timeline', 'process'],
     scenarioIds: ['release'],
-    focusIds: ['milestones', 'branches'],
+    focusIds: ['branches'],
     familyId: 'gitgraph',
     industryIds: ['software'],
     collectionIds: ['release'],

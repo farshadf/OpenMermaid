@@ -1,4 +1,4 @@
-import { diagramTemplates } from '../../data/templates';
+import { diagramTemplates } from '../../data/templates.ts';
 import { DEFAULT_MERMAID_SOURCE } from '../../data/default-source.ts';
 
 export type MermaidDiagramStability = 'stable' | 'beta' | 'experimental';

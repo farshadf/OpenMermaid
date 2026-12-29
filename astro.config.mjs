@@ -1,7 +1,8 @@
 import preact from '@astrojs/preact';
 import sitemap from '@astrojs/sitemap';
 import { defineConfig } from 'astro/config';
-import { editorExamples } from './src/lib/site/editor-examples.ts';
+import { editorExamples, pickerItems } from './src/lib/site/editor-examples.ts';
+import { mermaidDiagramCatalog } from './src/lib/mermaid-language/catalog.ts';
 
 const site = process.env.PUBLIC_SITE_URL ?? 'https://openmermaid.example';
 const telemetryMode = process.env.PUBLIC_TELEMETRY_MODE ?? 'off';
@@ -34,36 +35,44 @@ export default defineConfig({
     syntaxHighlight: false,
   },
   vite: {
-    define: { __EDITOR_EXAMPLES__: JSON.stringify(editorExamples) },
+    define: {
+      __EDITOR_EXAMPLES__: JSON.stringify(editorExamples),
+      __PICKER_ITEMS__: JSON.stringify(pickerItems),
+      __MERMAID_SNIPPETS__: JSON.stringify(
+        mermaidDiagramCatalog.map(({ id, label, source, directive, stability }) => ({
+          id,
+          label,
+          source,
+          directive,
+          stability,
+        })),
+      ),
+    },
     build: {
       chunkSizeWarningLimit: 600,
       sourcemap: false,
       rollupOptions: {
         output: {
-          manualChunks(id) {
-            const normalized = id.replaceAll('\\', '/');
-            if (/\/src\/data\/default-source\.ts$/u.test(normalized)) {
-              return 'editor-default';
-            }
-            if (
-              /\/src\/(?:data\/templates|lib\/mermaid-language\/catalog)\.ts$/u.test(normalized)
-            ) {
-              return 'template-catalog';
-            }
-            if (
-              /\/src\/(?:scripts\/template-catalogue|lib\/templates\/catalogue)\.ts$/u.test(
-                normalized,
-              )
-            ) {
-              return 'template-catalogue';
-            }
-            if (
-              /\/(?:@codemirror|@lezer|@marijn|crelt|style-mod|w3c-keyname)(?:[+/]|$)/u.test(
-                normalized,
-              )
-            ) {
-              return 'codemirror';
-            }
+          // Keep shared utilities separate from the public-only catalogue.
+          codeSplitting: {
+            groups: [
+              { name: 'preload-helper', test: /preload-helper/u, priority: 100 },
+              {
+                name: 'template-search',
+                test: /\/src\/lib\/templates\/search\.ts$/u,
+                priority: 90,
+              },
+              { name: 'editor-default', test: /\/src\/data\/default-source\.ts$/u, priority: 80 },
+              { name: 'template-catalog', test: /\/src\/features\/editor\/picker-index\.ts$/u },
+              {
+                name: 'template-catalogue',
+                test: /\/src\/(?:scripts\/template-catalogue|lib\/templates\/catalogue)\.ts$/u,
+              },
+              {
+                name: 'codemirror',
+                test: /\/(?:@codemirror|@lezer|@marijn|crelt|style-mod|w3c-keyname)(?:[+/]|$)/u,
+              },
+            ],
           },
         },
       },

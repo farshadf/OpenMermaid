@@ -7,6 +7,7 @@ import { en } from '../../i18n/en';
 import { Icon } from './Icon';
 
 interface PreviewPaneProps {
+  readonly idPrefix?: string;
   readonly active: boolean;
   readonly pending: boolean;
   readonly typing: boolean;
@@ -33,6 +34,7 @@ function explainFailure(source: string, error: Error) {
 }
 
 export function PreviewPane({
+  idPrefix = '',
   active,
   pending,
   typing,
@@ -79,6 +81,7 @@ export function PreviewPane({
 
     return () => {
       client.dispose();
+      completedRevision.current = -1;
       clientRef.current = undefined;
     };
   }, [active, attempt]);
@@ -193,14 +196,14 @@ export function PreviewPane({
 
   return (
     <section
-      id="preview-panel"
+      id={idPrefix + 'preview-panel'}
       role="tabpanel"
       class="editor-pane preview-pane"
       data-mobile-hidden={mobileHidden ? 'true' : 'false'}
-      aria-labelledby="preview-tab"
+      aria-labelledby={idPrefix + 'preview-tab'}
     >
       <div class="pane-header">
-        <h2 class="pane-heading" id="preview-heading">
+        <h2 class="pane-heading" id={idPrefix + 'preview-heading'}>
           {en.editor.preview}
         </h2>
         <div class="pane-actions" aria-label={en.editor.previewPane.controls}>

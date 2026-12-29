@@ -5,6 +5,8 @@ dist/
 .cache/
 coverage/
 playwright-report/
+output/playwright/
+.playwright-cli/
 test-results/
 .lighthouseci/
 reports/*

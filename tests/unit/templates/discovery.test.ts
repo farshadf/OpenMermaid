@@ -1,0 +1,69 @@
+import { expect, it, afterEach, vi } from 'vitest';
+import { editorExamples, pickerItems } from '../../../src/lib/site/editor-examples';
+import { searchTemplates } from '../../../src/lib/templates/search';
+import {
+  readLists,
+  rememberTemplate,
+  toggleFavorite,
+  clearList,
+} from '../../../src/features/editor/template-preferences';
+
+it('projects only the discovery fields and binds each picker thumbnail to the example', () => {
+  const templates = editorExamples.filter((x) => x.kind === 'template');
+  expect(pickerItems).toHaveLength(templates.length);
+  for (const item of pickerItems) {
+    const example = templates.find((x) => x.slug === item.slug);
+    expect(example).toBeDefined();
+    expect(item.image).toEqual('/editor-examples/' + String(example?.digest) + '.svg');
+    expect(item).not.toHaveProperty('source');
+    expect(item).not.toHaveProperty('useWhen');
+  }
+});
+
+it.each([
+  ['project timeline', 'release-gantt-recipe'],
+  ['relese schedule', 'release-gantt-recipe'],
+  ['API retry', 'api-retry-recipe'],
+  ['order items', 'order-schema-recipe'],
+  ['C4Container', 'c4-starter'],
+  ['classDiagram-v2', 'class-starter'],
+  ['graph', 'flowchart-starter'],
+  ['sign in', 'oauth-code-recipe'],
+])('finds %s in the first three results', (query, slug) => {
+  expect(
+    searchTemplates(pickerItems, query)
+      .matches.slice(0, 3)
+      .map((x) => x.slug),
+  ).toContain(slug);
+});
+it('distinguishes an unsupported search from a starter suggestion', () => {
+  expect(searchTemplates(pickerItems, 'approval workflow').alternative?.slug).toBe(
+    'flowchart-starter',
+  );
+  expect(searchTemplates(pickerItems, 'chess tournament')).toEqual({ matches: [] });
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  clearList('favorites');
+  clearList('recent');
+});
+it('keeps only a dozen distinct recently opened items', () => {
+  for (const item of pickerItems) rememberTemplate(item.slug);
+  rememberTemplate('release-gantt-recipe');
+  const { recent } = readLists();
+  expect(recent[0]).toBe('release-gantt-recipe');
+  expect(new Set(recent).size).toBe(12);
+  expect(recent).toHaveLength(12);
+});
+it('survives invalid preferences and blocked storage', () => {
+  localStorage.setItem('open-mermaid:favorites:v1', '[broken');
+  expect(readLists().favorites).toEqual([]);
+  vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+    throw new DOMException('Full', 'QuotaExceededError');
+  });
+  toggleFavorite('gantt-starter');
+  expect(readLists().favorites).toEqual(['gantt-starter']);
+  toggleFavorite('gantt-starter');
+  expect(readLists().favorites).toEqual([]);
+});

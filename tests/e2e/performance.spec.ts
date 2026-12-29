@@ -188,7 +188,7 @@ test('editor startup stays within its interactive JavaScript budget', async ({
   expect(decodedBytes).toBeLessThanOrEqual(145_000);
   expect(
     startupPaths.filter((path) =>
-      /\/_assets\/(?:CodeEditor|codemirror|codec|export|repository|sanitize|template-catalog|EditorVitals|measure|web-vitals)\.[^/]+\.js$/u.test(
+      /\/_assets\/(?:CodeEditor|codemirror|codec|export|repository|sanitize|template-catalog(?:ue)?|template-search|customizers|GuidedSession|TemplateDialog|diagram-finder|example-index|EditorVitals|measure|web-vitals)\.[^/]+\.js$/u.test(
         path,
       ),
     ),

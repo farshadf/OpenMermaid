@@ -23,7 +23,8 @@ import {
   normalizeMermaidSource,
   type MermaidSourceNormalizationReport,
 } from '@lib/import-export';
-import type { MermaidDiagramCatalogEntry } from '@lib/mermaid-language/catalog';
+import { clearList, rememberTemplate } from './template-preferences';
+import type { PickerItem } from './picker-index';
 import type { PngScale } from '@lib/rendering/constants';
 import type { SanitizedSvg } from '@lib/rendering/sanitize';
 import { MAX_SHARE_URL_LENGTH } from '@lib/share/constants';
@@ -51,11 +52,27 @@ import { PreviewPane } from './PreviewPane';
 import { ShareDialog } from './ShareDialog';
 import { SourcePane } from './SourcePane';
 import { TemplateUsagePreference } from './TemplateUsagePreference';
-import { TemplateDialog } from './TemplateDialog';
 import { VolatileDiagramRepository } from './VolatileDiagramRepository';
 import { useColorScheme } from './useColorScheme';
 import { usePaneResize } from './usePaneResize';
 import { parseLaunch, consumedLaunch, resolveExample, type EditorTool } from './launch';
+
+type Picker = typeof import('./TemplateDialog').TemplatePicker;
+type Guided = typeof import('./GuidedSession').GuidedSession;
+type Session =
+  | { kind: 'loading'; slug: string }
+  | { kind: 'failed'; slug: string }
+  | { kind: 'direct'; slug: string; title: string; source: string }
+  | { kind: 'guided'; slug: string; Component: Guided; digest: string };
+
+function recordCreation(slug: string, durable: boolean) {
+  rememberTemplate(slug);
+  if (durable && import.meta.env.PUBLIC_TELEMETRY_MODE === 'aggregate') {
+    void import('@lib/telemetry/reporter')
+      .then(({ recordTemplateApplied }) => recordTemplateApplied(slug))
+      .catch(() => undefined);
+  }
+}
 
 type MobilePane = 'source' | 'preview';
 type StorageMode = 'indexeddb' | 'volatile';
@@ -142,7 +159,11 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
   const [storageMode, setStorageMode] = useState<StorageMode>('indexeddb');
   const [saveSnapshot, setSaveSnapshot] = useState<AutosaveSnapshot>({ state: 'idle' });
   const [query, setQuery] = useState('');
-  const [templateCatalog, setTemplateCatalog] = useState<readonly MermaidDiagramCatalogEntry[]>();
+  const [templateCatalog, setTemplateCatalog] = useState<readonly PickerItem[]>();
+  const [PickerView, setPickerView] = useState<Picker>();
+  const [session, setSession] = useState<Session>();
+  const dirtyForm = useRef(false);
+  const choiceEpoch = useRef(0);
   const [templateCatalogError, setTemplateCatalogError] = useState(false);
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [mobilePane, setMobilePane] = useState<MobilePane>('source');
@@ -180,20 +201,24 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
   const fileInputRef = useRef<HTMLInputElement>(null);
   const libraryButtonRef = useRef<HTMLButtonElement>(null);
   const libraryWasOpenRef = useRef(false);
-  const templateCatalogPromiseRef = useRef<Promise<readonly MermaidDiagramCatalogEntry[]>>();
+  const templateCatalogPromiseRef = useRef<Promise<readonly PickerItem[]>>();
   const splitRef = useRef<HTMLDivElement>(null);
   const { sourcePercent, dragging, separatorProps } = usePaneResize(splitRef);
   const { preference: colorScheme, setPreference: setColorScheme } = useColorScheme();
 
-  const loadTemplateCatalog = useCallback((): Promise<readonly MermaidDiagramCatalogEntry[]> => {
+  const loadTemplateCatalog = useCallback((): Promise<readonly PickerItem[]> => {
     if (templateCatalogPromiseRef.current !== undefined) {
       return templateCatalogPromiseRef.current;
     }
     setTemplateCatalogError(false);
-    templateCatalogPromiseRef.current = import('@lib/mermaid-language/catalog')
-      .then(({ mermaidDiagramCatalog }) => {
-        setTemplateCatalog(mermaidDiagramCatalog);
-        return mermaidDiagramCatalog;
+    templateCatalogPromiseRef.current = Promise.all([
+      import('./picker-index'),
+      import('./TemplateDialog'),
+    ])
+      .then(([{ pickerItems }, { TemplatePicker }]) => {
+        setPickerView(() => TemplatePicker);
+        setTemplateCatalog(pickerItems);
+        return pickerItems;
       })
       .catch((error: unknown) => {
         templateCatalogPromiseRef.current = undefined;
@@ -201,6 +226,14 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
         throw error;
       });
     return templateCatalogPromiseRef.current;
+  }, []);
+
+  const closeSession = useCallback(() => {
+    choiceEpoch.current++;
+    dirtyForm.current = false;
+    setSession(undefined);
+    const url = new URL(location.href);
+    if (parseLaunch(url).kind === 'customize') history.replaceState(null, '', consumedLaunch(url));
   }, []);
 
   const commitDraft = useCallback((document: DiagramDocumentV1) => {
@@ -418,6 +451,8 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
       } else if (currentLaunch.kind === 'tool') {
         setTool(currentLaunch.tool);
         consumeLaunch();
+      } else if (currentLaunch.kind === 'customize') {
+        setSession({ kind: 'loading', slug: currentLaunch.slug });
       } else if (currentLaunch.kind === 'invalid') {
         showToast(en.editor.messages.unknownExample, { tone: 'error' });
       } else if (requestedExample) {
@@ -435,14 +470,7 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
             setExampleDigest(example.digest);
             if (mode === 'indexeddb') {
               consumeLaunch();
-              if (
-                example.kind === 'template' &&
-                import.meta.env.PUBLIC_TELEMETRY_MODE === 'aggregate'
-              ) {
-                void import('@lib/telemetry/reporter')
-                  .then(({ recordTemplateApplied }) => recordTemplateApplied(example.slug))
-                  .catch(() => undefined);
-              }
+              if (example.kind === 'template') recordCreation(example.slug, true);
               showToast(
                 example.kind === 'template'
                   ? en.editor.messages.createdFromTemplate(example.title)
@@ -680,7 +708,8 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
       if (!(await flushAutosave())) return;
       setTemplateCatalogError(false);
       try {
-        sessionStorage.setItem(TEMPLATE_RETRY_SESSION_KEY, 'true');
+        if (parseLaunch(new URL(location.href)).kind !== 'customize')
+          sessionStorage.setItem(TEMPLATE_RETRY_SESSION_KEY, 'true');
       } catch {
         // Reload still lets the user reopen templates manually if session storage is unavailable.
       }
@@ -723,6 +752,14 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
         const { decodeShareHash } = await import('@lib/share/codec');
         if (superseded()) return;
         const shared = shareEnvelopeToDocument(decodeShareHash(url.hash));
+        if (dirtyForm.current && !window.confirm(en.editor.templateDialog.discard)) {
+          url.hash = '';
+          history.replaceState(null, '', url);
+          launchHash.current = '';
+          return;
+        }
+        closeSession();
+        setDialog(undefined);
         // Reuse the normal save-before-switch path without reloading the tab.
         const created = await createDocument(shared);
         if (!created || superseded()) return;
@@ -751,7 +788,7 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
       cancelled = true;
       window.removeEventListener('hashchange', onNavigation);
     };
-  }, [createDocument, ready, showToast, storageMode]);
+  }, [closeSession, createDocument, ready, showToast, storageMode]);
 
   const selectDocument = useCallback(
     async (id: string) => {
@@ -916,25 +953,79 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
     showToast(en.editor.messages.sourceLimit(MAX_DOCUMENT_SOURCE_LENGTH), { tone: 'error' });
   }, [showToast]);
 
-  const handleTemplate = useCallback(
-    (template: MermaidDiagramCatalogEntry) => {
-      void createDocument({ source: template.source, title: template.label }).then((created) => {
-        if (created !== undefined) {
-          setDialog(undefined);
-          if (
-            import.meta.env.PUBLIC_TELEMETRY_MODE === 'aggregate' &&
-            repositoryRef.current instanceof IndexedDbDiagramRepository
-          ) {
-            void import('@lib/telemetry/reporter')
-              .then(({ recordTemplateApplied }) => {
-                recordTemplateApplied(template.slug);
-              })
-              .catch(() => undefined);
-          }
-        }
-      });
+  useEffect(() => {
+    if (!ready || session?.kind !== 'loading') return;
+    const { slug } = session;
+    // The picker can dispatch a delayed native close after this load begins.
+    // Only cancellation of this guided session invalidates its own imports.
+    const load = new AbortController();
+    const superseded = () => load.signal.aborted;
+    void (async () => {
+      const { exampleIndex } = await import('./example-index');
+      const example = resolveExample({ kind: 'template', slug }, exampleIndex);
+      if (superseded()) return;
+      if (example?.slug !== slug) {
+        closeSession();
+        showToast(en.editor.messages.unknownExample, { tone: 'error' });
+        return;
+      }
+      const { findCustomizer } = await import('./customizers');
+      if (superseded()) return;
+      const form = findCustomizer(slug);
+      if (!form) {
+        setSession({ kind: 'direct', slug, title: example.title, source: example.source });
+        return;
+      }
+      const GuidedSession = await form.load();
+      if (!superseded())
+        setSession({ kind: 'guided', slug, Component: GuidedSession, digest: example.digest });
+    })().catch(() => {
+      if (!superseded()) setSession({ kind: 'failed', slug });
+    });
+    return () => {
+      load.abort();
+    };
+  }, [ready, session, showToast, closeSession]);
+
+  const creating = useRef(false);
+  const applyTemplate = useCallback(
+    async (slug: string, input: { title: string; source: string }) => {
+      if (creating.current) return false;
+      creating.current = true;
+      try {
+        const created = await createDocument(input);
+        if (!created) return false;
+        recordCreation(slug, repositoryRef.current instanceof IndexedDbDiagramRepository);
+        setDialog(undefined);
+        closeSession();
+        setMobilePane('preview');
+        return true;
+      } finally {
+        creating.current = false;
+      }
     },
-    [createDocument],
+    [createDocument, closeSession],
+  );
+
+  const handleTemplate = useCallback(
+    async (slug: string, customize: boolean) => {
+      if (customize) {
+        setDialog(undefined);
+        setSession({ kind: 'loading', slug });
+        return true;
+      }
+      const epoch = ++choiceEpoch.current;
+      try {
+        const { exampleIndex } = await import('./example-index');
+        if (epoch !== choiceEpoch.current) return false;
+        const item = resolveExample({ kind: 'template', slug }, exampleIndex);
+        if (item) return await applyTemplate(slug, { title: item.title, source: item.source });
+      } catch {
+        setTemplateCatalogError(true);
+      }
+      return false;
+    },
+    [applyTemplate],
   );
 
   const handleImport = useCallback(
@@ -1007,6 +1098,8 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
           .then(({ clearTemplateUsageTelemetry }) => clearTemplateUsageTelemetry())
           .catch(() => false));
       await repository.clear();
+      clearList('favorites');
+      clearList('recent');
       try {
         sessionStorage.removeItem(SELECTED_DOCUMENT_KEY);
       } catch {
@@ -1081,7 +1174,7 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
   const preview = (
     <PreviewPane
       key="preview"
-      active={rendererActive || (preparingExample && !ready)}
+      active={session?.kind !== 'guided' && (rendererActive || (preparingExample && !ready))}
       pending={!ready}
       typing={typing}
       composing={composing}
@@ -1428,15 +1521,71 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
           }}
         />
       )}
-      <TemplateDialog
+      <Modal
+        title={en.editor.templateDialog.title}
         open={dialog === 'templates'}
-        templates={templateCatalog ?? []}
-        loading={templateCatalog === undefined && !templateCatalogError}
-        loadError={templateCatalogError}
-        onClose={() => setDialog(undefined)}
-        onRetry={retryTemplateCatalog}
-        onSelect={handleTemplate}
-      />
+        wide
+        onClose={() => {
+          choiceEpoch.current++;
+          setDialog((current) => (current === 'templates' ? undefined : current));
+        }}
+      >
+        {dialog === 'templates' &&
+          (templateCatalogError ? (
+            <div role="alert">
+              {en.editor.templateDialog.loadError}
+              <button class="button" type="button" onClick={retryTemplateCatalog}>
+                {en.editor.templateDialog.retry}
+              </button>
+            </div>
+          ) : PickerView && templateCatalog ? (
+            <PickerView items={templateCatalog} onSelect={handleTemplate} />
+          ) : (
+            <p role="status">{en.editor.templateDialog.loading}</p>
+          ))}
+      </Modal>
+      {session?.kind === 'guided' ? (
+        <session.Component
+          volatile={storageMode === 'volatile'}
+          exampleDigest={session.digest}
+          onCancel={closeSession}
+          onDirtyChange={(dirty) => {
+            dirtyForm.current = dirty;
+          }}
+          onCreate={(input) => applyTemplate(session.slug, input)}
+        />
+      ) : (
+        session && (
+          <Modal open title={en.editor.templateDialog.title} onClose={closeSession}>
+            {session.kind === 'direct' ? (
+              <>
+                <p>{en.editor.templateDialog.directOnly}</p>
+                <button
+                  class="button"
+                  type="button"
+                  onClick={() =>
+                    void applyTemplate(session.slug, {
+                      title: session.title,
+                      source: session.source,
+                    })
+                  }
+                >
+                  {session.title}
+                </button>
+              </>
+            ) : session.kind === 'failed' ? (
+              <div role="alert">
+                {en.editor.templateDialog.loadError}
+                <button class="button" type="button" onClick={retryTemplateCatalog}>
+                  {en.editor.templateDialog.retry}
+                </button>
+              </div>
+            ) : (
+              <p role="status">{en.editor.templateDialog.loading}</p>
+            )}
+          </Modal>
+        )
+      )}
       <ShareDialog
         open={dialog === 'share'}
         shareUrl={shareUrl}

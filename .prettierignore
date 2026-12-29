@@ -6,5 +6,9 @@ playwright-report
 test-results
 reports
 .lighthouseci
+.playwright-cli
+output/playwright
+# Apache rewrite rules, not HTML.
+ops/hostinger/ops-authenticated.inc
 C:*
 pnpm-lock.yaml

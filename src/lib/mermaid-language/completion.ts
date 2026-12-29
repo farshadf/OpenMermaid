@@ -1,7 +1,12 @@
 import type { Completion, CompletionContext, CompletionResult } from '@codemirror/autocomplete';
 import { snippetCompletion } from '@codemirror/autocomplete';
 
-import { mermaidDiagramCatalog } from './catalog';
+import type { MermaidDiagramCatalogEntry } from './catalog';
+
+declare const __MERMAID_SNIPPETS__: readonly Omit<
+  MermaidDiagramCatalogEntry,
+  'description' | 'slug'
+>[];
 
 const keywordCompletions: readonly Completion[] = [
   { label: 'accTitle', type: 'keyword', detail: 'Accessible title', apply: 'accTitle: ' },
@@ -16,7 +21,7 @@ const keywordCompletions: readonly Completion[] = [
   { label: 'title', type: 'keyword' },
 ];
 
-const diagramCompletions: readonly Completion[] = mermaidDiagramCatalog.map((diagram) =>
+const diagramCompletions: readonly Completion[] = __MERMAID_SNIPPETS__.map((diagram) =>
   snippetCompletion(diagram.source, {
     label: diagram.id.endsWith('-recipe') ? diagram.id : diagram.directive,
     displayLabel: diagram.label,
