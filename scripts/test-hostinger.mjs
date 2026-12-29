@@ -210,6 +210,7 @@ async function smokeApache(result, files) {
     request(pub, '/.well-known/security.txt', 200);
     request(pub, '/guides/', 200);
     request(app, '/guides/', 404);
+    if (process.argv.includes('--browser')) await checkBrowser(tls);
     console.log('Apache HTTP and HTTPS loopback checks passed.');
   } catch (error) {
     console.error(await readFile(join(scratch, 'error.log'), 'utf8').catch(() => ''));
@@ -217,5 +218,61 @@ async function smokeApache(result, files) {
   } finally {
     server.kill();
     await closed;
+  }
+}
+
+async function checkBrowser(tls) {
+  const { chromium, expect } = await import('@playwright/test');
+  const site = 'https://' + pub;
+  const editor = 'https://' + app;
+  const browser = await chromium.launch({
+    args: [
+      '--no-proxy-server',
+      '--host-resolver-rules=MAP ' +
+        pub +
+        ' ' +
+        tls +
+        ', MAP ' +
+        app +
+        ' ' +
+        tls +
+        ', MAP * ~NOTFOUND',
+    ],
+  });
+  try {
+    const context = await browser.newContext({ ignoreHTTPSErrors: true, serviceWorkers: 'block' });
+    const errors = [];
+    await context.route('**/*', (route) => {
+      const url = new URL(route.request().url());
+      if ([site, editor].includes(url.origin)) return route.continue();
+      errors.push(url.origin);
+      return route.abort();
+    });
+    const page = await context.newPage();
+    page.on('pageerror', (error) => errors.push(error.name));
+    page.on('response', (res) => {
+      if (res.status() >= 400) errors.push(new URL(res.url()).pathname);
+    });
+    await page.goto(site + '/templates/gantt-starter/');
+    await page.locator('a[href*="?template=gantt-starter"]').first().click();
+    await expect(page).toHaveURL(editor + '/editor/');
+    await expect(page.locator('.render-state')).toHaveAttribute('data-state', 'ready', {
+      timeout: 20000,
+    });
+    await expect(
+      page.frameLocator('iframe.preview-frame').locator('[data-renderer-scene] svg'),
+    ).toContainText('Draft content');
+    await page.getByRole('button', { name: 'Share snapshot' }).click();
+    const share = await page.getByLabel('Share URL').inputValue();
+    assert.ok(share.startsWith(editor + '/editor/#v1:'));
+    await page.goto('about:blank');
+    await page.goto(site + '/editor/' + new URL(share).hash);
+    await expect(page).toHaveURL(editor + '/editor/');
+    await expect(page.locator('.library-item')).toHaveCount(2);
+    await expect(page.getByLabel('Mermaid diagram source')).toHaveValue(/^gantt/u);
+    assert.deepEqual(errors, []);
+    console.log('Split-root template, live SVG and legacy snapshot checks passed on loopback.');
+  } finally {
+    await browser.close();
   }
 }
