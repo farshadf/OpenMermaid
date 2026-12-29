@@ -1,10 +1,76 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { readLibrary, studioSource } from './fixtures/studio-library';
+import { blockLocalWrites, readLibrary, studioSource } from './fixtures/studio-library';
 import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { diagramTemplates } from '../../src/data/templates';
+import { encodeShareHash } from '../../src/lib/share/codec';
 
 const release = '/editor/?customize=release-gantt-recipe';
+
+test('Finder and the release form have no serious or critical axe findings', async ({ page }) => {
+  const audit = async () => {
+    const results = await new AxeBuilder({ page }).exclude('iframe').analyze();
+    expect(
+      results.violations.filter(({ impact }) => impact === 'serious' || impact === 'critical'),
+    ).toEqual([]);
+  };
+  await page.goto('/templates/#finder');
+  await expect(page.getByRole('region', { name: 'Diagram Finder' })).toBeVisible();
+  await audit();
+  await page.goto(release);
+  await expect(page.getByRole('button', { name: 'Open in full editor' })).toBeEnabled({
+    timeout: 20000,
+  });
+  await audit();
+});
+
+test('a failed document write preserves the inputs and the prior library', async ({ page }) => {
+  await page.goto(release);
+  const dialog = page.getByRole('dialog', { name: 'Plan a release' });
+  const notes = dialog.getByLabel('Release notes (days)');
+  await notes.fill('6');
+  const before = await readLibrary(page);
+  await page.evaluate(blockLocalWrites);
+  await dialog.getByRole('button', { name: 'Open in full editor' }).click();
+  await expect(dialog.getByRole('alert')).toContainText('Could not create');
+  await expect(notes).toHaveValue('6');
+  await expect(dialog.getByRole('button', { name: 'Download .mmd' })).toBeEnabled();
+  await expect(page).toHaveURL(/customize=release-gantt-recipe$/u);
+  expect(await readLibrary(page)).toEqual(before);
+});
+
+test('a changed form must be discarded explicitly before accepting a snapshot', async ({
+  page,
+}) => {
+  await page.goto(release);
+  const title = page.getByLabel('Release title');
+  await title.fill('Keep my edit');
+  const [original] = await readLibrary(page);
+  if (!original) throw new Error('Expected a saved draft');
+  const source = 'flowchart LR\n  Fresh --> Snapshot';
+  const hash = encodeShareHash({
+    version: 1,
+    title: 'Incoming',
+    source,
+    createdWithMermaid: original.createdWithMermaid,
+    appearance: original.appearance,
+  });
+  page.once('dialog', (question) => question.dismiss());
+  await page.evaluate((value) => {
+    location.hash = value;
+  }, hash);
+  await expect(page).toHaveURL(/customize=release-gantt-recipe$/u);
+  await expect(title).toHaveValue('Keep my edit');
+  expect(await readLibrary(page)).toEqual([original]);
+  page.once('dialog', (question) => question.accept());
+  await page.evaluate((value) => {
+    location.hash = value;
+  }, hash);
+  await expect(page).toHaveURL(/\/editor\/$/u);
+  await expect(studioSource(page)).toHaveValue(source);
+  expect(await readLibrary(page)).toHaveLength(2);
+});
 
 test('find, change, download and save a release without transmitting input', async ({ page }) => {
   const requests: string[] = [];

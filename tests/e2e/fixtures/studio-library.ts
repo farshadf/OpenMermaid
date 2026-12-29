@@ -27,7 +27,7 @@ export async function readLibrary(page: Page) {
 }
 
 // Fail writes in this tab until navigation. The application itself must journal the dirty edit.
-function blockLocalWrites() {
+export function blockLocalWrites() {
   const original = Reflect.get(IDBDatabase.prototype, 'transaction');
   IDBDatabase.prototype.transaction = new Proxy(original, {
     apply(target, db: IDBDatabase, args: Parameters<IDBDatabase['transaction']>) {

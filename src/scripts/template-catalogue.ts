@@ -256,7 +256,11 @@ function initializeCatalogue(root: HTMLElement): void {
     usePopularWhenAvailable = false;
   });
   search.addEventListener('input', renderFromForm);
-  form.addEventListener('change', renderFromForm);
+  form.addEventListener('change', (event) => {
+    // Blurring search fires change between pointerdown and click. Reparenting
+    // the results here would discard the first click on a matching card.
+    if (event.target !== search) renderFromForm();
+  });
 
   for (const button of root.querySelectorAll<HTMLButtonElement>('[data-template-clear]')) {
     button.addEventListener('click', () => {

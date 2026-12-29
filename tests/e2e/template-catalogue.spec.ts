@@ -314,6 +314,10 @@ test('task search, typo correction, and guided preview preserve the original que
   const pilot = page.locator('[data-slug="release-gantt-recipe"]');
   await expect(pilot).toBeVisible();
   await expect(page.locator('[data-correction]')).toContainText('release schedule');
+  // The first click after typing must survive the search field's blur event.
+  await pilot.locator('[data-preview]').click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.keyboard.press('Escape');
   await page.getByLabel('Guided only').check();
   await expect(pilot).toBeVisible();
   expect(new URL(page.url()).search).toBe('?guided=yes');

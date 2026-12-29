@@ -14,6 +14,7 @@ import {
   staging,
 } from './package-hostinger.mjs';
 
+const aggregate = !staging && process.env.PUBLIC_TELEMETRY_MODE === 'aggregate';
 const scratch = await mkdtemp(join(tmpdir(), 'om-hostinger-'));
 const source = join(scratch, 'dist');
 const output = join(scratch, 'reports');
@@ -31,6 +32,10 @@ try {
   assert.equal(await pack(), result);
   const { files } = JSON.parse(await readFile(join(result, 'package.json'), 'utf8'));
   for (const host of [pub, app]) {
+    assert.equal(
+      files.some((f) => f.host === host && f.path === 'usage.php'),
+      aggregate,
+    );
     const robots = await readFile(join(result, host, 'robots.txt'), 'utf8');
     assert.equal(
       robots,
@@ -54,7 +59,8 @@ try {
   if (process.argv.includes('--apache')) await smokeApache(result, files);
   await writeFile(join(result, pub, 'unexpected.php'), '');
   await assert.rejects(pack, /Existing package differs/u);
-  const index = join(source, 'index.html');
+  // Tamper with a content page. The homepage has a separate ownership guard.
+  const index = join(source, 'templates', 'index.html');
   const original = await readFile(index, 'utf8');
   await writeFile(index, original.replaceAll('https://' + pub, 'https://example.invalid'));
   await assert.rejects(pack, /dist-manifest/u);
@@ -72,7 +78,7 @@ try {
     PUBLIC_EDITOR_ORIGIN: 'https://example.invalid',
     PUBLIC_INDEX_SITE: String(staging),
     PUBLIC_AD_MODE: 'agency',
-    PUBLIC_TELEMETRY_MODE: 'aggregate',
+    PUBLIC_TELEMETRY_MODE: aggregate ? 'off' : 'aggregate',
   })) {
     const initial = process.env[name];
     process.env[name] = value;
@@ -123,6 +129,10 @@ async function smokeApache(result, files) {
     'AllowOverride All',
     'Options FollowSymLinks',
     'Require all granted',
+    // This loopback server does not run PHP. Fail closed instead of serving source.
+    '<Files "usage.php">',
+    'Require all denied',
+    '</Files>',
     '</Directory>',
     ...[pub, app].flatMap((host) =>
       [tls, http].flatMap((address) => [
@@ -192,13 +202,10 @@ async function smokeApache(result, files) {
     );
     assert.equal(location(request(app, '/', 307)), 'https://' + app + '/editor/');
     for (const host of [pub, app]) {
-      for (const route of [
-        '/missing/',
-        '/_assets/missing.js',
-        '/ads.txt',
-        '/api/telemetry/v1/template-uses',
-      ])
+      for (const route of ['/missing/', '/_assets/missing.js', '/ads.txt'])
         request(host, route, 404);
+      request(host, '/api/telemetry/v1/template-uses', aggregate && host === app ? 403 : 404);
+      request(host, '/api/telemetry/v1/template-counts', aggregate ? 403 : 404);
       const home = request(host, host === pub ? '/' : '/editor/', 200);
       assert.match(request(host, '/robots.txt', 200), /Content-Type: text\/plain/iu);
       if (staging) assert.match(home, /X-Robots-Tag: noindex, nofollow, noarchive/iu);
@@ -270,6 +277,13 @@ async function checkBrowser(tls) {
       context.on('serviceworker', () => errors.push('Unexpected service worker'));
       await context.route('**/*', (route) => {
         const url = new URL(route.request().url());
+        if (
+          aggregate &&
+          [site, editor].includes(url.origin) &&
+          url.pathname === '/api/telemetry/v1/template-counts' &&
+          route.request().method() === 'GET'
+        )
+          return route.abort();
         if ([site, editor].includes(url.origin)) return route.continue();
         errors.push(url.origin);
         return route.abort();
@@ -332,6 +346,20 @@ async function checkBrowser(tls) {
     await expect(
       recipient.frameLocator('iframe.preview-frame').locator('[data-renderer-scene] svg'),
     ).toContainText('Review on loopback', { timeout: 20000 });
+    const pilot = await isolatedPage();
+    await pilot.goto(site + '/templates/');
+    await pilot.getByLabel('Search the catalogue').fill('relese schedule');
+    await expect(pilot.locator('[data-correction]')).toContainText('release schedule');
+    await pilot.locator('[data-slug="release-gantt-recipe"] [data-preview]').click();
+    await expect(pilot.getByRole('dialog')).toBeVisible();
+    await pilot.getByRole('dialog').getByRole('link', { name: 'Customize visually' }).click();
+    await expect(pilot).toHaveURL(editor + '/editor/?customize=release-gantt-recipe');
+    const form = pilot.getByRole('dialog', { name: 'Plan a release' });
+    await form.getByLabel('Release notes (days)').fill('6');
+    await expect(form).toContainText('March 8, 2027', { timeout: 20000 });
+    await form.getByRole('button', { name: 'Open in full editor' }).click();
+    await expect(pilot).toHaveURL(editor + '/editor/');
+    await expect(pilot.getByLabel('Mermaid diagram source')).toHaveValue(/after tests notes, 0d/u);
     assert.deepEqual(errors, []);
     console.log('Split-root render, reload, SVG/PNG and fresh legacy share passed on loopback.');
   } finally {

@@ -58,6 +58,11 @@ export default defineConfig({
             groups: [
               { name: 'preload-helper', test: /preload-helper/u, priority: 100 },
               {
+                name: 'usage-event',
+                test: /\/src\/lib\/templates\/usage-event\.ts$/u,
+                priority: 90,
+              },
+              {
                 name: 'template-search',
                 test: /\/src\/lib\/templates\/search\.ts$/u,
                 priority: 90,
