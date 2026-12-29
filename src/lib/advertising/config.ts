@@ -5,6 +5,7 @@ import {
 } from './contracts';
 
 const environment: AdvertisingEnvironmentV1 = {
+  PUBLIC_ADSENSE_VERIFICATION: import.meta.env.PUBLIC_ADSENSE_VERIFICATION,
   PUBLIC_AD_MODE: import.meta.env.PUBLIC_AD_MODE,
   PUBLIC_AD_PROVIDER: import.meta.env.PUBLIC_AD_PROVIDER,
   PUBLIC_ADSENSE_CLIENT: import.meta.env.PUBLIC_ADSENSE_CLIENT,

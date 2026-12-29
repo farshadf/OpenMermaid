@@ -1,5 +1,56 @@
-export const ADVERTISING_POLICY_VERSION = '2026-07-28';
+export const ADVERTISING_POLICY_VERSION = '2026-12-28';
 
+// Inventory changes require explicit review, independently of the public catalogue.
+export const approvedDetailPaths: readonly string[] = [
+  '/guides/accessible-diagrams/',
+  '/guides/choosing-a-diagram/',
+  '/guides/exporting-diagrams/',
+  '/guides/flowcharts/',
+  '/guides/mermaid-basics/',
+  '/guides/privacy-first-sharing/',
+  '/guides/sequence-diagrams/',
+  '/templates/api-retry-recipe/',
+  '/templates/architecture-starter/',
+  '/templates/block-starter/',
+  '/templates/c4-starter/',
+  '/templates/class-starter/',
+  '/templates/cynefin-starter/',
+  '/templates/er-starter/',
+  '/templates/event-modeling-starter/',
+  '/templates/flowchart-starter/',
+  '/templates/gantt-starter/',
+  '/templates/gitgraph-starter/',
+  '/templates/incident-triage-recipe/',
+  '/templates/info-starter/',
+  '/templates/ishikawa-starter/',
+  '/templates/journey-starter/',
+  '/templates/kanban-starter/',
+  '/templates/mindmap-starter/',
+  '/templates/packet-starter/',
+  '/templates/pie-starter/',
+  '/templates/quadrant-starter/',
+  '/templates/radar-starter/',
+  '/templates/railroad-abnf-starter/',
+  '/templates/railroad-ebnf-starter/',
+  '/templates/railroad-peg-starter/',
+  '/templates/railroad-starter/',
+  '/templates/release-gate-recipe/',
+  '/templates/requirement-starter/',
+  '/templates/sankey-starter/',
+  '/templates/sequence-starter/',
+  '/templates/state-starter/',
+  '/templates/swimlane-starter/',
+  '/templates/timeline-starter/',
+  '/templates/treemap-starter/',
+  '/templates/treeview-starter/',
+  '/templates/venn-starter/',
+  '/templates/wardley-starter/',
+  '/templates/xychart-starter/',
+];
+export const isApprovedDetail = (pathname: string): boolean =>
+  approvedDetailPaths.includes(pathname);
+export const sellerRelationship = 'DIRECT';
+export const simulatedProviderOrigin = 'https://provider.openmermaid.test';
 export const adModes = ['off', 'placeholder', 'agency'] as const;
 export type AdMode = (typeof adModes)[number];
 
@@ -13,6 +64,7 @@ export const adRouteKinds = ['guide-detail', 'template-detail'] as const;
 export type AdRouteKind = (typeof adRouteKinds)[number];
 
 export interface AdvertisingEnvironmentV1 {
+  PUBLIC_ADSENSE_VERIFICATION?: string | undefined;
   PUBLIC_AD_MODE?: string | undefined;
   PUBLIC_AD_PROVIDER?: string | undefined;
   PUBLIC_ADSENSE_CLIENT?: string | undefined;
@@ -68,7 +120,7 @@ function parseHttpsOrigin(
   errors: string[],
 ): URL | undefined {
   if (value === undefined || value.trim() === '') {
-    errors.push(`${name} is required when PUBLIC_AD_MODE=agency.`);
+    errors.push(`${name} is required for this advertising configuration.`);
     return undefined;
   }
 
@@ -76,6 +128,9 @@ function parseHttpsOrigin(
     const parsed = new URL(value);
     if (
       parsed.protocol !== 'https:' ||
+      !/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/u.test(parsed.hostname) ||
+      parsed.hostname.endsWith('.example') ||
+      ![parsed.origin, parsed.origin + '/'].includes(value) ||
       parsed.username !== '' ||
       parsed.password !== '' ||
       parsed.pathname !== '/' ||
@@ -105,6 +160,38 @@ export function parseAdvertisingEnvironment(
     };
   }
 
+  const ownership = environment.PUBLIC_ADSENSE_VERIFICATION;
+  if (ownership !== undefined) {
+    if (
+      !/^ca-pub-\d{16}$/u.test(ownership) ||
+      /^ca-pub-0+$/u.test(ownership) ||
+      environment.PUBLIC_INDEX_SITE !== 'true' ||
+      mode === 'placeholder' ||
+      (mode === 'agency' && ownership !== environment.PUBLIC_ADSENSE_CLIENT)
+    ) {
+      errors.push('Invalid ownership tag. Use the matching account on an indexed canonical site.');
+    }
+    if (mode === 'off') {
+      const site = parseHttpsOrigin(environment.PUBLIC_SITE_URL, 'PUBLIC_SITE_URL', errors);
+      const editor = parseHttpsOrigin(
+        environment.PUBLIC_EDITOR_ORIGIN,
+        'PUBLIC_EDITOR_ORIGIN',
+        errors,
+      );
+      if (site?.hostname === editor?.hostname)
+        errors.push('Verification requires isolated hostnames.');
+    }
+  }
+  if (
+    mode !== 'agency' &&
+    [
+      environment.PUBLIC_AD_PROVIDER,
+      environment.PUBLIC_ADSENSE_CLIENT,
+      environment.PUBLIC_ADSENSE_SLOT,
+    ].some((v) => v !== undefined)
+  ) {
+    errors.push('Remove provider serving inputs outside agency mode.');
+  }
   if (mode === 'off') {
     return { config: { ...baseConfig, mode }, errors };
   }
@@ -144,6 +231,15 @@ export function parseAdvertisingEnvironment(
     errors.push('PUBLIC_ADSENSE_SLOT must contain 1 to 20 digits.');
   }
 
+  // Live serving stays locked pending separate owner, CSP and consent review.
+  if (
+    publicOrigin?.origin !== 'https://openmermaid.test' ||
+    editorOrigin?.origin !== 'https://app.openmermaid.test' ||
+    client !== 'ca-pub-1234567890123456' ||
+    slot !== '1234567890'
+  ) {
+    errors.push('Only the synthetic openmermaid.test agency fixture is enabled.');
+  }
   return {
     config: {
       ...baseConfig,

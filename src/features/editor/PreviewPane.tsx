@@ -8,6 +8,7 @@ import { Icon } from './Icon';
 
 interface PreviewPaneProps {
   readonly active: boolean;
+  readonly pending: boolean;
   readonly typing: boolean;
   readonly composing: boolean;
   readonly exampleDigest: string | undefined;
@@ -33,6 +34,7 @@ function explainFailure(source: string, error: Error) {
 
 export function PreviewPane({
   active,
+  pending,
   typing,
   composing,
   exampleDigest,
@@ -56,9 +58,9 @@ export function PreviewPane({
   useEffect(() => {
     const iframe = iframeRef.current;
     if (iframe === null) return;
-    if (active) iframe.removeAttribute('tabindex');
+    if (active && status === 'ready') iframe.removeAttribute('tabindex');
     else iframe.tabIndex = -1;
-  }, [active]);
+  }, [active, status]);
 
   useLayoutEffect(() => {
     if (!active) return;
@@ -82,7 +84,7 @@ export function PreviewPane({
   }, [active, attempt]);
 
   useLayoutEffect(() => {
-    if (!active) return;
+    if (!active || pending) return;
     const client = clientRef.current;
     if (client === undefined) return;
     if (completedRevision.current === revision) return;
@@ -145,6 +147,7 @@ export function PreviewPane({
     };
   }, [
     active,
+    pending,
     attempt,
     composing,
     typing,

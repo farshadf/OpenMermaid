@@ -51,6 +51,28 @@ function queuedEvent(index: number): QueuedTemplateUsageEventV1 {
 }
 
 describe('template usage reporter', () => {
+  it('honors revocation during a queue write or read', async () => {
+    const queue = new MemoryQueue();
+    const send = vi.fn(() => Promise.resolve({ status: 204 }));
+    const reporter = new TemplateUsageReporter({
+      enabled: true,
+      repository: queue,
+      fetch: send,
+      randomUuid: () => queuedEvent(1).eventId,
+      timeoutSignal,
+      sharingEnabled: () => queue.events.length === 0,
+      globalPrivacyControlEnabled: () => false,
+    });
+    expect(await reporter.record('flowchart-starter')).toBe(false);
+    expect(queue.events).toEqual([]);
+    vi.spyOn(queue, 'list').mockImplementationOnce(() => {
+      queue.events.push(queuedEvent(2));
+      return Promise.resolve([...queue.events]);
+    });
+    expect(await reporter.flush()).toBe(false);
+    expect(send).not.toHaveBeenCalled();
+  });
+
   it('sends only the strict event after opt-in and removes it on acknowledgement', async () => {
     const queue = new MemoryQueue();
     const requests: { input: RequestInfo | URL; init?: RequestInit }[] = [];
@@ -260,6 +282,17 @@ describe('template usage counts provider', () => {
     });
 
     delete telemetryWindow.__openMermaidTemplateUsageCountsV1;
+  });
+
+  it('omits counts from a collector on the previous catalogue during rollout', async () => {
+    expect(
+      await loadTemplateUsageCounts({
+        enabled: true,
+        fetch: () => Promise.resolve(response({ ...snapshot, catalogVersion: '11.16.0-v2' })),
+        now: () => Date.parse('2026-07-27T13:00:00.000Z'),
+        timeoutSignal,
+      }),
+    ).toBeUndefined();
   });
 
   it('fails closed for stale, invalid, future-version, and disabled responses', async () => {

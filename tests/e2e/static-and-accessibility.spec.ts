@@ -5,10 +5,19 @@ const staticRoutes = [
   '/',
   '/templates/',
   '/guides/',
+  '/guides/troubleshoot-mermaid/',
+  '/templates/release-gantt-recipe/',
+  '/templates/oauth-code-recipe/',
+  '/templates/order-schema-recipe/',
   '/about/',
   '/privacy/',
   '/security/',
   '/performance/',
+  '/tools/',
+  '/tools/validate/',
+  '/tools/clean/',
+  '/tools/svg/',
+  '/tools/png/',
 ];
 
 for (const route of staticRoutes) {

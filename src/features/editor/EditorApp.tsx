@@ -50,6 +50,7 @@ import { Modal } from './Modal';
 import { PreviewPane } from './PreviewPane';
 import { ShareDialog } from './ShareDialog';
 import { SourcePane } from './SourcePane';
+import { TemplateUsagePreference } from './TemplateUsagePreference';
 import { TemplateDialog } from './TemplateDialog';
 import { VolatileDiagramRepository } from './VolatileDiagramRepository';
 import { useColorScheme } from './useColorScheme';
@@ -58,7 +59,7 @@ import { parseLaunch, consumedLaunch, resolveExample, type EditorTool } from './
 
 type MobilePane = 'source' | 'preview';
 type StorageMode = 'indexeddb' | 'volatile';
-type DialogName = 'templates' | 'share' | 'export' | 'clear' | undefined;
+type DialogName = 'templates' | 'share' | 'export' | 'clear' | 'vitals' | undefined;
 
 interface ToastState {
   readonly id: number;
@@ -145,15 +146,18 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [mobilePane, setMobilePane] = useState<MobilePane>('source');
   const [dialog, setDialog] = useState<DialogName>();
+  const [Vitals, setVitals] = useState<typeof import('./EditorVitals').EditorVitals>();
   const [shareUrl, setShareUrl] = useState<string>();
   const [shareError, setShareError] = useState<string>();
   const [sanitizedSvg, setSanitizedSvg] = useState<SanitizedSvg>();
   const [renderError, setRenderError] = useState<Error>();
   const [renderRevision, setRenderRevision] = useState(0);
   const [rendererActive, setRendererActive] = useState(false);
+  const [preparingExample, setPreparingExample] = useState(false);
   const [typing, setTyping] = useState(false);
   const [composing, setComposing] = useState(false);
   const [tool, setTool] = useState<EditorTool>();
+  const [ToolLauncher, setToolLauncher] = useState<typeof import('./ToolLauncher').ToolLauncher>();
   const [exampleDigest, setExampleDigest] = useState<string>();
   const [retryLaunch, setRetryLaunch] = useState(false);
   const [pngScale, setPngScale] = useState<PngScale>(2);
@@ -207,6 +211,23 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
     toastSequenceRef.current += 1;
     setToast({ id: toastSequenceRef.current, message, ...options });
   }, []);
+
+  useEffect(() => {
+    if (!tool) return;
+    let cancelled = false;
+    void import('./ToolLauncher')
+      .then(({ ToolLauncher: Launcher }) => {
+        if (!cancelled) setToolLauncher(() => Launcher);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setTool(undefined);
+        showToast('Could not load this tool. Reopen the tool link to retry.', { tone: 'error' });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [tool, showToast]);
 
   useEffect(() => {
     if (toast === undefined) return;
@@ -269,6 +290,7 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
               .then(({ exampleIndex }) => resolveExample(launch, exampleIndex))
               .catch(() => null)
           : undefined;
+      if (requestedExample) setPreparingExample(true);
       let repository: EditorRepository = new IndexedDbDiagramRepository();
       let mode: StorageMode = 'indexeddb';
       let initialDocuments: DiagramDocumentV1[];
@@ -824,7 +846,10 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
       void createDocument({ source: template.source, title: template.label }).then((created) => {
         if (created !== undefined) {
           setDialog(undefined);
-          if (import.meta.env.PUBLIC_TELEMETRY_MODE === 'aggregate') {
+          if (
+            import.meta.env.PUBLIC_TELEMETRY_MODE === 'aggregate' &&
+            repositoryRef.current instanceof IndexedDbDiagramRepository
+          ) {
             void import('@lib/telemetry/reporter')
               .then(({ recordTemplateApplied }) => {
                 recordTemplateApplied(template.slug);
@@ -899,16 +924,13 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
     if (repository === undefined) return;
     try {
       const { clearLocalVitalsHistory } = await import('@lib/performance/repository');
-      const telemetry =
-        import.meta.env.PUBLIC_TELEMETRY_MODE === 'aggregate'
-          ? import('@lib/telemetry/queue')
-          : undefined;
       await autosaveRef.current?.cancelAndWait();
       await clearLocalVitalsHistory();
-      if (telemetry !== undefined) {
-        const { clearTemplateUsageTelemetry } = await telemetry;
-        await clearTemplateUsageTelemetry();
-      }
+      const sharingCleared =
+        import.meta.env.PUBLIC_TELEMETRY_MODE !== 'aggregate' ||
+        (await import('@lib/telemetry/queue')
+          .then(({ clearTemplateUsageTelemetry }) => clearTemplateUsageTelemetry())
+          .catch(() => false));
       await repository.clear();
       deleteUndoRef.current?.dispose();
       clearRecoveryJournal();
@@ -921,7 +943,8 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
         source: DEFAULT_MERMAID_SOURCE,
       });
       deleteUndoRef.current = new DeleteUndoManager(repository);
-      showToast(en.editor.messages.dataCleared);
+      if (sharingCleared) showToast(en.editor.messages.dataCleared);
+      else showToast(en.editor.messages.sharingClearFailed, { tone: 'error' });
     } catch (error) {
       showToast(errorMessage(error, en.editor.messages.clearFailed), { tone: 'error' });
     }
@@ -975,6 +998,42 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
               state: 'saved',
             };
 
+  const preview = (
+    <PreviewPane
+      key="preview"
+      active={rendererActive || (preparingExample && !ready)}
+      pending={!ready}
+      typing={typing}
+      composing={composing}
+      exampleDigest={exampleDigest}
+      source={draft?.source ?? ''}
+      revision={renderRevision}
+      theme={draft?.appearance.theme ?? 'default'}
+      mobileHidden={mobilePane !== 'preview'}
+      canFullscreen={hostBridge.capabilities.fullscreen}
+      onSvgChange={handleSvgChange}
+      onError={handleRenderError}
+      onActivate={() => setRendererActive(true)}
+    />
+  );
+  if (!ready && preparingExample) {
+    // Keep the same frame mounted while the local library and reviewed example
+    // load. Moving an iframe between parents would restart its navigation.
+    return (
+      <div class="editor-app">
+        <div class="editor-loading" role="status">
+          {en.editor.shell.loading}
+        </div>
+        <main class="app-main" key="editor-main" style={{ display: 'none' }}>
+          <div class="editor-workspace" key="workspace">
+            <div class="split-workspace" key="split">
+              {preview}
+            </div>
+          </div>
+        </main>
+      </div>
+    );
+  }
   if (!ready || draft === undefined) {
     return (
       <main class="editor-loading" aria-busy={!ready}>
@@ -1108,6 +1167,9 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
               <Icon name="more" />
             </summary>
             <div class="header-menu__popover">
+              {import.meta.env.PUBLIC_TELEMETRY_MODE === 'aggregate' ? (
+                <TemplateUsagePreference />
+              ) : null}
               <label>
                 {en.editor.theme}
                 <select
@@ -1142,6 +1204,20 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
                   <option value="dark">{en.editor.shell.darkTheme}</option>
                 </select>
               </label>
+              <button
+                type="button"
+                onClick={() => {
+                  setDialog('vitals');
+                  void import('./EditorVitals')
+                    .then(({ EditorVitals }) => setVitals(() => EditorVitals))
+                    .catch(() => {
+                      setDialog((current) => (current === 'vitals' ? undefined : current));
+                      showToast(en.editor.vitals.failure, { tone: 'error' });
+                    });
+                }}
+              >
+                {en.editor.vitals.title}
+              </button>
               {hostBridge.capabilities.externalNavigation ? (
                 <>
                   <a href={publicHref('/guides/')}>{en.editor.shell.guides}</a>
@@ -1162,7 +1238,7 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
         />
       </header>
 
-      <main class="app-main">
+      <main class="app-main" key="editor-main">
         <DocumentLibrary
           documents={filteredDocuments}
           activeId={draft.id}
@@ -1176,7 +1252,7 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
           onClose={() => setLibraryOpen(false)}
           onClearData={() => setDialog('clear')}
         />
-        <div class="editor-workspace">
+        <div class="editor-workspace" key="workspace">
           <div class="mobile-tabs" role="tablist" aria-label={en.editor.shell.editorView}>
             <button
               id="source-tab"
@@ -1232,6 +1308,7 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
             </button>
           </div>
           <div
+            key="split"
             ref={splitRef}
             class="split-workspace"
             style={{ '--source-width': `${String(sourcePercent)}%` }}
@@ -1260,24 +1337,23 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
               {...separatorProps}
               data-dragging={dragging ? 'true' : 'false'}
             />
-            <PreviewPane
-              active={rendererActive}
-              typing={typing}
-              composing={composing}
-              exampleDigest={exampleDigest}
-              source={draft.source}
-              revision={renderRevision}
-              theme={draft.appearance.theme}
-              mobileHidden={mobilePane !== 'preview'}
-              canFullscreen={hostBridge.capabilities.fullscreen}
-              onSvgChange={handleSvgChange}
-              onError={handleRenderError}
-              onActivate={() => setRendererActive(true)}
-            />
+            {preview}
           </div>
         </div>
       </main>
 
+      {tool && ToolLauncher && (
+        <ToolLauncher
+          tool={tool}
+          onClose={() => setTool(undefined)}
+          onCreate={async (source) => {
+            const created = await createDocument({ source });
+            if (!created) return false;
+            setMobilePane('preview');
+            return true;
+          }}
+        />
+      )}
       <TemplateDialog
         open={dialog === 'templates'}
         templates={templateCatalog ?? []}
@@ -1343,6 +1419,13 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
             .finally(() => setExportBusy(false));
         }}
       />
+      <Modal
+        title={en.editor.vitals.title}
+        open={dialog === 'vitals'}
+        onClose={() => setDialog(undefined)}
+      >
+        {dialog === 'vitals' && Vitals ? <Vitals /> : null}
+      </Modal>
       <Modal
         title={en.editor.clearDialog.title}
         open={dialog === 'clear'}

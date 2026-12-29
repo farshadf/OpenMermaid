@@ -11,7 +11,7 @@ const metricNames = {
 };
 const thresholds = { LCP: 2_500, INP: 200, CLS: 0.1 };
 
-function canonicalOrigin(value) {
+function canonicalOrigin(value, name) {
   const url = new URL(value);
   if (
     url.protocol !== 'https:' ||
@@ -22,7 +22,7 @@ function canonicalOrigin(value) {
     url.hash !== ''
   ) {
     throw new Error(
-      'PUBLIC_SITE_URL must be an HTTPS origin without credentials, path, query, or fragment.',
+      `${name} must be an HTTPS origin without credentials, path, query, or fragment.`,
     );
   }
   return url.origin;
@@ -32,6 +32,7 @@ function latestMetric(metrics, metricName) {
   const p75s = metrics?.[metricName]?.percentilesTimeseries?.p75s;
   if (!Array.isArray(p75s) || p75s.length === 0) return undefined;
   const raw = p75s.at(-1);
+  if (typeof raw === 'string' && !raw.trim()) return undefined;
   const value = typeof raw === 'string' ? Number(raw) : raw;
   if (typeof value !== 'number' || !Number.isFinite(value)) return undefined;
   const name = metricNames[metricName];
@@ -44,7 +45,7 @@ async function queryHistory(apiKey, identifier, formFactor) {
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ ...identifier, formFactor, collectionPeriodCount: 40 }),
   });
-  if (response.status === 404) return { status: 'insufficient-data' };
+  if (response.status === 404) return { status: 'unavailable' };
   if (!response.ok) throw new Error(`CrUX History API returned HTTP ${String(response.status)}.`);
   const payload = await response.json();
   const periods = payload?.record?.collectionPeriods;
@@ -53,13 +54,11 @@ async function queryHistory(apiKey, identifier, formFactor) {
     throw new Error('CrUX History API returned an unexpected response shape.');
   }
   const latestPeriod = periods.at(-1);
-  return {
-    status: 'available',
-    latestPeriod,
-    metrics: Object.keys(metricNames)
-      .map((name) => latestMetric(metrics, name))
-      .filter((metric) => metric !== undefined),
-  };
+  const values = Object.keys(metricNames)
+    .map((name) => latestMetric(metrics, name))
+    .filter((metric) => metric !== undefined);
+  if (!latestPeriod || !values.length) return { status: 'unavailable' };
+  return { status: values.length === 3 ? 'available' : 'partial', latestPeriod, metrics: values };
 }
 
 function markdown(report) {
@@ -69,6 +68,7 @@ function markdown(report) {
     `Generated: ${report.generatedAt}`,
     '',
     `Canonical origin: ${report.origin ?? 'not configured'}`,
+    `Editor origin: ${report.editorOrigin ?? 'not configured'}`,
     '',
   ];
   if (report.status !== 'queried') {
@@ -87,7 +87,7 @@ function markdown(report) {
       (result.metrics ?? []).map((metric) => [metric.name, metric.value]),
     );
     lines.push(
-      `| ${result.scope} | ${result.formFactor} | ${result.status} | ${values.LCP ?? '—'} | ${values.INP ?? '—'} | ${values.CLS ?? '—'} |`,
+      `| ${result.scope} (${result.url ?? result.origin}) | ${result.formFactor} | ${result.status} | ${values.LCP ?? '—'} | ${values.INP ?? '—'} | ${values.CLS ?? '—'} |`,
     );
   }
   lines.push(
@@ -98,35 +98,55 @@ function markdown(report) {
   return `${lines.join('\n')}\n`;
 }
 
-const siteUrl = process.env.PUBLIC_SITE_URL;
-const apiKey = process.env.CRUX_API_KEY;
-const report = {
-  schemaVersion: 1,
-  generatedAt: new Date().toISOString(),
-  source: 'Chrome UX Report History API',
-  status: 'not-configured',
-  origin: undefined,
-  results: [],
-};
+export async function collectFieldReport({
+  PUBLIC_SITE_URL: siteUrl,
+  PUBLIC_EDITOR_ORIGIN: editor,
+  CRUX_API_KEY: apiKey,
+}) {
+  const report = {
+    schemaVersion: 1,
+    generatedAt: new Date().toISOString(),
+    source: 'Chrome UX Report History API',
+    status: 'not-configured',
+    origin: undefined,
+    results: [],
+  };
 
-if (siteUrl !== undefined && siteUrl !== '' && apiKey !== undefined && apiKey !== '') {
-  report.origin = canonicalOrigin(siteUrl);
-  report.status = 'queried';
-  const targets = [
-    { scope: 'origin', identifier: { origin: report.origin } },
-    { scope: 'editor', identifier: { url: new URL('/editor/', report.origin).toString() } },
-  ];
-  for (const target of targets) {
-    for (const formFactor of ['PHONE', 'DESKTOP']) {
-      const result = await queryHistory(apiKey, target.identifier, formFactor);
-      report.results.push({ scope: target.scope, formFactor, ...result });
+  if (siteUrl !== undefined && siteUrl !== '' && apiKey !== undefined && apiKey !== '') {
+    report.origin = canonicalOrigin(siteUrl, 'PUBLIC_SITE_URL');
+    report.editorOrigin = editor ? canonicalOrigin(editor, 'PUBLIC_EDITOR_ORIGIN') : report.origin;
+    report.status = 'queried';
+    const targets = [
+      { scope: 'origin', identifier: { origin: report.origin } },
+      ...(report.editorOrigin === report.origin
+        ? []
+        : [{ scope: 'editor-origin', identifier: { origin: report.editorOrigin } }]),
+      { scope: 'editor', identifier: { url: new URL('/editor/', report.editorOrigin).toString() } },
+      ...[
+        '/guides/flowcharts/',
+        '/templates/gantt-starter/',
+        '/templates/architecture-starter/',
+      ].map((path) => ({
+        scope: 'detail',
+        identifier: { url: new URL(path, report.origin).toString() },
+      })),
+    ];
+    for (const target of targets) {
+      for (const formFactor of ['PHONE', 'DESKTOP']) {
+        const result = await queryHistory(apiKey, target.identifier, formFactor);
+        report.results.push({ scope: target.scope, ...target.identifier, formFactor, ...result });
+      }
     }
+  } else {
+    console.log('CrUX reporting skipped: set the final PUBLIC_SITE_URL and CI-only CRUX_API_KEY.');
   }
-} else {
-  console.log('CrUX reporting skipped: set the final PUBLIC_SITE_URL and CI-only CRUX_API_KEY.');
+  return report;
 }
 
-await mkdir(outputDirectory, { recursive: true });
-await writeFile(jsonOutput, `${JSON.stringify(report, null, 2)}\n`);
-await writeFile(markdownOutput, markdown(report));
-console.log(`CrUX history report written with status: ${report.status}.`);
+if (import.meta.main) {
+  const report = await collectFieldReport(process.env);
+  await mkdir(outputDirectory, { recursive: true });
+  await writeFile(jsonOutput, `${JSON.stringify(report, null, 2)}\n`);
+  await writeFile(markdownOutput, markdown(report));
+  console.log(`CrUX history report written with status: ${report.status}.`);
+}

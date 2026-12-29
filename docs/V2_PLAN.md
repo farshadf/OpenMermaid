@@ -168,6 +168,49 @@ Offer validator, formatter, source cleaner, and SVG and PNG conversion entry poi
 
 Begin phases 1 and 2 with measurements first. Domain planning, account preparation, and content research can proceed in parallel. Release editor improvements with advertising off while external approval is pending. The [production rollout](PRODUCTION_ADS_ROLLOUT.md) governs live changes.
 
+### Release statechart
+
+The ad-off candidate can ship independently. A simulation cannot authorize a production launch. The [production runbook](PRODUCTION_ADS_ROLLOUT.md) governs the separate approval and rollback decisions.
+
+```mermaid
+---
+title: "Open Mermaid V2 release gates"
+---
+stateDiagram-v2
+  s0: V1 reference
+  s1: Parallel development
+  s2: Ad-off candidate
+  s3: Simulation passed
+  s4: Launch authorized
+  s5: One stripe under observation
+  s6: Matched reporting periods
+  s7: Retain one stripe
+  [*] --> s0
+  s0 --> s1: Record verified baseline
+  s1 --> s2: Pass release checks
+  s2 --> s3: Verify isolation, consent and rollback
+  s3 --> s2: Cancel or roll back and verify
+  s3 --> s4: Obtain provider, privacy and owner approval
+  s4 --> s2: Cancel or roll back and verify
+  s4 --> s5: Activate in approved window
+  s5 --> s2: Cancel or roll back and verify
+  s5 --> s6: Obtain enough comparable traffic
+  s6 --> s2: Cancel or roll back and verify
+  s6 --> s7: Review comparable traffic
+  s7 --> s2: Cancel or roll back and verify
+```
+
+[Open the Mermaid source](release-model/chart.mmd). The pstack statechart check with TLC 1.7.4 explored 8 states and 16 transitions. All four invariants held and no deadlock was found. Live inventory requires rehearsal and approval, only the three live phases serve ads, review requires traffic evidence, and rollback clears approval and evidence. Four waits in the candidate, simulation-passed, observation and retention states are omitted from the drawing.
+
+This model treats approvals, traffic quality and verified rollback as operator inputs. It does not check provider behavior, actual reachability, consent implementation, or eventual progress. Reproduce from the repository root with `STATECHART` set to the pstack skill's `scripts/statechart` executable and Java and TLC configured:
+
+```sh
+scratch=$(mktemp -d)
+cp docs/release-model/{Release.tla,Release.cfg,view.mjs} "$scratch/"
+"$STATECHART" "$scratch/Release.tla" --config "$scratch/Release.cfg" --view "$scratch/view.mjs" --out "$scratch/result"
+diff -u docs/release-model/chart.mmd "$scratch/result/chart.mmd"
+```
+
 ## Deferred investments
 
 Defer a Rust or Wasm rewrite unless profiling justifies it. Defer server rendering of diagrams, accounts, cloud synchronization, collaboration, owner-funded AI, ChatGPT integration, additional networks, a custom advertising reporting backend, Kubernetes hosting, and a native mobile app. Retain the online-first model. Avoid adding a service worker solely to cache renderer code.

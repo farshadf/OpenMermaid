@@ -139,11 +139,11 @@ export class TemplateUsageQueueRepository {
 }
 
 export async function clearTemplateUsageTelemetry(): Promise<boolean> {
-  setTemplateUsageSharingEnabled(false);
+  const stillEnabled = setTemplateUsageSharingEnabled(false);
   const repository = new TemplateUsageQueueRepository();
   try {
     await repository.clear();
-    return true;
+    return !stillEnabled;
   } catch {
     return false;
   } finally {

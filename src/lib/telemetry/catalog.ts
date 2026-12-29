@@ -44,6 +44,9 @@ export const TELEMETRY_TEMPLATE_IDS = Object.freeze([
   'c4-starter',
   'radar-starter',
   'treemap-starter',
+  'release-gantt-recipe',
+  'oauth-code-recipe',
+  'order-schema-recipe',
 ] as const);
 
 const templateIds = new Set<string>(TELEMETRY_TEMPLATE_IDS);

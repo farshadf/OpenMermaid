@@ -6,6 +6,7 @@ import {
   type QueuedTemplateUsageEventV1,
 } from '../../../src/lib/telemetry/contracts';
 import {
+  TEMPLATE_USAGE_CHANGED,
   TEMPLATE_USAGE_PREFERENCE_KEY,
   isGlobalPrivacyControlEnabled,
   isTemplateUsageSharingEnabled,
@@ -50,6 +51,18 @@ describe('aggregate telemetry preference', () => {
     ).toBe(false);
     expect(localStorage.getItem(TEMPLATE_USAGE_PREFERENCE_KEY)).toBeNull();
   });
+
+  it('notifies local controls when the current tab clears a preference', () => {
+    setTemplateUsageSharingEnabled(true, localStorage, {});
+    const states: boolean[] = [];
+    window.addEventListener(
+      TEMPLATE_USAGE_CHANGED,
+      () => states.push(isTemplateUsageSharingEnabled(localStorage, {})),
+      { once: true },
+    );
+    setTemplateUsageSharingEnabled(false, localStorage, {});
+    expect(states).toEqual([false]);
+  });
 });
 
 describe('aggregate telemetry queue', () => {
@@ -81,12 +94,13 @@ describe('aggregate telemetry queue', () => {
     const first = event(20, '2026-07-27T12:00:00.000Z');
     const second = event(21, '2026-07-27T12:01:00.000Z');
     try {
-      await repository.enqueue(first);
-      await repository.enqueue(second);
+      const now = Date.parse(second.queuedAt);
+      await repository.enqueue(first, now);
+      await repository.enqueue(second, now);
       await repository.remove([first.eventId]);
-      expect((await repository.list()).map(({ eventId }) => eventId)).toEqual([second.eventId]);
+      expect((await repository.list(now)).map(({ eventId }) => eventId)).toEqual([second.eventId]);
       await repository.clear();
-      expect(await repository.list()).toEqual([]);
+      expect(await repository.list(now)).toEqual([]);
     } finally {
       await repository.close();
     }

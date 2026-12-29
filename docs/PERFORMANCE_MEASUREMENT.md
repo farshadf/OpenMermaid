@@ -10,6 +10,11 @@ Accessibility, Best Practices, and SEO. The editor and `/performance/` retain a 
 of 95 and 100 for the other categories. Bundle budgets, dependency boundaries, link/metadata
 checks, and browser interaction tests provide additional regression evidence.
 
+The static matrix includes `/guides/flowcharts/`, `/templates/gantt-starter/`, and
+`/templates/architecture-starter/` in addition to the indexes. Unindexed builds skip
+crawlability audits. Verify the robots directives and canonical URLs separately using
+`pnpm test:metadata` on the indexed release artifact.
+
 The editor also has a decoded startup-JavaScript ceiling of 145,000 bytes in Chromium. The gate
 counts every same-origin JavaScript resource regardless of whether it was requested as a script or
 module preload, and asserts that CodeMirror, the template catalog, sharing compression, SVG/PNG
@@ -21,13 +26,16 @@ Lighthouse measures LCP and CLS in the lab and uses Total Blocking Time as an in
 
 ## 2. On-device diagnostics
 
-The `/performance/` page loads the pinned official `web-vitals` package after primary content. Other routes contain a tiny bootstrap that does not request the measurement chunk unless local history is already enabled. The package uses buffered performance entries, so deferred loading still captures earlier supported metrics.
+The `/performance/` page loads the pinned official `web-vitals` package after primary content. Other routes with the bootstrap, including ad-off and inert placeholder guide/template details, do not request the measurement chunk on startup unless local history is already enabled. The package uses buffered performance entries, so deferred loading still captures earlier supported metrics.
+
+Each origin owns its preference and IndexedDB. On a split deployment use **Editor settings → Web Vitals** to enable, review or clear editor history. The editor summary includes only editor measurements; the toggle and clear action apply to the entire current origin. The public diagnostics page has no access to the separate editor store. On a single host both controls operate on the same local history. Turning off history stops new writes. Use **Clear performance history** to erase previously recorded data without removing diagrams.
 
 History is **off by default**. Current-visit readings on `/performance/` are ephemeral unless the user explicitly enables “Save 30-day history in this browser.” No consent banner is needed for the default because no metric is persisted or transmitted; enabling history is an explicit local preference, not permission to send data anywhere.
 
 Agency-enabled guide/template detail pages form a separate performance cohort. They intentionally
-omit the local Web Vitals bootstrap, so no Open Mermaid performance identifier or measurement is
-available to agency code. Measure them with isolated Lighthouse/WebPageTest runs and aggregate CrUX
+omit the local Web Vitals bootstrap. This does not hide existing public-origin storage from
+scripts on that origin. Never host a provider on an origin with editor storage. Measure
+simulated ad states with isolated lab runs and review aggregate CrUX
 evidence for the public origin. Compare ad-off, blocked, no-fill, consent-pending, restricted, and
 filled cases; record provider transfer, request count, long tasks, console errors, and
 ad-attributed layout-shift entries separately from the editor.
@@ -40,7 +48,7 @@ Persisted `LocalVitalSampleV1` records contain only:
 - small/large viewport class;
 - measurement timestamp and schema version.
 
-They never contain the raw pathname, query, fragment, referrer, user agent, IP address, diagram title/source, DOM node, selector, performance entry, resource URL, clipboard content, or account identifier. The application does not call `fetch`, XHR, WebSocket, or `sendBeacon` for local performance measurement. Runtime CSP keeps `connect-src 'none'`.
+They never contain the raw pathname, query, fragment, referrer, user agent, IP address, diagram title/source, DOM node, selector, performance entry, resource URL, clipboard content, or account identifier. The application does not call `fetch`, XHR, WebSocket, or `sendBeacon` for local performance measurement. The default ad-off and telemetry-off profile uses `connect-src 'none'`.
 
 Performance records use a separate `openmermaid-performance` IndexedDB database. Limits are:
 
@@ -64,7 +72,9 @@ URLs, page state, or local performance-history records.
 
 After the selected canonical origin has enough eligible traffic, Chrome UX Report (CrUX) supplies aggregated real-user distributions without adding an analytics service to the application. CrUX data is origin-specific and uses rolling 28-day collection windows; the History API exposes overlapping weekly time-series points.
 
-The optional `pnpm performance:crux` command and weekly workflow read `PUBLIC_SITE_URL` plus a CI-only `CRUX_API_KEY`. They query the canonical origin and `/editor/` separately for phone and desktop, write bounded aggregate JSON/Markdown artifacts, and never expose the key to the browser build. Missing configuration or insufficient CrUX data is informational during launch.
+The optional `pnpm performance:crux` command and weekly workflow read the public origin from `PUBLIC_SITE_URL`. Configure the workflow variable `PUBLIC_EDITOR_ORIGIN` to match the build in a split deployment. Leave it empty only when a single host serves both. Keep `CRUX_API_KEY` in CI secrets, separate from builds. The report queries each distinct origin and separately queries the editor URL and the three public detail URLs above for PHONE and DESKTOP. No document identifiers, search parameters or fragments enter these requests.
+
+Read `reports/crux-history.json` for the latest observation and collection period per scope, or `reports/crux-history.md` for a summary. A partial row lacks one or more metrics; unavailable means no usable latest Core Web Vital or no matching record. A dash is not zero. Never substitute an origin-level observation for a missing URL result or treat simulated ad states as field evidence. Missing configuration produces `not-configured` without any requests. Run `node --test scripts/report-crux.test.mjs` for the mocked contract.
 
 The workflow remains dormant until one canonical production origin is selected. PageSpeed Insights, Search Console, and CrUX Vis are valid manual views of the same broader field system.
 

@@ -1,0 +1,25 @@
+---
+title: "Open Mermaid V2 release gates"
+---
+stateDiagram-v2
+  s0: V1 reference
+  s1: Parallel development
+  s2: Ad-off candidate
+  s3: Simulation passed
+  s4: Launch authorized
+  s5: One stripe under observation
+  s6: Matched reporting periods
+  s7: Retain one stripe
+  [*] --> s0
+  s0 --> s1: Record verified baseline
+  s1 --> s2: Pass release checks
+  s2 --> s3: Verify isolation, consent and rollback
+  s3 --> s2: Cancel or roll back and verify
+  s3 --> s4: Obtain provider, privacy and owner approval
+  s4 --> s2: Cancel or roll back and verify
+  s4 --> s5: Activate in approved window
+  s5 --> s2: Cancel or roll back and verify
+  s5 --> s6: Obtain enough comparable traffic
+  s6 --> s2: Cancel or roll back and verify
+  s6 --> s7: Review comparable traffic
+  s7 --> s2: Cancel or roll back and verify

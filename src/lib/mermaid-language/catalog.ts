@@ -13,7 +13,7 @@ export interface MermaidDiagramCatalogEntry {
   readonly source: string;
 }
 
-export const MERMAID_CATALOG_VERSION = '11.16.0-v2';
+export const MERMAID_CATALOG_VERSION = '11.16.0-v3';
 
 /**
  * The editor and prerendered template pages intentionally share one catalog.

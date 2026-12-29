@@ -1055,6 +1055,112 @@ Editor,Share,30`,
     keywords: ['hierarchy', 'allocation', 'area'],
     visualKind: 'chart',
   },
+  {
+    slug: 'release-gantt-recipe',
+    name: 'Release Gantt with parallel checks',
+    kind: 'recipe',
+    category: 'process-workflow',
+    recommendedRank: 38,
+    diagramType: 'Gantt chart recipe',
+    maturity: 'stable',
+    summary: 'Find the earliest launch date when testing and release notes can run in parallel.',
+    useWhen:
+      'Change the freeze date and the duration of each check. Extend the notes task beyond testing and watch the launch move. Keep both IDs after “after” so the later task determines the milestone.',
+    source: `gantt
+  title Release window (March)
+  dateFormat YYYY-MM-DD
+  axisFormat %d
+  tickInterval 1day
+  todayMarker off
+  section Build
+  Freeze :freeze, 2027-03-01, 1d
+  section Checks
+  Tests :tests, after freeze, 4d
+  Notes :notes, after freeze, 2d
+  section Ship
+  Launch :milestone, launch, after tests notes, 0d`,
+    sourceDescription:
+      'The freeze starts March 1. Tests and notes begin March 2. Notes finish first, so testing sets the March 6 launch.',
+    commonErrors: [
+      'List dependency IDs with a space between them. A comma starts the next task field.',
+      'This example counts calendar days. Check weekend and holiday exclusions before promising a date.',
+    ],
+    relatedGuide: 'choosing-a-diagram',
+    keywords: ['milestone', 'release', 'schedule', 'dependencies', 'project plan'],
+    visualKind: 'chart',
+  },
+  {
+    slug: 'oauth-code-recipe',
+    name: 'OAuth authorization code sequence',
+    kind: 'recipe',
+    category: 'software-systems',
+    recommendedRank: 39,
+    diagramType: 'Sequence diagram recipe',
+    maturity: 'stable',
+    summary:
+      'Show which steps travel through the browser and where the client exchanges the code for a token.',
+    useWhen:
+      'Rename the client and authorization server to match your system. Trace the return path first, then add a separate denial branch. This is a simplified PKCE success path for a server-side client, not an implementation checklist.',
+    source: `sequenceDiagram
+  accTitle: OAuth code exchange
+  accDescr: The browser carries the code. The web app exchanges it directly for a token.
+  participant B as Browser
+  participant C as Web app
+  participant S as Authorization server
+  B->>C: Connect account
+  C-->>B: Redirect with code challenge
+  B->>S: Request authorization
+  S-->>B: Redirect with code after approval
+  B->>C: Return code
+  C->>S: Exchange code with verifier
+  S-->>C: Access token`,
+    sourceDescription:
+      'The web app sends a challenge through the browser, receives an authorization code and presents its verifier directly to the server. The token returns to the web app.',
+    commonErrors: [
+      'Keep the code and access token on separate arrows. Never paste real credentials into labels.',
+      'Use participant IDs in message lines. Repeating a display name can create an extra lifeline.',
+    ],
+    relatedGuide: 'sequence-diagrams',
+    keywords: ['oauth', 'pkce', 'authorization', 'redirect', 'token'],
+    visualKind: 'sequence',
+  },
+  {
+    slug: 'order-schema-recipe',
+    name: 'Database relationships for order items',
+    kind: 'recipe',
+    category: 'software-systems',
+    recommendedRank: 40,
+    diagramType: 'Entity relationship diagram recipe',
+    maturity: 'stable',
+    summary:
+      'Model a many-to-many relationship between orders and products, including the quantity on each line.',
+    useWhen:
+      'Start with one submitted order and two products. Add one line per product, then add a second order for the same product. Keep quantity on the line so each order can have its own value.',
+    source: `erDiagram
+  PURCHASE ||--|{ LINE : includes
+  PRODUCT ||--o{ LINE : appears_on
+  PURCHASE {
+    int id PK
+  }
+  PRODUCT {
+    int id PK
+    string name
+  }
+  LINE {
+    int purchase_id PK, FK
+    int product_id PK, FK
+    int quantity
+  }`,
+    sourceDescription:
+      'A purchase has one or more lines. Each line names one purchase and one product. A product may have no sales or appear on many lines.',
+    commonErrors: [
+      'The composite key permits one line per product per purchase. Add a line number to distinguish repeated items if needed.',
+      'A mandatory line excludes empty baskets. For drafts that may be empty, change the line end from |{ to o{.',
+    ],
+    relatedGuide: 'choosing-a-diagram',
+    keywords: ['database', 'schema', 'er diagram', 'many to many', 'order', 'foreign key'],
+    visualKind: 'structure',
+  },
 ] as const;
 
 export const stableTemplates = diagramTemplates.filter(

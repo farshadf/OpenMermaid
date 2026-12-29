@@ -30,6 +30,8 @@ app_port=${OPEN_MERMAID_VERIFY_TELEMETRY_APP_PORT:-18188}
 edge_port=${OPEN_MERMAID_VERIFY_TELEMETRY_EDGE_PORT:-18189}
 collector_port=${OPEN_MERMAID_VERIFY_TELEMETRY_COLLECTOR_PORT:-18191}
 edge_origin="http://127.0.0.1:${edge_port}"
+editor_port=${OPEN_MERMAID_VERIFY_TELEMETRY_EDITOR_PORT:-18190}
+editor_origin="http://127.0.0.1:${editor_port}"
 caddy_name="open-mermaid-telemetry-caddy-verify-${verify_suffix}"
 probe_name="open-mermaid-telemetry-header-probe-${verify_suffix}"
 caddy_image="caddy:2.10.2-alpine@sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d"
@@ -40,7 +42,7 @@ compose() {
     OPEN_MERMAID_BIND_PORT="$app_port" \
     OPEN_MERMAID_TELEMETRY_IMAGE_TAG="$telemetry_image_tag" \
     OPEN_MERMAID_TELEMETRY_BIND_PORT="$collector_port" \
-    OPEN_MERMAID_TELEMETRY_ORIGIN="$edge_origin" \
+    OPEN_MERMAID_TELEMETRY_ORIGIN="$editor_origin" \
     docker compose \
       --project-name "$compose_project" \
       --file compose.yml \
@@ -54,6 +56,7 @@ start_caddy() {
     --name "$caddy_name" \
     --network "${compose_project}_default" \
     --publish "127.0.0.1:${edge_port}:8080" \
+    --publish "127.0.0.1:${editor_port}:8081" \
     --read-only \
     --user 1000:1000 \
     --cap-drop ALL \
@@ -69,7 +72,7 @@ start_caddy() {
     --tmpfs /config:rw,noexec,nosuid,nodev,size=4m,mode=0700,uid=1000,gid=1000 \
     --env OPEN_MERMAID_SITE=http://:8080 \
     --env OPEN_MERMAID_EDITOR_SITE=http://:8081 \
-    --env OPEN_MERMAID_EDITOR_ORIGIN=http://127.0.0.1:8081 \
+    --env OPEN_MERMAID_EDITOR_ORIGIN="$editor_origin" \
     --env OPEN_MERMAID_UPSTREAM=web:8080 \
     --env "OPEN_MERMAID_TELEMETRY_UPSTREAM=${caddy_telemetry_upstream}" \
     --volume "$project_root/ops/caddy/openmermaid-telemetry.caddy:/etc/caddy/Caddyfile:ro" \
@@ -275,7 +278,7 @@ rg --quiet '^openmermaid_telemetry_database_healthy 1$' \
 if rg --fixed-strings --quiet \
   -e "$valid_event_id" \
   -e "$valid_template_id" \
-  -e "$edge_origin" \
+  -e "$editor_origin" \
   "$verify_dir/direct-metrics.body"; then
   echo "Loopback metrics exposed event, template, or origin data." >&2
   exit 1
@@ -310,7 +313,7 @@ NODE
 echo "Verifying collector persistence and event-id deduplication"
 direct_status=$(request_status "$verify_dir/direct-valid.body" \
   --request POST \
-  --header "Origin: $edge_origin" \
+  --header "Origin: $editor_origin" \
   --header 'Content-Type: application/json' \
   --header 'X-OpenMermaid-Telemetry-Version: 1' \
   --header 'Sec-Fetch-Site: same-origin' \
@@ -342,7 +345,7 @@ telemetry_container=$(compose ps --quiet telemetry)
 
 direct_status=$(request_status "$verify_dir/direct-duplicate.body" \
   --request POST \
-  --header "Origin: $edge_origin" \
+  --header "Origin: $editor_origin" \
   --header 'Content-Type: application/json' \
   --header 'X-OpenMermaid-Telemetry-Version: 1' \
   --data-binary "@$verify_dir/valid-event.json" \
@@ -366,14 +369,17 @@ until curl --fail --silent --output /dev/null "$edge_origin/healthz"; do
   sleep 1
 done
 
+assert_status "$(request_status "$verify_dir/public-uses.body" --request POST "$edge_origin/api/telemetry/v1/template-uses")" 404 "Public reports unavailable"
+assert_status "$(request_status "$verify_dir/editor-counts.body" "$editor_origin/api/telemetry/v1/template-counts")" 404 "Editor counts unavailable"
+
 edge_status=$(request_status "$verify_dir/edge-valid.body" \
   --request POST \
-  --header "Origin: $edge_origin" \
+  --header "Origin: $editor_origin" \
   --header 'Content-Type: application/json; charset=utf-8' \
   --header 'X-OpenMermaid-Telemetry-Version: 1' \
   --header 'Sec-Fetch-Site: same-origin' \
   --data-binary "@$verify_dir/valid-event.json" \
-  "$edge_origin/api/telemetry/v1/template-uses")
+  "$editor_origin/api/telemetry/v1/template-uses")
 assert_status "$edge_status" 204 "Caddy valid event replay"
 if [ "$(read_total)" != 1 ]; then
   echo "The edge replay bypassed collector deduplication." >&2
@@ -386,45 +392,45 @@ wrong_origin_status=$(request_status "$verify_dir/wrong-origin.body" \
   --header 'Content-Type: application/json' \
   --header 'X-OpenMermaid-Telemetry-Version: 1' \
   --data-binary "@$verify_dir/valid-event.json" \
-  "$edge_origin/api/telemetry/v1/template-uses")
+  "$editor_origin/api/telemetry/v1/template-uses")
 assert_status "$wrong_origin_status" 403 "Wrong-origin event"
 
 gpc_status=$(request_status "$verify_dir/gpc.body" \
   --request POST \
-  --header "Origin: $edge_origin" \
+  --header "Origin: $editor_origin" \
   --header 'Content-Type: application/json' \
   --header 'X-OpenMermaid-Telemetry-Version: 1' \
   --header 'Sec-GPC: 1' \
   --data-binary "@$verify_dir/valid-event.json" \
-  "$edge_origin/api/telemetry/v1/template-uses")
+  "$editor_origin/api/telemetry/v1/template-uses")
 assert_status "$gpc_status" 403 "GPC event"
 
 wrong_content_status=$(request_status "$verify_dir/wrong-content.body" \
   --request POST \
-  --header "Origin: $edge_origin" \
+  --header "Origin: $editor_origin" \
   --header 'Content-Type: text/plain' \
   --header 'X-OpenMermaid-Telemetry-Version: 1' \
   --data-binary "@$verify_dir/valid-event.json" \
-  "$edge_origin/api/telemetry/v1/template-uses")
+  "$editor_origin/api/telemetry/v1/template-uses")
 assert_status "$wrong_content_status" 415 "Wrong-content-type event"
 
 wrong_version_status=$(request_status "$verify_dir/wrong-version.body" \
   --request POST \
-  --header "Origin: $edge_origin" \
+  --header "Origin: $editor_origin" \
   --header 'Content-Type: application/json' \
   --header 'X-OpenMermaid-Telemetry-Version: 2' \
   --data-binary "@$verify_dir/valid-event.json" \
-  "$edge_origin/api/telemetry/v1/template-uses")
+  "$editor_origin/api/telemetry/v1/template-uses")
 assert_status "$wrong_version_status" 415 "Wrong-version event"
 
 printf '{"schemaVersion":1,"events":[]}' >"$verify_dir/empty-batch.json"
 empty_batch_status=$(request_status "$verify_dir/empty-batch.body" \
   --request POST \
-  --header "Origin: $edge_origin" \
+  --header "Origin: $editor_origin" \
   --header 'Content-Type: application/json' \
   --header 'X-OpenMermaid-Telemetry-Version: 1' \
   --data-binary "@$verify_dir/empty-batch.json" \
-  "$edge_origin/api/telemetry/v1/template-uses")
+  "$editor_origin/api/telemetry/v1/template-uses")
 assert_status "$empty_batch_status" 400 "Empty event batch"
 
 node --input-type=module - "$verify_dir/oversized.json" <<'NODE'
@@ -433,26 +439,26 @@ writeFileSync(process.argv[2], JSON.stringify({ padding: 'x'.repeat(4_100) }));
 NODE
 oversized_status=$(request_status "$verify_dir/oversized.body" \
   --request POST \
-  --header "Origin: $edge_origin" \
+  --header "Origin: $editor_origin" \
   --header 'Content-Type: application/json' \
   --header 'X-OpenMermaid-Telemetry-Version: 1' \
   --data-binary "@$verify_dir/oversized.json" \
-  "$edge_origin/api/telemetry/v1/template-uses")
+  "$editor_origin/api/telemetry/v1/template-uses")
 assert_status "$oversized_status" 413 "Oversized event batch"
 
 chunked_oversized_status=$(request_status "$verify_dir/chunked-oversized.body" \
   --http1.1 \
   --request POST \
-  --header "Origin: $edge_origin" \
+  --header "Origin: $editor_origin" \
   --header 'Content-Type: application/json' \
   --header 'X-OpenMermaid-Telemetry-Version: 1' \
   --header 'Transfer-Encoding: chunked' \
   --data-binary "@$verify_dir/oversized.json" \
-  "$edge_origin/api/telemetry/v1/template-uses")
+  "$editor_origin/api/telemetry/v1/template-uses")
 assert_status "$chunked_oversized_status" 413 "Chunked oversized event batch"
 
 uses_get_status=$(request_status "$verify_dir/uses-get.body" \
-  "$edge_origin/api/telemetry/v1/template-uses")
+  "$editor_origin/api/telemetry/v1/template-uses")
 assert_status "$uses_get_status" 405 "GET on event route"
 
 counts_post_status=$(request_status "$verify_dir/counts-post.body" \
@@ -506,7 +512,7 @@ NODE
 for prior_day_batch in "$verify_dir/prior-day-a.json" "$verify_dir/prior-day-b.json"; do
   prior_day_status=$(request_status "$verify_dir/prior-day.body" \
     --request POST \
-    --header "Origin: $edge_origin" \
+    --header "Origin: $editor_origin" \
     --header 'Content-Type: application/json' \
     --header 'X-OpenMermaid-Telemetry-Version: 1' \
     --data-binary "@$prior_day_batch" \
@@ -582,7 +588,7 @@ done
 
 probe_post_status=$(request_status "$verify_dir/probe-post.body" \
   --request POST \
-  --header "Origin: $edge_origin" \
+  --header "Origin: $editor_origin" \
   --header 'Content-Type: application/json' \
   --header 'X-OpenMermaid-Telemetry-Version: 1' \
   --header 'X-OpenMermaid-Client-IP: 203.0.113.99' \
@@ -604,7 +610,7 @@ probe_post_status=$(request_status "$verify_dir/probe-post.body" \
   --header 'Sec-Fetch-Site: same-origin' \
   --header 'Sec-GPC: 0' \
   --data-binary "@$verify_dir/valid-event.json" \
-  "$edge_origin/api/telemetry/v1/template-uses")
+  "$editor_origin/api/telemetry/v1/template-uses")
 assert_status "$probe_post_status" 204 "Header-minimization event probe"
 
 curl --fail --silent --show-error \

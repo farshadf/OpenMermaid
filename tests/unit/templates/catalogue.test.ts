@@ -30,6 +30,7 @@ const expectedCategorySlugs: Readonly<Record<TemplateCategory, readonly string[]
     'release-gate-recipe',
     'kanban-starter',
     'timeline-starter',
+    'release-gantt-recipe',
   ],
   'software-systems': [
     'sequence-starter',
@@ -42,6 +43,8 @@ const expectedCategorySlugs: Readonly<Record<TemplateCategory, readonly string[]
     'packet-starter',
     'architecture-starter',
     'c4-starter',
+    'oauth-code-recipe',
+    'order-schema-recipe',
   ],
   'data-comparison': [
     'pie-starter',
@@ -101,14 +104,21 @@ const items: readonly CatalogueItem[] = [
 
 describe('template catalogue data', () => {
   it('keeps a complete, explicitly faceted catalogue with stable ranks', () => {
-    expect(diagramTemplates).toHaveLength(37);
+    expect(diagramTemplates).toHaveLength(40);
     expect(
       diagramTemplates.map(({ recommendedRank }) => recommendedRank).sort((a, b) => a - b),
-    ).toEqual(Array.from({ length: 37 }, (_, index) => index + 1));
-    expect(new Set(diagramTemplates.map(({ slug }) => slug)).size).toBe(37);
+    ).toEqual(Array.from({ length: 40 }, (_, index) => index + 1));
+    expect(new Set(diagramTemplates.map(({ slug }) => slug)).size).toBe(40);
     expect(
       diagramTemplates.filter(({ kind }) => kind === 'recipe').map(({ slug }) => slug),
-    ).toEqual(['incident-triage-recipe', 'api-retry-recipe', 'release-gate-recipe']);
+    ).toEqual([
+      'incident-triage-recipe',
+      'api-retry-recipe',
+      'release-gate-recipe',
+      'release-gantt-recipe',
+      'oauth-code-recipe',
+      'order-schema-recipe',
+    ]);
 
     for (const category of templateCategoryOrder) {
       expect(

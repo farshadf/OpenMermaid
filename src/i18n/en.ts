@@ -46,6 +46,7 @@ export const en = {
       closeLocal: 'Close local library',
       close: 'Close library',
       searchPlaceholder: 'Search local diagrams',
+      more: (shown: number, total: number) => `Show more (${shown} of ${total})`,
       noMatches: 'No local diagrams match your search.',
       empty: 'No diagrams yet. Create one or choose a template.',
       modifiedRecently: 'Modified recently',
@@ -164,6 +165,17 @@ export const en = {
       copySuffix: ' copy',
       conflictedCopySuffix: ' conflicted copy',
     },
+    vitals: {
+      title: 'Web Vitals',
+      scope:
+        'This browser only. The summary shows editor visits on this site, excluding work inside the preview. History settings and clearing apply to all pages on this origin.',
+      toggle: 'Save 30-day history in this browser',
+      clear: 'Clear performance history',
+      cleared: 'Performance history cleared.',
+      empty: 'No editor measurements yet.',
+      hint: 'Local p75 · Fewer than 20 samples per metric are directional.',
+      failure: 'Performance history is unavailable. You can keep editing.',
+    },
     clearDialog: {
       title: 'Clear all local data?',
       description:
@@ -233,6 +245,8 @@ export const en = {
         'The complete share URL exceeds the safe size limit. Export a .mmd file instead.',
       shareTooLarge: 'This diagram is too large for URL sharing.',
       dataCleared: 'Local diagrams and performance history were cleared.',
+      sharingClearFailed:
+        'Diagrams and performance history cleared. Check browser site data to remove remaining sharing preferences and queued events.',
       clearFailed: 'Local data could not be cleared.',
       loadedOtherTab: 'Loaded the version saved by the other tab.',
       retrySaveFailed: 'Saving still failed. Export your source before retrying.',

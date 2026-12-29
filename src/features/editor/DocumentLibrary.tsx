@@ -24,6 +24,8 @@ const modifiedDateFormatter = new Intl.DateTimeFormat(en.locale, {
   timeStyle: 'short',
 });
 
+const pageSize = 50;
+
 function formatModifiedDate(value: string): string {
   const date = new Date(value);
   if (Number.isNaN(date.valueOf())) return en.editor.libraryPanel.modifiedRecently;
@@ -44,7 +46,17 @@ export function DocumentLibrary({
   onClearData,
 }: DocumentLibraryProps) {
   const [isDrawer, setIsDrawer] = useState(false);
+  const [limit, setLimit] = useState(pageSize);
+  const nextRow = useRef<number | null>(null);
   const paneRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const index = nextRow.current;
+    nextRow.current = null;
+    if (index !== null) {
+      paneRef.current?.querySelectorAll<HTMLButtonElement>('.library-item__button')[index]?.focus();
+    }
+  }, [limit]);
 
   useEffect(() => {
     const media = window.matchMedia('(max-width: 62rem)');
@@ -114,7 +126,10 @@ export function DocumentLibrary({
             type="search"
             value={query}
             placeholder={en.editor.libraryPanel.searchPlaceholder}
-            onInput={(event) => onQueryChange(event.currentTarget.value)}
+            onInput={(event) => {
+              setLimit(pageSize);
+              onQueryChange(event.currentTarget.value);
+            }}
           />
         </label>
 
@@ -123,8 +138,8 @@ export function DocumentLibrary({
             {query.length > 0 ? en.editor.libraryPanel.noMatches : en.editor.libraryPanel.empty}
           </p>
         ) : (
-          <ul class="document-list">
-            {documents.map((document) => (
+          <ul class="document-list" data-total={documents.length}>
+            {documents.slice(0, limit).map((document) => (
               <li
                 key={document.id}
                 class="library-item"
@@ -169,6 +184,20 @@ export function DocumentLibrary({
                 </details>
               </li>
             ))}
+            {documents.length > limit ? (
+              <li>
+                <button
+                  type="button"
+                  class="button button--quiet"
+                  onClick={() => {
+                    nextRow.current = limit;
+                    setLimit(limit + pageSize);
+                  }}
+                >
+                  {en.editor.libraryPanel.more(limit, documents.length)}
+                </button>
+              </li>
+            ) : null}
           </ul>
         )}
 

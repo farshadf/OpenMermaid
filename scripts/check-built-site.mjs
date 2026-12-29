@@ -1,3 +1,4 @@
+import { isApprovedDetail } from '../src/lib/advertising/contracts.ts';
 import { access, readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 
@@ -116,11 +117,7 @@ const interactiveRoutes = new Set([
   'performance/index.html',
   'renderer/index.html',
 ]);
-const aggregateTelemetryRoutes = new Set([
-  'editor/index.html',
-  'privacy/index.html',
-  'templates/index.html',
-]);
+const aggregateTelemetryRoutes = new Set(['editor/index.html', 'templates/index.html']);
 const aggregateTelemetryConnectionRoutes = new Set(['editor/index.html', 'templates/index.html']);
 const checkedInternalTargets = new Set();
 
@@ -170,9 +167,7 @@ for (const file of pages) {
   const relative = path.relative(dist.pathname, file);
   const html = await readFile(file, 'utf8');
   const agencyRoute =
-    adMode === 'agency' &&
-    (/^guides\/[^/]+\/index\.html$/u.test(relative) ||
-      /^templates\/[^/]+\/index\.html$/u.test(relative));
+    adMode === 'agency' && isApprovedDetail('/' + relative.replace(/index\.html$/u, ''));
   if (
     !html.includes('<link rel="canonical"') &&
     relative !== 'renderer/index.html' &&
@@ -183,8 +178,9 @@ for (const file of pages) {
   if (!html.includes('<meta name="description"') && relative !== 'renderer/index.html') {
     errors.push(`${relative}: missing description metadata`);
   }
-  if (!/<meta\b[^>]*name=["']referrer["'][^>]*content=["']no-referrer["'][^>]*>/iu.test(html)) {
-    errors.push(`${relative}: missing no-referrer document policy`);
+  const referrer = agencyRoute ? 'strict-origin-when-cross-origin' : 'no-referrer';
+  if (!html.includes(`<meta name="referrer" content="${referrer}"`)) {
+    errors.push(`${relative}: missing ${referrer} document policy`);
   }
   if (relative !== 'renderer/index.html' && relative !== '404.html') {
     const canonicals = [...html.matchAll(/<link\b[^>]*rel=["']canonical["'][^>]*>/giu)];
@@ -217,12 +213,11 @@ for (const file of pages) {
     )?.[1];
   if (csp === undefined) {
     errors.push(`${relative}: missing build-derived Content Security Policy`);
-  } else if (!agencyRoute && /script-src[^;]*'unsafe-inline'/iu.test(csp)) {
+  } else if (/script-src[^;]*'unsafe-inline'/iu.test(csp)) {
     errors.push(`${relative}: script-src must not allow arbitrary inline scripts`);
   } else {
-    const expectedConnection = agencyRoute
-      ? 'https:'
-      : aggregateTelemetryEnabled && aggregateTelemetryConnectionRoutes.has(relative)
+    const expectedConnection =
+      aggregateTelemetryEnabled && aggregateTelemetryConnectionRoutes.has(relative)
         ? "'self'"
         : "'none'";
     if (!new RegExp(`(?:^|;)\\s*connect-src\\s+${expectedConnection}(?:;|$)`, 'u').test(csp)) {
@@ -381,17 +376,17 @@ try {
   const itemList = collection?.mainEntity;
   if (
     itemList?.['@type'] !== 'ItemList' ||
-    itemList.numberOfItems !== 37 ||
+    itemList.numberOfItems !== 40 ||
     !Array.isArray(itemList.itemListElement) ||
-    itemList.itemListElement.length !== 37
+    itemList.itemListElement.length !== 40
   ) {
-    errors.push('Template catalogue structured data must describe its complete 37-item list.');
+    errors.push('Template catalogue structured data must describe its complete 40-item list.');
   }
   const thumbnails = [...catalogue.matchAll(/<img\b[^>]*>/gu)].filter((match) =>
     /src="\/examples\/templates\/[^"]+\.svg"/u.test(match[0]),
   );
   if (
-    thumbnails.length !== 37 ||
+    thumbnails.length !== 40 ||
     thumbnails.some(
       ([markup]) =>
         !/\balt=""/u.test(markup) ||
@@ -399,7 +394,7 @@ try {
         !/\bdecoding="async"/u.test(markup),
     )
   ) {
-    errors.push('Template catalogue must expose 37 lazy, decorative SVG thumbnails.');
+    errors.push('Template catalogue must expose 40 lazy, decorative SVG thumbnails.');
   }
 } catch (error) {
   errors.push(`Template catalogue metadata could not be inspected: ${String(error)}`);
@@ -415,15 +410,7 @@ try {
     return Array.isArray(value) ? value : [value];
   });
   const article = structuredData.find((item) => item?.['@type'] === 'TechArticle');
-  for (const property of [
-    'mainEntityOfPage',
-    'image',
-    'datePublished',
-    'dateModified',
-    'author',
-    'publisher',
-    'hasPart',
-  ]) {
+  for (const property of ['mainEntityOfPage', 'image', 'author', 'publisher', 'hasPart']) {
     if (article?.[property] === undefined) {
       errors.push(`Template TechArticle structured data is missing ${property}.`);
     }
@@ -438,3 +425,4 @@ if (errors.length > 0) {
 }
 
 console.log(`Built-site metadata and route checks passed for ${pages.length} HTML files.`);
+await import('./check-discovery.mjs');

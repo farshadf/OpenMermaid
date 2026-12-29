@@ -1,4 +1,5 @@
 ---
+import { editorHref } from '../lib/site/origins';
 import Breadcrumbs from '../components/static/Breadcrumbs.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 
@@ -42,34 +43,12 @@ const agencyAdvertisingEnabled = import.meta.env.PUBLIC_AD_MODE === 'agency';
       {
         agencyAdvertisingEnabled && (
           <section id="advertising">
-            <h2>Advertising on public content</h2>
+            <h2>Advertising rehearsal</h2>
             <p>
-              Open Mermaid uses Google AdSense on eligible public guide and template detail pages.
-              Google receives the public page context and the browser and network information
-              required to request, select, deliver, measure, report, and protect advertising against
-              invalid traffic. Depending on your location and choices, this can include IP address,
-              browser or device information, consent signals, ad-unit identifiers, impression and
-              viewability measurements, clicks, and cookies or browser storage.
-            </p>
-            <p>
-              Google Privacy &amp; Messaging provides the deployment's advertising consent and
-              privacy-choice experience where applicable. Personalized advertising is served only
-              according to the choices and provider modes available for the request. Limited or
-              non-personalized advertising can still use network information and fraud-prevention
-              technology; it should not be understood as anonymous.
-            </p>
-            <p>
-              Advertising runs on the public content hostname. The editor and renderer use a
-              different hostname with no agency tag. Open Mermaid does not provide Google with
-              Mermaid source, rendered SVG, local document titles or IDs, editor searches, imports,
-              exports, clipboard contents, URL-fragment shares, or Open Mermaid product telemetry
-              identifiers.
-            </p>
-            <p>
-              Google is the authoritative source for advertising requests, impressions, viewability,
-              clicks, invalid-traffic adjustments, and revenue reporting. Open Mermaid may retain
-              daily aggregate financial and placement reports retrieved from the agency, but does
-              not join those reports to local documents or product telemetry.
+              This local test uses a simulated consent manager and synthetic advertising unit on
+              selected public pages. The test harness handles requests without contacting an
+              advertising service. Choices apply only to the current page. Use Privacy choices there
+              to withdraw permission. The editor never loads this simulation.
             </p>
           </section>
         )
@@ -101,13 +80,7 @@ const agencyAdvertisingEnabled = import.meta.env.PUBLIC_AD_MODE === 'agency';
               clients can imitate a valid report. These values are directional rather than audited
               analytics.
             </p>
-            <label class="telemetry-choice">
-              <input type="checkbox" data-template-telemetry-toggle />
-              <span>Share privacy-minimized template usage</span>
-            </label>
-            <p class="muted" role="status" data-template-telemetry-status>
-              Sharing is off.
-            </p>
+            <a href={editorHref('?settings=telemetry')}>Manage sharing in editor settings</a>
             <p>
               Turning this off clears events still queued in this browser. Events already combined
               into aggregate counts cannot be linked back to this browser and therefore cannot be
@@ -153,8 +126,11 @@ const agencyAdvertisingEnabled = import.meta.env.PUBLIC_AD_MODE === 'agency';
         <p>
           Local performance records do not contain diagram source or titles, raw paths, queries,
           fragments, referrers, user-agent strings, DOM nodes, selectors, resource URLs, or
-          performance-entry objects. They are not transmitted. You can clear this history on the
-          performance page or with the editor’s clear-local-data action.
+          performance-entry objects. Open Mermaid does not send them anywhere. Clear history on the
+          performance page or in Editor settings → Web Vitals. These controls apply to the current
+          origin only. When public pages and the editor use separate hosts, enable or clear each
+          separately. Scripts running on a public page can access existing data on that public
+          origin.
         </p>
       </section>
       <section>
@@ -170,7 +146,7 @@ const agencyAdvertisingEnabled = import.meta.env.PUBLIC_AD_MODE === 'agency';
           }{' '}
           {
             agencyAdvertisingEnabled
-              ? 'Eligible public article pages make the Google advertising and consent requests described above. Those requests never run in the editor.'
+              ? 'Eligible public article pages simulate advertising and consent requests described above. Those requests never run in the editor.'
               : ''
           } The optional production CrUX report runs in project automation and does not add a browser
           request.
@@ -228,21 +204,5 @@ const agencyAdvertisingEnabled = import.meta.env.PUBLIC_AD_MODE === 'agency';
 
   .policy-copy section {
     padding-block: 0.4rem 1rem;
-  }
-
-  .telemetry-choice {
-    display: flex;
-    align-items: flex-start;
-    gap: 0.65rem;
-    padding: 0.9rem;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-sm);
-    font-weight: 700;
-  }
-
-  .telemetry-choice input {
-    inline-size: 1.15rem;
-    block-size: 1.15rem;
-    margin-block-start: 0.15rem;
   }
 </style>
