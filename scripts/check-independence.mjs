@@ -118,7 +118,9 @@ for (const file of builtFiles) {
   const contents = await readFile(file, 'utf8');
   if (
     telemetryMode === 'off' &&
-    /\/api\/telemetry\/v1\/template-(?:uses|counts)|openmermaid-telemetry/iu.test(contents)
+    /\/api\/telemetry\/v1\/template-(?:uses|counts)|openmermaid-telemetry|open-mermaid:aggregate-template-usage/iu.test(
+      contents,
+    )
   ) {
     errors.push(`dist/${relative}: telemetry code appeared in the telemetry-off artifact`);
   }

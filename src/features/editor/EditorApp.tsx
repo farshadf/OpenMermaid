@@ -882,16 +882,13 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
     if (repository === undefined) return;
     try {
       const { clearLocalVitalsHistory } = await import('@lib/performance/repository');
-      const telemetry =
-        import.meta.env.PUBLIC_TELEMETRY_MODE === 'aggregate'
-          ? import('@lib/telemetry/queue')
-          : undefined;
       await autosaveRef.current?.cancelAndWait();
       await clearLocalVitalsHistory();
-      if (telemetry !== undefined) {
-        const { clearTemplateUsageTelemetry } = await telemetry;
-        await clearTemplateUsageTelemetry();
-      }
+      const sharingCleared =
+        import.meta.env.PUBLIC_TELEMETRY_MODE !== 'aggregate' ||
+        (await import('@lib/telemetry/queue')
+          .then(({ clearTemplateUsageTelemetry }) => clearTemplateUsageTelemetry())
+          .catch(() => false));
       await repository.clear();
       deleteUndoRef.current?.dispose();
       clearRecoveryJournal();
@@ -904,7 +901,8 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
         source: DEFAULT_MERMAID_SOURCE,
       });
       deleteUndoRef.current = new DeleteUndoManager(repository);
-      showToast(en.editor.messages.dataCleared);
+      if (sharingCleared) showToast(en.editor.messages.dataCleared);
+      else showToast(en.editor.messages.sharingClearFailed, { tone: 'error' });
     } catch (error) {
       showToast(errorMessage(error, en.editor.messages.clearFailed), { tone: 'error' });
     }

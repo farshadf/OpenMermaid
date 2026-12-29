@@ -223,6 +223,8 @@ export const en = {
         'The complete share URL exceeds the safe size limit. Export a .mmd file instead.',
       shareTooLarge: 'This diagram is too large for URL sharing.',
       dataCleared: 'Local diagrams and performance history were cleared.',
+      sharingClearFailed:
+        'Diagrams and performance history cleared. Check browser site data to remove remaining sharing preferences and queued events.',
       clearFailed: 'Local data could not be cleared.',
       loadedOtherTab: 'Loaded the version saved by the other tab.',
       retrySaveFailed: 'Saving still failed. Export your source before retrying.',

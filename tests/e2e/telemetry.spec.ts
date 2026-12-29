@@ -104,5 +104,14 @@ test.describe('optional aggregate template telemetry', () => {
     await page.getByLabel('Editor settings').click();
     await sharing.uncheck();
     await expect.poll(queueLength).toBe(0);
+    await sharing.check();
+    await page.getByLabel('Editor settings').click();
+    await page.getByRole('button', { name: 'Clear local data' }).click();
+    await page
+      .getByRole('dialog', { name: 'Clear all local data?' })
+      .getByRole('button', { name: 'Clear local data' })
+      .click();
+    await expect(sharing).not.toBeChecked();
+    await expect.poll(queueLength).toBe(0);
   });
 });
