@@ -61,13 +61,14 @@ try {
           requestAnimationFrame(() => requestAnimationFrame(() => resolve(performance.now()))),
         );
       const search = document.querySelector('#template-query');
-      const timings = { search: [], answers: [] };
+      const timings = { search: [], searchDispatch: [], answers: [], answerDispatch: [] };
       search.focus();
       await paint();
       for (let i = 0; i < trials; i++) {
         const start = performance.now();
         search.value = queries[i % queries.length];
         search.dispatchEvent(new Event('input', { bubbles: true }));
+        timings.searchDispatch.push(performance.now() - start);
         timings.search.push((await paint()) - start);
         const count = document.querySelectorAll('[data-template-card]').length;
         if (!count || (search.value && count === entries))
@@ -85,6 +86,7 @@ try {
         const button = options[i % options.length];
         const begin = performance.now();
         button.click();
+        timings.answerDispatch.push(performance.now() - begin);
         timings.answers.push((await paint()) - begin);
         if (button.isConnected) throw Error('Finder did not advance');
         const back = [...document.querySelectorAll('.finder-actions button')].find(
@@ -99,6 +101,12 @@ try {
   );
   const p95 = (values) => [...values].sort((a, b) => a - b)[Math.ceil(values.length * 0.95) - 1];
   const summary = { search: p95(samples.search), answers: p95(samples.answers) };
+  // Diagnostics only: dispatch excludes the browser's subsequent layout and paint.
+  // Keep the full timings above as the pass/fail metric.
+  const dispatchP95Ms = {
+    search: p95(samples.searchDispatch),
+    answers: p95(samples.answerDispatch),
+  };
   await page.goto(server.origin + '/editor/?customize=release-gantt-recipe');
   const form = page.getByRole('dialog', { name: 'Plan a release' });
   await form.locator('.render-state[data-state="ready"]').waitFor({ state: 'attached' });
@@ -159,6 +167,7 @@ try {
     samples,
     guided,
     p95Ms: summary,
+    dispatchP95Ms,
   };
   await mkdir('reports/v3-performance', { recursive: true });
   await writeFile(
@@ -171,6 +180,7 @@ try {
     initial,
     picker,
     p95Ms: summary,
+    dispatchP95Ms,
     coldFinderMs: samples.coldFinder,
     guided,
   });

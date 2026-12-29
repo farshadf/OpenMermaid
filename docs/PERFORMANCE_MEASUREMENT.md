@@ -10,7 +10,7 @@ Run `pnpm performance:studio` after building the default noindex profile. The ha
 
 Chromium runs at 1440 × 900 and 4× CPU slowdown. The script replays 50 queries, including corrections and clearing the search, then cycles through 50 first-question answers, returning to the start between choices. Two animation frames approximate the next paint. The command fails if either warm p95 exceeds 100 ms. It reports cold Finder opening separately. The release measurement waits for the live renderer and the expected date after each of four edits. It does not count a cached example image as a render.
 
-Run on an otherwise idle machine. Review raw milliseconds, browser, workload and artifact hash in `reports/v3-performance/`. Do not substitute this synthetic test for field INP, task completion trials, or a release benchmark of the actual expanded catalogue.
+Run on an otherwise idle machine. Review raw milliseconds, browser, workload and artifact hash in `reports/v3-performance/`. Pair each `searchDispatch` or `answerDispatch` sample with the same index in `search` or `answers`. Dispatch measures the synchronous event work. The remaining time includes queued work, browser layout and frame scheduling, not just paint. Use `dispatchP95Ms` for diagnosis only. Keep the 100 ms gate on `p95Ms` and do not subtract percentiles. Do not substitute this synthetic test for field INP, task completion trials, or a release benchmark of the actual expanded catalogue.
 
 ### Editor comparisons
 
