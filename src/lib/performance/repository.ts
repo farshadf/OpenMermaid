@@ -1,7 +1,7 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 
 import type { LocalVitalSampleV1, LocalVitalsStats } from './contracts';
-import { setLocalVitalsHistoryEnabled } from './preference';
+import { isLocalVitalsHistoryEnabled, setLocalVitalsHistoryEnabled } from './preference';
 import { isLocalVitalSampleV1 } from './validation';
 
 export const LOCAL_VITALS_DATABASE_NAME = 'openmermaid-performance';
@@ -91,6 +91,8 @@ export class LocalVitalsRepository {
     }
     const operation = this.#writeQueue.then(async () => {
       const database = await this.#open();
+      // A different tab or the clear action can revoke consent while writes are queued.
+      if (!isLocalVitalsHistoryEnabled()) return;
       await database.put(LOCAL_VITALS_STORE_NAME, sample);
       await this.#prune(now);
     });
@@ -144,10 +146,13 @@ export class LocalVitalsRepository {
 }
 
 export async function clearLocalVitalsHistory(): Promise<void> {
-  setLocalVitalsHistoryEnabled(false);
+  const disabled = setLocalVitalsHistoryEnabled(false);
   const repository = new LocalVitalsRepository();
   try {
     await repository.clear();
+    if (!disabled && isLocalVitalsHistoryEnabled()) {
+      throw new Error('Could not disable local performance history.');
+    }
   } finally {
     await repository.close();
   }

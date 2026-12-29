@@ -5,7 +5,10 @@
       "url": [
         "http://localhost/",
         "http://localhost/templates/",
+        "http://localhost/templates/gantt-starter/",
+        "http://localhost/templates/architecture-starter/",
         "http://localhost/guides/",
+        "http://localhost/guides/flowcharts/",
         "http://localhost/about/",
         "http://localhost/privacy/",
         "http://localhost/security/"
