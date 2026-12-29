@@ -19,7 +19,7 @@ ADD --checksum=sha256:6cc753b489e489d158ee5b3d5e2ab6af7e25c7d5b2642b1fa0adb8dac9
 
 FROM fixes-${TARGETARCH} AS fixes
 
-FROM node:24.24.0-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f
+FROM node:26.15.1-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33
 
 LABEL org.opencontainers.image.title="Open Mermaid aggregate telemetry collector" \
       org.opencontainers.image.description="Optional privacy-minimized first-party template usage collector"
