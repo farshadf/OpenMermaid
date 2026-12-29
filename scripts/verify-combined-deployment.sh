@@ -12,16 +12,23 @@ case "$PUBLIC_TELEMETRY_MODE" in
 esac
 unset PUBLIC_ADSENSE_VERIFICATION PUBLIC_AD_PROVIDER PUBLIC_ADSENSE_CLIENT PUBLIC_ADSENSE_SLOT
 
-scratch=$(mktemp -d)
-trap 'rm -rf -- "$scratch"' EXIT
-trap 'exit 1' INT TERM
+mkdir -p reports/advertising
+evidence=$(mktemp -d "reports/advertising/$PUBLIC_TELEMETRY_MODE.XXXXXXXX")
+echo "Local simulation evidence: $evidence"
+git rev-parse HEAD > "$evidence/revision.txt"
+sha256sum pnpm-lock.yaml ops/caddy/openmermaid*.caddy > "$evidence/inputs.sha256"
 browser_checks() {
-  pnpm exec playwright test advertising -c playwright.advertising.config.ts "$@"
+  PLAYWRIGHT_HTML_OUTPUT_DIR="$PWD/$evidence/$PUBLIC_AD_MODE-browser" \
+    pnpm exec playwright test advertising -c playwright.advertising.config.ts "$@"
+}
+retain_manifest() {
+  cp dist/openmermaid-artifact-manifest.json "$evidence/$PUBLIC_AD_MODE.manifest.json"
 }
 package_candidate() {
   pnpm build:release
   pnpm test:metadata
   pnpm test:independence
+  retain_manifest
   if [ "$PUBLIC_TELEMETRY_MODE" = off ]; then
     if [ "$PUBLIC_AD_MODE" = agency ]; then
       node scripts/test-advertising-mutations.mjs
@@ -32,7 +39,7 @@ package_candidate() {
   fi
   pnpm test:artifact
   sha256sum dist/openmermaid-artifact-manifest.json
-  docker build --network=none --iidfile "$scratch/$PUBLIC_AD_MODE.iid" .
+  docker build --network=none --iidfile "$evidence/$PUBLIC_AD_MODE.iid" .
 }
 
 if [ "$PUBLIC_TELEMETRY_MODE" = off ]; then
@@ -41,6 +48,7 @@ if [ "$PUBLIC_TELEMETRY_MODE" = off ]; then
     unset PUBLIC_EDITOR_ORIGIN PUBLIC_SITE_URL
     pnpm build
     pnpm test:metadata
+    retain_manifest
     browser_checks --project=chromium
   )
   export PUBLIC_ADSENSE_VERIFICATION=ca-pub-1234567890123456
@@ -55,5 +63,6 @@ export PUBLIC_ADSENSE_CLIENT=ca-pub-1234567890123456
 export PUBLIC_ADSENSE_SLOT=1234567890
 package_candidate
 candidate=$(sha256sum dist/openmermaid-artifact-manifest.json | cut -d ' ' -f1)
-sh scripts/rehearse-advertising.sh "$(cat "$scratch/off.iid")" "$(cat "$scratch/agency.iid")" \
+sh scripts/rehearse-advertising.sh "$(cat "$evidence/off.iid")" "$(cat "$evidence/agency.iid")" \
   "$control" "$candidate"
+sha256sum "$evidence"/*.manifest.json "$evidence"/*.iid > "$evidence/rollback-passed.sha256"

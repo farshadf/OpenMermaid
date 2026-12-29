@@ -281,6 +281,15 @@ jobs:
       - name: Rehearse synthetic agency with independent aggregate telemetry
         run: sh scripts/verify-combined-deployment.sh
 
+      - name: Retain isolated synthetic profile evidence
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: advertising-rehearsal-${{ github.sha }}
+          path: reports/advertising/
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Install Apache modules for loopback hosting tests
         run: sudo apt-get install --no-install-recommends -y apache2-bin
 

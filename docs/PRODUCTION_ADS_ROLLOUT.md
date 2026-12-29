@@ -186,6 +186,13 @@ telemetry. Each command overwrites `dist/`; never run these against a deployment
 Both runs check the embedded artifact hashes before testing each image. The aggregate run also
 uses loopback port 18382. Keep ports 4377 and 18380–18382 free.
 
+Each run creates a fresh directory under `reports/advertising/`, named for the telemetry mode.
+Keep the commit, input checksums, per-profile manifests, local image IDs and separate browser
+reports together. The aggregate run uses the Chromium rollback probe without rerunning the
+standalone browser suite. Only a completed switch writes `rollback-passed.sha256`; verify it
+from the checkout root with `sha256sum -c` and inspect the CI log for the three observed image
+IDs. CI retains these fixture reports for 14 days, including partial evidence on failure.
+
 To isolate the switch without the optional ownership tag, use the manual steps below.
 Use a clean reviewed commit and the synthetic inputs below. These indexed fixtures are for local
 testing only. Never publish the resulting site, seller file, manifest or container images.
