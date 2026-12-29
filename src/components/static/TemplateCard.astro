@@ -1,45 +1,65 @@
 ---
 import type { DiagramTemplate } from '../../data/templates';
+import { difficultyLabels } from '../../data/template-taxonomy';
+import { editorHref } from '../../lib/site/origins';
 import DiagramTypeBadge from './DiagramTypeBadge.astro';
 
 interface Props {
   template: DiagramTemplate;
   headingLevel?: 2 | 3;
-  showThumbnail?: boolean;
+  showThumbnail?: true;
 }
 
-const { template, headingLevel = 2, showThumbnail = false } = Astro.props;
+const { template, headingLevel = 2 } = Astro.props;
 const Heading = `h${String(headingLevel)}` as 'h2' | 'h3';
 ---
 
 <article class="resource-card template-card">
-  {
-    showThumbnail && (
-      <div class="template-card__thumbnail" aria-hidden="true">
-        <img
-          src={`/examples/templates/${template.slug}.svg`}
-          alt=""
-          width="480"
-          height="270"
-          loading="lazy"
-          decoding="async"
-        />
-      </div>
-    )
-  }
+  <a
+    href={`/templates/${template.slug}/#example-heading`}
+    class="template-card__thumbnail"
+    data-preview
+    aria-label={`Preview ${template.name}`}
+  >
+    <img
+      src={`/examples/templates/${template.slug}.svg`}
+      alt=""
+      width="480"
+      height="270"
+      loading="lazy"
+      decoding="async"
+    />
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      ><circle cx="10" cy="10" r="7"></circle><path d="M15 15l6 6M7 10h6M10 7v6"></path></svg
+    >
+  </a>
   <div class="resource-card__meta">
-    <span>{template.diagramType}</span>
+    <span>{difficultyLabels[template.difficulty]}</span>
     <DiagramTypeBadge maturity={template.maturity} />
   </div>
   <Heading><a href={`/templates/${template.slug}/`}>{template.name}</a></Heading>
-  <p>{template.summary}</p>
+  <p data-question>{template.question}</p>
   <p class="template-card__usage" data-template-usage hidden></p>
-  <ul class="tag-list" aria-label="Topics">
-    {template.keywords.map((keyword) => <li>{keyword}</li>)}
-  </ul>
-  <a class="text-link" href={`/templates/${template.slug}/`}
-    >View source and example <span aria-hidden="true">→</span></a
-  >
+  <div class="template-actions">
+    <a class="text-link" href={`/templates/${template.slug}/`}
+      >View example <span aria-hidden="true">→</span></a
+    >
+    {
+      template.customizerId && (
+        <a class="text-link" href={editorHref(`?customize=${template.slug}`)}>
+          Customize visually
+        </a>
+      )
+    }
+  </div>
 </article>
 
 <style>
@@ -65,7 +85,38 @@ const Heading = `h${String(headingLevel)}` as 'h2' | 'h3';
     object-fit: contain;
   }
 
-  .template-card > .text-link {
+  .template-card__thumbnail svg {
+    position: absolute;
+    inset-inline-end: 0.4rem;
+    inset-block-end: 0.4rem;
+    color: var(--color-signal);
+    background: white;
+  }
+
+  .template-card__thumbnail:hover,
+  .template-card__thumbnail:focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: -2px;
+  }
+  .template-card .resource-card__meta {
+    flex-flow: row wrap;
+    align-items: center;
+    margin-block-end: 0.65rem;
+  }
+  .template-card h3,
+  .template-card h2 {
+    margin-block-end: 0.35em;
+  }
+  .template-actions {
+    margin-block-start: auto;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1rem;
+    justify-content: space-between;
+    font-size: 0.92rem;
+  }
+  .template-actions .text-link {
+    min-block-size: 2.75rem;
     display: inline-flex;
     gap: 0.3em;
     align-items: baseline;

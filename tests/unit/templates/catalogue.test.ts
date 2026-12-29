@@ -1,3 +1,4 @@
+import { normalizeCatalogueText } from '../../../src/lib/templates/search.ts';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -7,9 +8,7 @@ import {
 } from '../../../src/data/templates.ts';
 import {
   TEMPLATE_USAGE_MAX_AGE_MS,
-  filterCatalogueItems,
-  matchesCatalogueQuery,
-  normalizeCatalogueText,
+  selectCatalogueItems,
   parseCatalogueState,
   sortCatalogueItems,
   validateTemplateUsageSnapshot,
@@ -75,6 +74,9 @@ const items: readonly CatalogueItem[] = [
     slug: 'api-retry-recipe',
     name: 'API retry sequence recipe',
     searchText: 'API retry sequence service backoff',
+    directive: '',
+    aliases: [],
+    facets: {},
     category: 'software-systems',
     maturity: 'stable',
     kind: 'recipe',
@@ -85,6 +87,9 @@ const items: readonly CatalogueItem[] = [
     slug: 'flowchart-starter',
     name: 'Flowchart starter',
     searchText: 'Flowchart process decision workflow',
+    directive: '',
+    aliases: [],
+    facets: {},
     category: 'process-workflow',
     maturity: 'stable',
     kind: 'starter',
@@ -95,6 +100,9 @@ const items: readonly CatalogueItem[] = [
     slug: 'mindmap-starter',
     name: 'Mindmap starter',
     searchText: 'Mindmap ideas hierarchy',
+    directive: '',
+    aliases: [],
+    facets: {},
     category: 'strategy-analysis',
     maturity: 'experimental',
     kind: 'starter',
@@ -140,6 +148,7 @@ describe('template catalogue state and matching', () => {
 
     expect(state).toEqual({
       query: 'api retry',
+      facets: {},
       categories: ['software-systems'],
       maturities: ['stable'],
       kinds: ['recipe'],
@@ -148,7 +157,7 @@ describe('template catalogue state and matching', () => {
     });
   });
 
-  it('bounds user-controlled query state before matching or writing it back', () => {
+  it('bounds legacy search parameters without writing queries back', () => {
     const state = parseCatalogueState(new URLSearchParams({ q: `api ${'x'.repeat(200)}` }));
     expect(state.query).toHaveLength(120);
     expect(
@@ -156,7 +165,7 @@ describe('template catalogue state and matching', () => {
         new URL('https://openmermaid.example/templates/'),
         state,
       ).searchParams.get('q'),
-    ).toHaveLength(120);
+    ).toBeNull();
   });
 
   it('writes canonical catalogue parameters while preserving unrelated URL state', () => {
@@ -170,14 +179,19 @@ describe('template catalogue state and matching', () => {
     );
 
     expect(writeCatalogueState(initial, state).toString()).toBe(
-      'https://openmermaid.example/templates/?campaign=docs&q=api+retry&category=software-systems&maturity=stable&kind=recipe&sort=name&group=none',
+      'https://openmermaid.example/templates/?campaign=docs&category=software-systems&maturity=stable&kind=recipe&sort=name&group=none',
     );
   });
 
   it('normalizes Unicode and requires every query token to match', () => {
     expect(normalizeCatalogueText('  Séquence—API  ')).toBe('sequence api');
-    expect(matchesCatalogueQuery('API retry sequence with backoff', 'retry API')).toBe(true);
-    expect(matchesCatalogueQuery('API retry sequence with backoff', 'retry database')).toBe(false);
+    expect(
+      selectCatalogueItems(items, parseCatalogueState(new URLSearchParams('q=retry+API'))).matches,
+    ).toHaveLength(1);
+    expect(
+      selectCatalogueItems(items, parseCatalogueState(new URLSearchParams('q=retry+database')))
+        .matches,
+    ).toHaveLength(0);
   });
 
   it('combines facets with AND and selected values within a facet with OR', () => {
@@ -186,8 +200,26 @@ describe('template catalogue state and matching', () => {
         'q=api+retry&category=software-systems&category=process-workflow&maturity=stable&kind=recipe',
       ),
     );
-    expect(filterCatalogueItems(items, state).map(({ slug }) => slug)).toEqual([
+    expect(selectCatalogueItems(items, state).matches.map(({ slug }) => slug)).toEqual([
       'api-retry-recipe',
+    ]);
+  });
+
+  it('bounds extended facets to rendered choices and keeps publication dates in order', () => {
+    const state = parseCatalogueState(
+      new URLSearchParams('family=ignored&family=class&family=sequence&guided=yes&sort=recent'),
+      { family: ['sequence', 'class'], guided: ['yes'] },
+    );
+    expect(state.facets).toEqual({ family: ['sequence', 'class'], guided: ['yes'] });
+    const rows = items.map((item, index) => ({
+      ...item,
+      facets: { family: [index === 1 ? 'class' : 'sequence'], guided: ['yes'] },
+      ...(index === 1 ? {} : { publishedOn: index === 2 ? '2026-07-17' : '2026-02-01' }),
+    }));
+    expect(selectCatalogueItems(rows, state).matches.map((item) => item.slug)).toEqual([
+      'mindmap-starter',
+      'api-retry-recipe',
+      'flowchart-starter',
     ]);
   });
 

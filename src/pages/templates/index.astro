@@ -9,6 +9,15 @@ import {
   type DiagramMaturity,
   type TemplateKind,
 } from '../../data/templates';
+import {
+  objectiveLabels,
+  familyLabels,
+  industryLabels,
+  collectionLabels,
+  difficultyLabels,
+} from '../../data/template-taxonomy';
+import { describeTemplate } from '../../lib/templates/discovery';
+import { editorHref } from '../../lib/site/origins';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 
 const breadcrumbs = [
@@ -20,17 +29,62 @@ const maturityLabels: Readonly<Record<DiagramMaturity, string>> = {
   beta: 'Beta',
   experimental: 'Experimental',
 };
-const maturityOrder: readonly DiagramMaturity[] = ['stable', 'beta', 'experimental'];
+
 const kindLabels: Readonly<Record<TemplateKind, string>> = {
   starter: 'Starters',
   recipe: 'Task recipes',
 };
-const kindOrder: readonly TemplateKind[] = ['starter', 'recipe'];
-const countBy = <T extends string>(values: readonly T[], candidate: T): number =>
-  values.filter((value) => value === candidate).length;
-const categoryValues = diagramTemplates.map((template) => template.category);
-const maturityValues = diagramTemplates.map((template) => template.maturity);
-const kindValues = diagramTemplates.map((template) => template.kind);
+
+const filterGroups = [
+  {
+    name: 'category',
+    title: 'Category',
+    labels: templateCategoryLabels,
+    values: diagramTemplates.map((t) => t.category),
+  },
+  {
+    name: 'objective',
+    title: 'What to show',
+    labels: objectiveLabels,
+    values: diagramTemplates.flatMap((t) => t.objectiveIds),
+  },
+  {
+    name: 'collection',
+    title: 'Collection',
+    labels: collectionLabels,
+    values: diagramTemplates.flatMap((t) => t.collectionIds),
+  },
+  {
+    name: 'industry',
+    title: 'Industry',
+    labels: industryLabels,
+    values: diagramTemplates.flatMap((t) => t.industryIds),
+  },
+  {
+    name: 'difficulty',
+    title: 'Difficulty',
+    labels: difficultyLabels,
+    values: diagramTemplates.map((t) => t.difficulty),
+  },
+  {
+    name: 'maturity',
+    title: 'Maturity',
+    labels: maturityLabels,
+    values: diagramTemplates.map((t) => t.maturity),
+  },
+  {
+    name: 'kind',
+    title: 'Template kind',
+    labels: kindLabels,
+    values: diagramTemplates.map((t) => t.kind),
+  },
+  {
+    name: 'family',
+    title: 'Diagram family',
+    labels: familyLabels,
+    values: diagramTemplates.map((t) => t.familyId),
+  },
+];
 const orderedTemplates = [...diagramTemplates].sort(
   (left, right) => left.recommendedRank - right.recommendedRank,
 );
@@ -40,19 +94,6 @@ const groupedTemplates = templateCategoryOrder.map((category) => ({
   templates: orderedTemplates.filter((template) => template.category === category),
 }));
 const displayedTemplates = groupedTemplates.flatMap((group) => group.templates);
-const directiveAliasesBySlug: Readonly<Record<string, readonly string[]>> = {
-  'flowchart-starter': ['graph', 'flowchart-elk'],
-  'class-starter': ['classDiagram-v2'],
-  'state-starter': ['stateDiagram'],
-  'incident-triage-recipe': ['graph'],
-  'release-gate-recipe': ['stateDiagram'],
-  'sankey-starter': ['sankey-beta'],
-  'xychart-starter': ['xychart-beta'],
-  'block-starter': ['block-beta'],
-  'packet-starter': ['packet-beta'],
-  'c4-starter': ['C4Container', 'C4Component', 'C4Dynamic', 'C4Deployment'],
-};
-const sourceDirective = (source: string): string => source.trimStart().split(/\s/u, 1)[0] ?? '';
 const canonicalUrl = new URL('/templates/', Astro.site).toString();
 const jsonLd = {
   '@context': 'https://schema.org',
@@ -82,174 +123,205 @@ const jsonLd = {
 >
   <div class="shell template-catalogue" data-template-catalogue>
     <Breadcrumbs items={breadcrumbs} />
-    <header class="page-hero page-hero--compact">
-      <p class="eyebrow">Template catalogue</p>
-      <h1>Mermaid diagram templates</h1>
-      <p class="lede">
-        Search by task or diagram type. Open a template to inspect the source and edit a copy.
-      </p>
-      <p class="filter-note">
-        {diagramTemplates.length} templates, including {stableTemplates.length} with stable syntax. Beta
-        and experimental syntax may change with Mermaid updates.
-      </p>
+
+    <header class="catalogue-header" id="finder">
+      <div>
+        <p class="eyebrow">Template catalogue · {diagramTemplates.length} examples</p>
+        <h1>Mermaid diagram templates</h1>
+        <p class="muted">
+          Start with a task, explore by diagram type, or <a href="/guides/choosing-a-diagram/"
+            >learn how to choose</a
+          >.
+        </p>
+      </div>
+      <button
+        type="button"
+        class="button"
+        data-open-finder
+        aria-controls="finder-view"
+        aria-expanded="false">Help me choose <span aria-hidden="true">→</span></button
+      >
     </header>
+    <div id="finder-view" hidden></div>
+    <p id="finder-error" role="alert" hidden>
+      Diagram Finder couldn't load. Try again with <strong>Help me choose</strong> or browse the examples
+      below.
+    </p>
+    <div data-browser>
+      <noscript>
+        <style>
+          [data-open-finder],
+          .catalogue-controls {
+            display: none;
+          }
+        </style>
+        <p class="callout">
+          Search, filtering, sorting, and regrouping need JavaScript. The complete {
+            diagramTemplates.length
+          }-template catalogue remains available below, grouped by category.
+        </p>
+      </noscript>
 
-    <noscript>
-      <style>
-        .catalogue-controls {
-          display: none;
-        }
-      </style>
-      <p class="callout">
-        Search, filtering, sorting, and regrouping need JavaScript. The complete {
-          diagramTemplates.length
-        }-template catalogue remains available below, grouped by category.
-      </p>
-    </noscript>
-
-    <form class="catalogue-controls" role="search" data-template-controls>
-      <div class="catalogue-search">
-        <label for="template-query">Search the catalogue</label>
-        <input
-          id="template-query"
-          name="q"
-          type="search"
-          inputmode="search"
-          autocomplete="off"
-          maxlength="120"
-          placeholder="Try API retry, database, planning…"
-          aria-controls="template-catalogue-results"
-          aria-describedby="template-search-help template-results"
-        />
+      <form class="catalogue-controls" role="search" data-template-controls>
+        <div class="search-row">
+          <div class="catalogue-search">
+            <label for="template-query">Search the catalogue</label>
+            <input
+              id="template-query"
+              disabled
+              type="search"
+              inputmode="search"
+              autocomplete="off"
+              maxlength="120"
+              placeholder="Try API retry, database, planning…"
+              aria-controls="template-catalogue-results"
+              aria-describedby="template-search-help template-results"
+            />
+          </div>
+          <label class="guided-check">
+            <input type="checkbox" name="guided" value="yes" />
+            <span>Guided only</span>
+          </label>
+        </div>
         <p id="template-search-help" class="muted">
-          Add more words to narrow results. Every word must match.
+          Try “project timeline” or “sequenceDiagram”. Searches stay in this tab.
+        </p>
+        <details class="catalogue-filters">
+          <summary>Filters</summary>
+          <div class="catalogue-options">
+            {
+              filterGroups.map((group) => (
+                <fieldset>
+                  <legend>{group.title}</legend>
+                  {Object.entries(group.labels).map(([value, label]) => {
+                    const count = group.values.filter((candidate) => candidate === value).length;
+                    return (
+                      count > 0 && (
+                        <label>
+                          <input type="checkbox" name={group.name} value={value} />
+                          <span>{label}</span>
+                          <span class="facet-count">{count}</span>
+                        </label>
+                      )
+                    );
+                  })}
+                </fieldset>
+              ))
+            }
+          </div>
+        </details>
+        <div class="catalogue-view-controls">
+          <label>
+            <span>Sort by</span>
+            <select name="sort" data-template-sort>
+              <option value="recommended">Recommended</option>
+              <option value="name">Name</option><option value="recent">Recently added</option>
+            </select>
+          </label>
+          <label>
+            <span>Group by</span>
+            <select name="group">
+              <option value="category">Category</option>
+              <option value="maturity">Maturity</option>
+              <option value="kind">Template kind</option>
+              <option value="none">No grouping</option>
+            </select>
+          </label>
+          <button class="button-secondary catalogue-clear" type="button" data-template-clear>
+            Clear all
+          </button>
+        </div>
+        <div data-active-filters></div>
+      </form>
+
+      <div class="catalogue-summary">
+        <p role="status" data-correction hidden></p>
+        <p id="template-results" aria-live="polite">
+          Showing all {diagramTemplates.length} templates.
+        </p>
+        <p class="muted" data-template-usage-note hidden>
+          Reported-use values are privacy-preserving rounded lower bounds from opted-in reports, not
+          exact people, verified demand, or total usage.{' '}
+          <a href="/privacy/">Review the privacy and sharing control.</a>
+          <span data-template-usage-date></span>
         </p>
       </div>
 
-      <div class="catalogue-filters">
-        <fieldset>
-          <legend>Category</legend>
-          {
-            templateCategoryOrder.map((category) => (
-              <label>
-                <input type="checkbox" name="category" value={category} />
-                <span>{templateCategoryLabels[category]}</span>
-                <span class="facet-count">{countBy(categoryValues, category)}</span>
-              </label>
-            ))
-          }
-        </fieldset>
-
-        <fieldset>
-          <legend>Maturity</legend>
-          {
-            maturityOrder.map((maturity) => (
-              <label>
-                <input type="checkbox" name="maturity" value={maturity} />
-                <span>{maturityLabels[maturity]}</span>
-                <span class="facet-count">{countBy(maturityValues, maturity)}</span>
-              </label>
-            ))
-          }
-        </fieldset>
-
-        <fieldset>
-          <legend>Template kind</legend>
-          {
-            kindOrder.map((kind) => (
-              <label>
-                <input type="checkbox" name="kind" value={kind} />
-                <span>{kindLabels[kind]}</span>
-                <span class="facet-count">{countBy(kindValues, kind)}</span>
-              </label>
-            ))
-          }
-        </fieldset>
+      <div id="template-catalogue-results" data-template-results>
+        {
+          groupedTemplates.map((group) => (
+            <section class="catalogue-group" data-template-group={group.value}>
+              <div class="catalogue-group__heading">
+                <h2>{group.label}</h2>
+                <span>{group.templates.length}</span>
+              </div>
+              <div class="catalogue-grid">
+                {group.templates.map((template) => {
+                  const item = describeTemplate(template);
+                  return (
+                    <div
+                      data-template-card
+                      data-slug={item.slug}
+                      data-name={item.name}
+                      data-category={template.category}
+                      data-maturity={item.maturity}
+                      data-kind={template.kind}
+                      data-rank={item.recommendedRank}
+                      data-search={item.searchText}
+                      data-directive={item.directive}
+                      data-aliases={item.aliases.join('|')}
+                      data-tradeoff={item.tradeoff}
+                      data-family={item.familyId}
+                      data-objectives={item.objectiveIds.join(' ')}
+                      data-scenarios={item.scenarioIds.join(' ')}
+                      data-focus={item.focusIds.join(' ')}
+                      data-industries={item.industryIds.join(' ')}
+                      data-collections={item.collectionIds.join(' ')}
+                      data-difficulty={item.difficulty}
+                      data-published={item.publishedOn}
+                      data-guided={String(item.guided)}
+                      data-description={template.sourceDescription}
+                    >
+                      <TemplateCard template={template} headingLevel={3} />
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          ))
+        }
       </div>
 
-      <div class="catalogue-view-controls">
-        <label>
-          <span>Sort by</span>
-          <select name="sort" data-template-sort>
-            <option value="recommended">Recommended</option>
-            <option value="name">Name</option>
-          </select>
-        </label>
-        <label>
-          <span>Group by</span>
-          <select name="group">
-            <option value="category">Category</option>
-            <option value="maturity">Maturity</option>
-            <option value="kind">Template kind</option>
-            <option value="none">No grouping</option>
-          </select>
-        </label>
-        <button class="button-secondary catalogue-clear" type="button" data-template-clear>
-          Clear all
-        </button>
+      <section class="no-results" data-no-results hidden>
+        <h2>No matching templates</h2>
+        <p>
+          Try fewer search words, remove a filter, or search for a task such as “database”,
+          “planning”, or “API”.
+        </p>
+        <p data-alternative hidden></p>
+        <button class="button-secondary" type="button" data-template-clear>Clear all filters</button
+        >
+        <button class="button" type="button" data-open-finder>Help me choose</button>
+      </section>
+      <p class="muted catalogue-note">
+        {stableTemplates.length} examples use stable syntax. Beta and experimental syntax may change with
+        Mermaid updates.
+      </p>
+    </div>
+    <dialog aria-labelledby="preview-heading" class="catalogue-preview">
+      <div class="preview-heading">
+        <h2 id="preview-heading"></h2>
+        <button class="button-secondary" type="button">Close preview</button>
       </div>
-    </form>
-
-    <div class="catalogue-summary">
-      <p id="template-results" aria-live="polite">
-        Showing all {diagramTemplates.length} templates.
-      </p>
-      <p class="muted" data-template-usage-note hidden>
-        Reported-use values are privacy-preserving rounded lower bounds from opted-in reports, not
-        exact people, verified demand, or total usage.{' '}
-        <a href="/privacy/">Review the privacy and sharing control.</a>
-        <span data-template-usage-date></span>
-      </p>
-    </div>
-
-    <div id="template-catalogue-results" data-template-results>
-      {
-        groupedTemplates.map((group) => (
-          <section class="catalogue-group" data-template-group={group.value}>
-            <div class="catalogue-group__heading">
-              <h2>{group.label}</h2>
-              <span>{group.templates.length}</span>
-            </div>
-            <div class="catalogue-grid">
-              {group.templates.map((template) => (
-                <div
-                  data-template-card
-                  data-slug={template.slug}
-                  data-name={template.name}
-                  data-category={template.category}
-                  data-maturity={template.maturity}
-                  data-kind={template.kind}
-                  data-rank={template.recommendedRank}
-                  data-search={[
-                    template.name,
-                    template.diagramType,
-                    template.summary,
-                    template.useWhen,
-                    template.keywords.join(' '),
-                    sourceDirective(template.source),
-                    ...(directiveAliasesBySlug[template.slug] ?? []),
-                    templateCategoryLabels[template.category],
-                    template.maturity,
-                    template.kind,
-                  ].join(' ')}
-                >
-                  <TemplateCard template={template} headingLevel={3} showThumbnail={true} />
-                </div>
-              ))}
-            </div>
-          </section>
-        ))
-      }
-    </div>
-
-    <section class="no-results" data-no-results hidden>
-      <h2>No matching templates</h2>
-      <p>
-        Try fewer search words, remove a filter, or search for a task such as “database”,
-        “planning”, or “API”.
-      </p>
-      <button class="button-secondary" type="button" data-template-clear>Clear all filters</button>
-    </section>
+      <div data-preview-image></div>
+      <p data-description></p>
+      <div class="button-row">
+        <a class="button" data-edit-example href={editorHref()}>Open in editor</a>
+        <a class="button-secondary" data-customize-example href={editorHref()}>Customize visually</a
+        >
+        <a class="button-secondary" data-view-example href="/templates/">View source and example</a>
+      </div>
+    </dialog>
   </div>
 </BaseLayout>
 
@@ -262,106 +334,203 @@ const jsonLd = {
     padding-block-end: var(--space-6);
   }
 
+  .template-catalogue [hidden] {
+    display: none;
+  }
+  .template-catalogue button,
+  .template-catalogue select {
+    font: inherit;
+    cursor: pointer;
+  }
+  .template-catalogue button {
+    font-weight: 700;
+  }
+  .template-catalogue button:disabled {
+    color: var(--color-muted);
+    border-color: var(--color-border);
+    cursor: default;
+  }
+  .catalogue-header,
+  .preview-heading {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+  .catalogue-header {
+    margin-block: var(--space-4);
+  }
+  .catalogue-header h1 {
+    margin-block-end: 0.35rem;
+    font-size: clamp(1.85rem, 4vw, 3rem);
+  }
+  .catalogue-header p {
+    margin-block-end: 0.35rem;
+  }
+  .catalogue-header button {
+    gap: 0.75rem;
+  }
+  .catalogue-header button span {
+    font-size: 1.25rem;
+    line-height: 1;
+  }
   .catalogue-controls {
-    margin-block-end: var(--space-4);
-    padding: clamp(1rem, 3vw, 1.5rem);
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: end;
+    gap: 0.6rem 1.25rem;
+    padding: clamp(0.9rem, 2vw, 1.25rem);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-md);
     background: var(--color-surface);
   }
-
+  .search-row,
+  #template-search-help,
+  [data-active-filters] {
+    grid-column: 1 / -1;
+  }
+  .search-row,
+  .catalogue-view-controls,
+  [data-active-filters],
+  .guided-check {
+    display: flex;
+    gap: 0.6rem;
+    align-items: end;
+    flex-wrap: wrap;
+  }
   .catalogue-search {
-    max-inline-size: 46rem;
+    flex: 1 1 22rem;
   }
-
-  .catalogue-search label,
-  .catalogue-view-controls label > span {
+  .catalogue-controls label,
+  .catalogue-controls legend,
+  .catalogue-controls summary {
+    font-weight: 700;
+  }
+  .catalogue-controls select,
+  .catalogue-search input {
+    margin-block-start: 0.25rem;
     display: block;
-    margin-block-end: 0.4rem;
-    font-weight: 760;
-  }
-
-  .catalogue-search input,
-  .catalogue-view-controls select {
     inline-size: 100%;
-    min-block-size: 2.8rem;
-    padding: 0.62rem 0.75rem;
+    min-block-size: 2.85rem;
+    padding: 0.5rem 0.65rem;
     color: var(--color-text);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-sm);
     background: var(--color-canvas);
     font: inherit;
+    font-weight: 400;
   }
-
-  .catalogue-search p {
-    margin-block: 0.35rem 0;
-    font-size: 0.88rem;
-  }
-
-  .catalogue-filters {
-    display: grid;
-    grid-template-columns: minmax(15rem, 1.6fr) repeat(2, minmax(10rem, 1fr));
-    gap: var(--space-4);
-    margin-block-start: var(--space-4);
-  }
-
-  .catalogue-filters fieldset {
-    min-inline-size: 0;
-    margin: 0;
-    padding: 0;
-    border: 0;
-  }
-
-  .catalogue-filters legend {
-    margin-block-end: 0.5rem;
-    font-weight: 780;
-  }
-
-  .catalogue-filters label {
-    display: grid;
-    grid-template-columns: auto 1fr auto;
-    align-items: center;
-    gap: 0.55rem;
-    min-block-size: 2.15rem;
+  .guided-check,
+  .catalogue-filters summary {
     cursor: pointer;
+    padding: 0.6rem 0.8rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    min-block-size: 2.85rem;
+    align-items: center;
   }
-
-  .catalogue-filters input {
-    inline-size: 1rem;
-    block-size: 1rem;
+  .catalogue-controls input[type='checkbox'] {
+    inline-size: 1.05rem;
+    block-size: 1.05rem;
+    margin: 0;
     accent-color: var(--color-brand);
   }
-
-  .facet-count {
-    min-inline-size: 1.9rem;
-    padding-inline: 0.35rem;
-    color: var(--color-muted);
-    border-radius: 999px;
-    background: var(--color-surface-raised);
-    font-size: 0.78rem;
-    text-align: center;
+  #template-search-help,
+  .catalogue-note {
+    font-size: 0.88rem;
+    margin: 0;
   }
-
-  .catalogue-view-controls {
+  .catalogue-note {
+    margin-block-start: 1.5rem;
+  }
+  .catalogue-filters[open] {
+    grid-column: 1/-1;
+  }
+  .catalogue-filters summary {
+    inline-size: fit-content;
+  }
+  .catalogue-options {
     display: grid;
-    grid-template-columns: repeat(2, minmax(10rem, 14rem)) auto;
-    align-items: end;
-    gap: var(--space-3);
-    margin-block-start: var(--space-4);
-    padding-block-start: var(--space-4);
-    border-block-start: 1px solid var(--color-border);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    align-items: start;
+    gap: 1rem;
+    padding-block: 1rem;
+    border-block-end: 1px solid var(--color-border);
   }
-
+  .catalogue-options fieldset {
+    min-inline-size: 0;
+    border: none;
+    margin: 0;
+    padding: 0;
+  }
+  .catalogue-options fieldset:last-child {
+    grid-column: 1/-1;
+    columns: 14rem;
+  }
+  .catalogue-options label {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 0.55rem;
+    align-items: center;
+    cursor: pointer;
+    font-size: 0.92rem;
+    font-weight: 500;
+    min-block-size: 2.75rem;
+    break-inside: avoid;
+  }
+  .facet-count {
+    color: var(--color-muted);
+    font-size: 0.8rem;
+  }
+  .catalogue-view-controls label {
+    font-size: 0.88rem;
+  }
   .catalogue-clear {
-    min-block-size: 2.8rem;
+    margin-inline-start: auto;
   }
-
+  [data-active-filters]:empty {
+    display: none;
+  }
+  [data-active-filters] button {
+    padding: 0.35rem 0.65rem;
+    font-size: 0.85rem;
+  }
   .catalogue-summary {
-    margin-block-end: var(--space-4);
+    margin-block: var(--space-3);
   }
-
   .catalogue-summary p {
-    margin-block: 0.2rem;
+    margin: 0;
+  }
+  .catalogue-preview {
+    inline-size: min(90%, 58rem);
+    max-block-size: 90dvh;
+    overflow: auto;
+    background: var(--color-surface);
+    color: var(--color-text);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    padding: clamp(1rem, 3vw, 2rem);
+  }
+  .catalogue-preview::backdrop {
+    background: rgb(0 5 46 / 72%);
+  }
+  .catalogue-preview h2 {
+    font-size: 1.4rem;
+    margin: 0;
+  }
+  .catalogue-preview img {
+    display: block;
+    inline-size: 100%;
+    block-size: min(48dvh, 28rem);
+    object-fit: contain;
+    background: white;
+    margin-block: 1rem;
+    padding: 0.8rem;
+    border: 1px solid var(--color-border);
+  }
+  .catalogue-preview .button-row {
+    margin-block-end: 0;
   }
 
   .catalogue-group + .catalogue-group {
@@ -416,28 +585,23 @@ const jsonLd = {
     text-align: center;
   }
 
-  @media (max-width: 48rem) {
-    .catalogue-filters {
-      grid-template-columns: 1fr 1fr;
+  @media (max-width: 42rem) {
+    .catalogue-controls {
+      grid-template-columns: minmax(0, 1fr);
     }
-
-    .catalogue-filters fieldset:first-child {
-      grid-column: 1 / -1;
-    }
-  }
-
-  @media (max-width: 34rem) {
-    .catalogue-filters,
     .catalogue-view-controls {
-      grid-template-columns: 1fr;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     }
-
-    .catalogue-filters fieldset:first-child {
-      grid-column: auto;
-    }
-
     .catalogue-clear {
-      inline-size: 100%;
+      margin-inline-start: 0;
+      grid-column: 1/-1;
+    }
+    .catalogue-view-controls label {
+      min-inline-size: 0;
+    }
+    .catalogue-search {
+      min-inline-size: 0;
     }
   }
 </style>

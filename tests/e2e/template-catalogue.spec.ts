@@ -104,13 +104,14 @@ test('catalogue search, facets, sorting, grouping, URL state, and clear action c
   await expect(
     page.getByRole('heading', { level: 2, name: 'No matching templates' }),
   ).toBeVisible();
-  await expect.poll(() => new URL(page.url()).searchParams.get('q')).toBe('retry database');
+  await expect.poll(() => new URL(page.url()).searchParams.get('q')).toBeNull();
 
   await page.getByRole('button', { name: 'Clear all filters' }).click();
   await expect(page.locator('[data-template-card]')).toHaveCount(40);
   await expect(page.locator('[data-template-group]')).toHaveCount(5);
   expect(new URL(page.url()).search).toBe('');
 
+  await page.locator('.catalogue-filters summary').click();
   await page.getByLabel('Software & systems').check();
   await page.getByLabel('Sort by').selectOption('name');
   await page.getByLabel('Group by').selectOption('none');
@@ -212,6 +213,10 @@ test('keyboard filtering and reset work at 320 CSS pixels with forced colors', a
   await page.keyboard.type('oauth');
   await expect(page.locator('[data-template-card]')).toHaveCount(1);
   await page.keyboard.press('Tab');
+  await expect(page.getByLabel('Guided only')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Tab');
   await expect(page.locator('input[name="category"]').first()).toBeFocused();
   const reset = page.getByRole('button', { name: 'Clear all', exact: true });
   await reset.press('Enter');
@@ -295,4 +300,62 @@ test('stale or below-threshold aggregate data does not expose popularity', async
 
   await expect(page.getByRole('option', { name: 'Most reported' })).toHaveCount(0);
   await expect(page.locator('[data-template-usage]:visible')).toHaveCount(0);
+});
+
+test('task search, typo correction, and guided preview preserve the original query', async ({
+  page,
+}) => {
+  await page.goto('/templates/');
+  const search = page.getByLabel('Search the catalogue');
+  await search.fill('Relese schedule');
+  const pilot = page.locator('[data-slug="release-gantt-recipe"]');
+  await expect(pilot).toBeVisible();
+  await expect(page.locator('[data-correction]')).toContainText('release schedule');
+  await page.getByLabel('Guided only').check();
+  await expect(pilot).toBeVisible();
+  expect(new URL(page.url()).search).toBe('?guided=yes');
+  const preview = pilot.locator('[data-preview]');
+  await preview.press('Enter');
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.locator('img')).toHaveAttribute(
+    'src',
+    /\/examples\/templates\/release-gantt-recipe\.svg$/u,
+  );
+  await expect(dialog.getByRole('link', { name: 'Customize visually' })).toHaveAttribute(
+    'href',
+    /\?customize=release-gantt-recipe$/u,
+  );
+  await page.keyboard.press('Escape');
+  await expect(preview).toBeFocused();
+  await expect(search).toHaveValue('Relese schedule');
+  await page.getByRole('button', { name: 'Remove Guided only' }).click();
+  await expect(page.getByLabel('Guided only')).not.toBeChecked();
+  await expect(search).toBeFocused();
+});
+
+test('Finder restores the catalogue and keeps answers out of links', async ({ page }) => {
+  await page.goto('/templates/?collection=release');
+  const search = page.getByLabel('Search the catalogue');
+  await search.fill('project timeline');
+  const trigger = page.locator('header [data-open-finder]');
+  await trigger.click();
+  const finder = page.locator('#finder-view');
+  await expect(finder).toBeVisible();
+  await finder.getByRole('button', { name: 'Show matches' }).click();
+  await expect(finder.locator('article img').first()).toBeVisible();
+  expect(new URL(page.url()).search).toBe('?collection=release');
+  await finder.getByRole('button', { name: 'Browse all' }).click();
+  await expect(trigger).toBeFocused();
+  await expect(search).toHaveValue('project timeline');
+  await expect(page.locator('[data-slug="release-gantt-recipe"]')).toBeVisible();
+});
+
+test('home previews work without the Finder chunk', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('.template-card img')).toHaveCount(3);
+  await page.route(/diagram-finder\.[^/]+\.js/u, (route) => route.abort());
+  await page.getByRole('link', { name: 'Help me choose' }).click();
+  await expect(page.locator('#finder-error')).toBeVisible();
+  await page.getByLabel('Search the catalogue').fill('API retry');
+  await expect(page.locator('[data-slug="api-retry-recipe"]')).toBeVisible();
 });

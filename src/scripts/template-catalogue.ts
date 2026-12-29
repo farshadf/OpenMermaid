@@ -1,9 +1,11 @@
-import type { DiagramMaturity, TemplateCategory, TemplateKind } from '../data/templates.ts';
 import {
   defaultCatalogueState,
-  filterCatalogueItems,
+  selectCatalogueItems,
+  extraFacets,
+  catalogueCategories,
+  catalogueKinds,
+  catalogueMaturities,
   parseCatalogueState,
-  sortCatalogueItems,
   validateTemplateUsageSnapshot,
   writeCatalogueState,
   type CatalogueGroup,
@@ -12,7 +14,10 @@ import {
 } from '../lib/templates/catalogue.ts';
 import { TEMPLATE_USAGE_COUNTS_EVENT } from '../lib/templates/usage-event.ts';
 
-interface CatalogueCard extends CatalogueItem {
+import type { FinderItem } from '../lib/templates/finder.ts';
+
+interface CatalogueCard
+  extends CatalogueItem, Omit<FinderItem, 'maturity' | 'slug' | 'name' | 'recommendedRank'> {
   element: HTMLElement;
   usageElement: HTMLElement;
 }
@@ -21,27 +26,6 @@ interface CatalogueWindow extends Window {
   __openMermaidTemplateUsageCountsV1?: unknown;
 }
 
-const categoryLabels: Readonly<Record<TemplateCategory, string>> = {
-  'process-workflow': 'Process & workflow',
-  'software-systems': 'Software & systems',
-  'data-comparison': 'Data & comparison',
-  'strategy-analysis': 'Strategy & analysis',
-  'syntax-diagnostics': 'Syntax & diagnostics',
-};
-const maturityLabels: Readonly<Record<DiagramMaturity, string>> = {
-  stable: 'Stable',
-  beta: 'Beta',
-  experimental: 'Experimental',
-};
-const kindLabels: Readonly<Record<TemplateKind, string>> = {
-  starter: 'Starters',
-  recipe: 'Task recipes',
-};
-const groupOrders = {
-  category: ['process-workflow', 'software-systems', 'data-comparison', 'strategy-analysis'],
-  maturity: ['stable', 'beta', 'experimental'],
-  kind: ['starter', 'recipe'],
-} as const;
 const usageFormatter = new Intl.NumberFormat('en');
 
 function requiredElement<T extends Element>(
@@ -60,6 +44,16 @@ function stringData(element: HTMLElement, key: string): string {
   return value;
 }
 
+function allowedData<T extends string>(
+  element: HTMLElement,
+  key: string,
+  allowed: readonly T[],
+): T {
+  const value = allowed.find((item) => item === element.dataset[key]);
+  if (!value) throw new Error('Unknown catalogue facet: ' + key);
+  return value;
+}
+
 function initializeCatalogue(root: HTMLElement): void {
   const form = requiredElement(root, '[data-template-controls]', HTMLFormElement);
   const results = requiredElement(root, '[data-template-results]', HTMLElement);
@@ -69,17 +63,52 @@ function initializeCatalogue(root: HTMLElement): void {
   const usageNote = requiredElement(root, '[data-template-usage-note]', HTMLElement);
   const usageDate = requiredElement(usageNote, '[data-template-usage-date]', HTMLElement);
   const cardElements = [...root.querySelectorAll<HTMLElement>('[data-template-card]')];
-  const cards: CatalogueCard[] = cardElements.map((element) => ({
-    element,
-    slug: stringData(element, 'slug'),
-    name: stringData(element, 'name'),
-    searchText: stringData(element, 'search'),
-    category: stringData(element, 'category') as TemplateCategory,
-    maturity: stringData(element, 'maturity') as DiagramMaturity,
-    kind: stringData(element, 'kind') as TemplateKind,
-    recommendedRank: Number(stringData(element, 'rank')),
-    usageElement: requiredElement(element, '[data-template-usage]', HTMLElement),
-  }));
+  const search = requiredElement(form, '#template-query', HTMLInputElement);
+  const chips = requiredElement(form, '[data-active-filters]', HTMLElement);
+  const suggestion = requiredElement(root, '[data-correction]', HTMLElement);
+  const alternative = requiredElement(root, '[data-alternative]', HTMLElement);
+  const boxes = [...form.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')];
+  const choices = Object.fromEntries(
+    extraFacets.map((name) => [
+      name,
+      boxes.filter((box) => box.name === name).map((box) => box.value),
+    ]),
+  );
+  const cards: CatalogueCard[] = cardElements.map((element) => {
+    const objectiveIds = stringData(element, 'objectives').split(' ');
+    const difficulty = stringData(element, 'difficulty');
+    const guided = element.dataset.guided === 'true';
+    return {
+      element,
+      slug: stringData(element, 'slug'),
+      name: stringData(element, 'name'),
+      searchText: stringData(element, 'search'),
+      category: allowedData(element, 'category', catalogueCategories),
+      maturity: allowedData(element, 'maturity', catalogueMaturities),
+      kind: allowedData(element, 'kind', catalogueKinds),
+      directive: stringData(element, 'directive'),
+      aliases: stringData(element, 'aliases').split('|').filter(Boolean),
+      question: requiredElement(element, '[data-question]', HTMLElement).textContent,
+      image: requiredElement(element, 'img', HTMLImageElement).src,
+      tradeoff: stringData(element, 'tradeoff'),
+      objectiveIds,
+      scenarioIds: stringData(element, 'scenarios').split(' '),
+      focusIds: stringData(element, 'focus').split(' '),
+      guided,
+      difficulty,
+      ...(element.dataset.published && { publishedOn: element.dataset.published }),
+      facets: {
+        objective: objectiveIds,
+        guided: guided ? ['yes'] : [],
+        difficulty: [difficulty],
+        family: [stringData(element, 'family')],
+        collection: stringData(element, 'collections').split(' '),
+        industry: stringData(element, 'industries').split(' '),
+      },
+      recommendedRank: Number(stringData(element, 'rank')),
+      usageElement: requiredElement(element, '[data-template-usage]', HTMLElement),
+    };
+  });
   const knownSlugs = new Set(cards.map((card) => card.slug));
   let usageAvailable = false;
   let usePopularWhenAvailable = false;
@@ -89,7 +118,8 @@ function initializeCatalogue(root: HTMLElement): void {
     for (const [name, value] of new FormData(form)) {
       if (typeof value === 'string') parameters.append(name, value);
     }
-    return parseCatalogueState(parameters);
+    parameters.set('q', search.value);
+    return parseCatalogueState(parameters, choices);
   };
 
   const applyStateToForm = (requestedState: CatalogueState): CatalogueState => {
@@ -97,55 +127,65 @@ function initializeCatalogue(root: HTMLElement): void {
       requestedState.sort === 'popular' && !usageAvailable
         ? { ...requestedState, sort: defaultCatalogueState.sort }
         : requestedState;
-    const query = requiredElement(form, 'input[name="q"]', HTMLInputElement);
-    query.value = state.query;
-
-    for (const checkbox of form.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')) {
-      if (checkbox.name === 'category') {
-        checkbox.checked = state.categories.includes(checkbox.value as TemplateCategory);
-      } else if (checkbox.name === 'maturity') {
-        checkbox.checked = state.maturities.includes(checkbox.value as DiagramMaturity);
-      } else if (checkbox.name === 'kind') {
-        checkbox.checked = state.kinds.includes(checkbox.value as TemplateKind);
-      }
-    }
-
+    search.value = state.query;
+    const filters = writeCatalogueState(new URL(location.href), state).searchParams;
+    for (const box of boxes) box.checked = filters.getAll(box.name).includes(box.value);
     requiredElement(form, 'select[name="sort"]', HTMLSelectElement).value = state.sort;
     requiredElement(form, 'select[name="group"]', HTMLSelectElement).value = state.group;
     return state;
   };
 
-  const groupValueFor = (item: CatalogueItem, grouping: CatalogueGroup): string => {
-    if (grouping === 'category') return item.category;
-    if (grouping === 'maturity') return item.maturity;
-    if (grouping === 'kind') return item.kind;
-    return 'all';
-  };
+  const groupValueFor = (item: CatalogueItem, grouping: CatalogueGroup): string =>
+    grouping === 'none' ? 'all' : item[grouping];
 
-  const groupLabelFor = (value: string, grouping: CatalogueGroup): string => {
-    if (grouping === 'category') return categoryLabels[value as TemplateCategory];
-    if (grouping === 'maturity') return maturityLabels[value as DiagramMaturity];
-    if (grouping === 'kind') return kindLabels[value as TemplateKind];
-    return 'All templates';
-  };
-
-  const orderedGroupValues = (items: readonly CatalogueItem[], grouping: CatalogueGroup) => {
-    if (grouping === 'none') return ['all'];
-    const present = new Set(items.map((item) => groupValueFor(item, grouping)));
-    const order = groupOrders[grouping];
-    if (grouping === 'category') {
-      return [...order, 'syntax-diagnostics'].filter((value) => present.has(value));
-    }
-    return order.filter((value) => present.has(value));
+  const labelText = (box: HTMLInputElement) => box.nextElementSibling?.textContent ?? box.value;
+  const renderChips = () => {
+    const selected = boxes.filter((box) => box.checked);
+    const buttons = selected.map((box) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'button-secondary';
+      const label = labelText(box);
+      button.textContent = label + ' ×';
+      button.setAttribute('aria-label', 'Remove ' + label);
+      button.addEventListener('click', () => {
+        box.checked = false;
+        search.focus();
+        renderFromForm();
+      });
+      return button;
+    });
+    chips.replaceChildren(...buttons);
   };
 
   const render = (state: CatalogueState, updateUrl: boolean): void => {
-    const visibleCards = sortCatalogueItems(filterCatalogueItems(cards, state), state.sort);
+    const {
+      matches: visibleCards,
+      correction,
+      alternative: fallback,
+    } = selectCatalogueItems(cards, state);
+    suggestion.hidden = !correction;
+    suggestion.textContent = correction ? 'Showing results for “' + correction + '”.' : '';
+    alternative.hidden = !fallback;
+    if (fallback) {
+      const link = document.createElement('a');
+      link.href = '/templates/' + fallback.slug + '/';
+      link.textContent = fallback.name;
+      alternative.replaceChildren('A related starting point: ', link);
+    }
+    if (!chips.contains(document.activeElement)) renderChips();
     // Reparenting cards drops keyboard focus when late aggregate counts arrive.
     const focused = results.contains(document.activeElement) ? document.activeElement : null;
     const fragment = document.createDocumentFragment();
 
-    for (const groupValue of orderedGroupValues(visibleCards, state.group)) {
+    const grouping = state.group;
+    const groups =
+      grouping === 'none'
+        ? [{ value: 'all', label: 'All templates' }]
+        : boxes
+            .filter((box) => box.name === grouping)
+            .map((box) => ({ value: box.value, label: labelText(box) }));
+    for (const { value: groupValue, label } of groups) {
       const groupCards = visibleCards.filter(
         (card) => groupValueFor(card, state.group) === groupValue,
       );
@@ -157,7 +197,7 @@ function initializeCatalogue(root: HTMLElement): void {
       const headingRow = document.createElement('div');
       headingRow.className = 'catalogue-group__heading';
       const heading = document.createElement('h2');
-      heading.textContent = groupLabelFor(groupValue, state.group);
+      heading.textContent = label;
       const groupCount = document.createElement('span');
       groupCount.textContent = String(groupCards.length);
       headingRow.append(heading, groupCount);
@@ -173,13 +213,14 @@ function initializeCatalogue(root: HTMLElement): void {
     noResults.hidden = visibleCards.length !== 0;
     if (focused instanceof HTMLElement) {
       if (focused.isConnected) focused.focus();
-      else requiredElement(form, 'input[name="q"]', HTMLInputElement).focus();
+      else search.focus();
     }
     const hasCriteria =
       state.query.length > 0 ||
       state.categories.length > 0 ||
       state.maturities.length > 0 ||
-      state.kinds.length > 0;
+      state.kinds.length > 0 ||
+      Object.keys(state.facets).length > 0;
     resultStatus.textContent = hasCriteria
       ? `${String(visibleCards.length)} of ${String(cards.length)} templates match.`
       : `Showing all ${String(cards.length)} templates.`;
@@ -194,7 +235,12 @@ function initializeCatalogue(root: HTMLElement): void {
 
     if (updateUrl) {
       const nextUrl = writeCatalogueState(new URL(window.location.href), state);
-      window.history.replaceState(null, '', `${nextUrl.pathname}${nextUrl.search}${nextUrl.hash}`);
+      if (nextUrl.href !== location.href)
+        window.history.replaceState(
+          null,
+          '',
+          `${nextUrl.pathname}${nextUrl.search}${nextUrl.hash}`,
+        );
     }
   };
 
@@ -209,7 +255,7 @@ function initializeCatalogue(root: HTMLElement): void {
   sortSelect.addEventListener('change', () => {
     usePopularWhenAvailable = false;
   });
-  form.addEventListener('input', renderFromForm);
+  search.addEventListener('input', renderFromForm);
   form.addEventListener('change', renderFromForm);
 
   for (const button of root.querySelectorAll<HTMLButtonElement>('[data-template-clear]')) {
@@ -217,12 +263,12 @@ function initializeCatalogue(root: HTMLElement): void {
       usePopularWhenAvailable = false;
       const state = applyStateToForm(defaultCatalogueState);
       render(state, true);
-      requiredElement(form, 'input[name="q"]', HTMLInputElement).focus();
+      search.focus();
     });
   }
 
   window.addEventListener('popstate', () => {
-    const requestedState = parseCatalogueState(new URL(window.location.href).searchParams);
+    const requestedState = parseCatalogueState(new URL(window.location.href).searchParams, choices);
     usePopularWhenAvailable = requestedState.sort === 'popular' && !usageAvailable;
     const state = applyStateToForm(requestedState);
     render(state, requestedState.sort === 'popular' && state.sort !== 'popular');
@@ -255,8 +301,9 @@ function initializeCatalogue(root: HTMLElement): void {
       ? { ...currentState, sort: 'popular' as const }
       : currentState;
     usePopularWhenAvailable = false;
-    applyStateToForm(nextState);
-    render(nextState, true);
+    sortSelect.value = nextState.sort;
+    if (currentState.sort !== nextState.sort || nextState.sort === 'popular')
+      render(nextState, true);
   };
 
   const usageEventListener = (event: Event): void => {
@@ -265,11 +312,98 @@ function initializeCatalogue(root: HTMLElement): void {
   window.addEventListener(TEMPLATE_USAGE_COUNTS_EVENT, usageEventListener);
   document.addEventListener(TEMPLATE_USAGE_COUNTS_EVENT, usageEventListener);
 
-  const requestedInitialState = parseCatalogueState(new URL(window.location.href).searchParams);
+  const preview = requiredElement(root, '.catalogue-preview', HTMLDialogElement);
+  const openLink = requiredElement(preview, '[data-edit-example]', HTMLAnchorElement);
+  const customizeLink = requiredElement(preview, '[data-customize-example]', HTMLAnchorElement);
+  const editor = new URL(openLink.href);
+  function destination(slug: string, customize: boolean) {
+    const url = new URL(editor);
+    url.searchParams.set(customize ? 'customize' : 'template', slug);
+    return url.href;
+  }
+  requiredElement(preview, 'button', HTMLButtonElement).addEventListener('click', () =>
+    preview.close(),
+  );
+  for (const card of cards) {
+    const link = requiredElement(card.element, '[data-preview]', HTMLAnchorElement);
+    link.addEventListener('click', (event) => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      const image = new Image();
+      image.alt = '';
+      image.src = card.image;
+      requiredElement(preview, '[data-preview-image]', HTMLElement).replaceChildren(image);
+      requiredElement(preview, '#preview-heading', HTMLElement).textContent = card.name;
+      requiredElement(preview, '[data-description]', HTMLElement).textContent = stringData(
+        card.element,
+        'description',
+      );
+      requiredElement(preview, '[data-view-example]', HTMLAnchorElement).href =
+        '/templates/' + card.slug + '/';
+      openLink.href = destination(card.slug, false);
+      customizeLink.hidden = !card.guided;
+      if (card.guided) customizeLink.href = destination(card.slug, true);
+      preview.showModal();
+    });
+  }
+
+  const finder = requiredElement(root, '#finder-view', HTMLElement);
+  const error = requiredElement(root, '#finder-error', HTMLElement);
+  const browser = requiredElement(root, '[data-browser]', HTMLElement);
+  const trigger = requiredElement(root, '[data-open-finder]', HTMLButtonElement);
+  let unmount: (() => void) | undefined;
+  function closeFinder() {
+    unmount?.();
+    unmount = undefined;
+    finder.replaceChildren();
+    finder.hidden = true;
+    browser.hidden = false;
+    trigger.setAttribute('aria-expanded', 'false');
+    trigger.focus();
+  }
+  async function showFinder() {
+    if (unmount) {
+      closeFinder();
+      return;
+    }
+    if (trigger.disabled) return;
+    trigger.disabled = true;
+    error.hidden = true;
+    try {
+      const { mountFinder } = await import('./diagram-finder');
+      finder.hidden = false;
+      browser.hidden = true;
+      trigger.setAttribute('aria-expanded', 'true');
+      unmount = mountFinder(finder, cards, {
+        close: closeFinder,
+        open: (slug, customize) => {
+          if (knownSlugs.has(slug)) location.assign(destination(slug, customize));
+        },
+      });
+    } catch {
+      trigger.disabled = false;
+      closeFinder();
+      error.hidden = false;
+    } finally {
+      trigger.disabled = false;
+    }
+  }
+  for (const button of root.querySelectorAll('[data-open-finder]')) {
+    button.addEventListener('click', () => void showFinder());
+  }
+  search.disabled = false;
+  const requestedInitialState = parseCatalogueState(
+    new URL(window.location.href).searchParams,
+    choices,
+  );
   usePopularWhenAvailable = requestedInitialState.sort === 'popular';
   const initialState = applyStateToForm(requestedInitialState);
   render(initialState, true);
   applyUsageSnapshot((window as CatalogueWindow).__openMermaidTemplateUsageCountsV1);
+  if (location.hash === '#finder') {
+    history.replaceState(null, '', location.pathname + location.search);
+    void showFinder();
+  } else if (location.hash === '#template-query') search.focus();
 }
 
 const root = document.querySelector('[data-template-catalogue]');

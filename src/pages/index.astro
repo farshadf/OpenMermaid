@@ -59,7 +59,7 @@ const jsonLd = [
         </p>
         <div class="button-row">
           <a class="button" href={editorHref()}>{english.actions.openEditor}</a>
-          <a class="button-secondary" href="/templates/">{english.actions.browseTemplates}</a>
+          <a class="button-secondary" href="/templates/#finder">Help me choose</a>
         </div>
         <p class="privacy-line">
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
@@ -123,10 +123,11 @@ const jsonLd = [
         context, and common mistakes to avoid.
       </p>
       <div class="resource-grid">
-        {featuredTemplates.map((template) => <TemplateCard template={template} />)}
+        {featuredTemplates.map((template) => <TemplateCard template={template} headingLevel={3} />)}
       </div>
       <div class="button-row">
-        <a class="button-secondary" href="/templates/">Browse all diagram templates</a>
+        <a class="button-secondary" href="/templates/">{english.actions.browseTemplates}</a>
+        <a class="button-secondary" href="/templates/#template-query">Search templates</a>
       </div>
     </div>
   </section>
