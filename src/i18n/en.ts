@@ -46,7 +46,7 @@ export const en = {
       closeLocal: 'Close local library',
       close: 'Close library',
       searchPlaceholder: 'Search local diagrams',
-      more: (shown: number, total: number) => `Show more (${shown} of ${total})`,
+      more: (shown: number, total: number) => `Show more (${String(shown)} of ${String(total)})`,
       noMatches: 'No local diagrams match your search.',
       empty: 'No diagrams yet. Create one or choose a template.',
       modifiedRecently: 'Modified recently',
@@ -192,6 +192,7 @@ export const en = {
       unknownExample: 'This link does not identify a single supported example or tool.',
       exampleUnavailable: 'The example could not be opened. Your current draft is unchanged.',
       retryExample: 'Retry opening example',
+      temporaryExampleRetry: 'Export temporary work before reloading this link to try again.',
       guideOpened: 'Opened the guide example as a new diagram.',
       unreadableRecords: (count: number) =>
         `${String(count)} unreadable local record was skipped. Other diagrams remain available; clear local data only after exporting what you need.`,

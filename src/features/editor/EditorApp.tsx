@@ -84,6 +84,7 @@ export interface EditorAppProps {
 
 const standaloneHostBridge = createStandaloneEditorHostBridge();
 const TEMPLATE_RETRY_SESSION_KEY = 'open-mermaid:retry-template-catalog';
+const SELECTED_DOCUMENT_KEY = 'open-mermaid:active-document';
 
 function sameEditableContent(left: DiagramDocumentV1, right: DiagramDocumentV1): boolean {
   return (
@@ -173,6 +174,7 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
   const activeIdRef = useRef<string>();
   const dirtyRef = useRef(false);
   const draftRef = useRef<DiagramDocumentV1>();
+  const launchHash = useRef('');
   const renderRevisionRef = useRef(0);
   const toastSequenceRef = useRef(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -203,7 +205,14 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
 
   const commitDraft = useCallback((document: DiagramDocumentV1) => {
     draftRef.current = document;
-    activeIdRef.current = document.id;
+    if (activeIdRef.current !== document.id) {
+      activeIdRef.current = document.id;
+      try {
+        sessionStorage.setItem(SELECTED_DOCUMENT_KEY, document.id);
+      } catch {
+        // In restricted browsers the latest local document remains the fallback.
+      }
+    }
     setDraft(document);
   }, []);
 
@@ -282,8 +291,8 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
     let persistWhenHidden: (() => void) | undefined;
 
     const initialize = async () => {
-      const url = new URL(location.href);
-      const launch = parseLaunch(url);
+      const initialUrl = new URL(location.href);
+      const launch = parseLaunch(initialUrl);
       const requestedExample =
         launch.kind === 'template' || launch.kind === 'guide'
           ? import('./example-index')
@@ -325,7 +334,8 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
         }
       };
 
-      if (cancelled) {
+      const isCancelled = () => cancelled;
+      if (isCancelled()) {
         await repository.close?.();
         return;
       }
@@ -356,18 +366,48 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
             recovered,
             ...initialDocuments.filter(({ id }) => id !== recovered.id),
           ];
-          clearRecoveryJournal(pendingRecovery);
+          if (mode === 'indexeddb') clearRecoveryJournal(pendingRecovery);
           showToast(en.editor.messages.recoveredEdits);
         }
       }
 
-      const consumeLaunch = () => history.replaceState(null, '', consumedLaunch(url));
-      if (launch.kind === 'share') {
+      // Prefer the current tab's selection over modification order on failure.
+      let selected: DiagramDocumentV1 | undefined;
+      if (!recoveryEntry && mode === 'indexeddb') {
+        try {
+          const id = sessionStorage.getItem(SELECTED_DOCUMENT_KEY);
+          selected = initialDocuments.find((item) => item.id === id);
+        } catch {
+          // Storage permissions must not prevent opening an example.
+        }
+      }
+      const example = requestedExample ? await requestedExample : undefined;
+      if (isCancelled()) {
+        await repository.close?.();
+        return;
+      }
+      // A share may supersede the example before its module becomes available.
+      const url = new URL(location.href);
+      launchHash.current = url.hash;
+      const currentLaunch = parseLaunch(url);
+      const consumeLaunch = () => {
+        if (location.href !== url.href) return;
+        history.replaceState(null, '', consumedLaunch(url));
+        launchHash.current = location.hash;
+      };
+      const storeIncoming = async (document: DiagramDocumentV1) => {
+        // A first write can fail even after listing an empty database succeeded.
+        // Only fall back to a temporary workspace if there is no work to displace.
+        if (initialDocuments.length === 0) await putDuringBootstrap(document);
+        else await repository.put(document);
+        initialDocuments.unshift(document);
+        selected = document;
+      };
+      if (currentLaunch.kind === 'share') {
         try {
           const { decodeShareHash } = await import('@lib/share/codec');
-          const shared = shareEnvelopeToDocument(decodeShareHash(location.hash));
-          await repository.put(shared);
-          initialDocuments = [shared, ...initialDocuments.filter(({ id }) => id !== shared.id)];
+          const shared = shareEnvelopeToDocument(decodeShareHash(url.hash));
+          await storeIncoming(shared);
           if (mode === 'indexeddb') consumeLaunch();
           showToast(en.editor.messages.sharedSnapshotOpened);
         } catch (error) {
@@ -375,17 +415,12 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
             tone: 'error',
           });
         }
-      } else if (launch.kind === 'tool') {
-        setTool(launch.tool);
+      } else if (currentLaunch.kind === 'tool') {
+        setTool(currentLaunch.tool);
         consumeLaunch();
-      } else if (launch.kind === 'invalid') {
+      } else if (currentLaunch.kind === 'invalid') {
         showToast(en.editor.messages.unknownExample, { tone: 'error' });
       } else if (requestedExample) {
-        const example = await requestedExample;
-        if (cancelled) {
-          await repository.close?.();
-          return;
-        }
         if (example === null) setRetryLaunch(true);
         else if (!example) showToast(en.editor.messages.unknownExample, { tone: 'error' });
         else {
@@ -394,8 +429,7 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
               title: example.title,
               source: example.source,
             });
-            await repository.put(draftFromExample);
-            initialDocuments.unshift(draftFromExample);
+            await storeIncoming(draftFromExample);
             setRendererActive(true);
             setMobilePane('preview');
             setExampleDigest(example.digest);
@@ -430,7 +464,7 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
         initialDocuments = [starter];
       }
 
-      const first = initialDocuments[0];
+      const first = selected ?? initialDocuments[0];
       if (first === undefined) return;
       for (const document of initialDocuments)
         savedRevisionsRef.current.set(document.id, document.revision);
@@ -613,7 +647,9 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
       commitDraft(next);
       dirtyRef.current = true;
       replaceDocumentInList(next);
-      writeRecoveryJournal(next, savedRevisionsRef.current.get(next.id));
+      if (repositoryRef.current instanceof IndexedDbDiagramRepository) {
+        writeRecoveryJournal(next, savedRevisionsRef.current.get(next.id));
+      }
       autosaveRef.current?.schedule(next);
       if (patch.source !== undefined || patch.appearance !== undefined) {
         invalidateRenderedOutput(patch.source !== undefined);
@@ -677,6 +713,45 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
     },
     [commitDraft, flushAutosave, invalidateRenderedOutput, replaceDocumentInList, showToast],
   );
+
+  useEffect(() => {
+    if (!ready) return;
+    let cancelled = false;
+    const openSnapshot = async (url: URL) => {
+      const superseded = () => cancelled || location.href !== url.href;
+      try {
+        const { decodeShareHash } = await import('@lib/share/codec');
+        if (superseded()) return;
+        const shared = shareEnvelopeToDocument(decodeShareHash(url.hash));
+        // Reuse the normal save-before-switch path without reloading the tab.
+        const created = await createDocument(shared);
+        if (!created || superseded()) return;
+        setRetryLaunch(false);
+        setMobilePane('source');
+        if (storageMode === 'indexeddb') {
+          history.replaceState(null, '', consumedLaunch(url));
+          launchHash.current = location.hash;
+          showToast(en.editor.messages.sharedSnapshotOpened);
+        } else showToast(en.editor.messages.volatileStorage, { tone: 'error' });
+      } catch (error) {
+        if (!superseded()) {
+          showToast(errorMessage(error, en.editor.messages.shareLinkOpenFailed), { tone: 'error' });
+        }
+      }
+    };
+    const onNavigation = () => {
+      const url = new URL(location.href);
+      if (launchHash.current === url.hash) return;
+      launchHash.current = url.hash;
+      if (parseLaunch(url).kind === 'share') void openSnapshot(url);
+    };
+    window.addEventListener('hashchange', onNavigation);
+    onNavigation();
+    return () => {
+      cancelled = true;
+      window.removeEventListener('hashchange', onNavigation);
+    };
+  }, [createDocument, ready, showToast, storageMode]);
 
   const selectDocument = useCallback(
     async (id: string) => {
@@ -932,6 +1007,11 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
           .then(({ clearTemplateUsageTelemetry }) => clearTemplateUsageTelemetry())
           .catch(() => false));
       await repository.clear();
+      try {
+        sessionStorage.removeItem(SELECTED_DOCUMENT_KEY);
+      } catch {
+        // No remembered selection is required to recreate the empty workspace.
+      }
       deleteUndoRef.current?.dispose();
       clearRecoveryJournal();
       setUndoDeletions([]);
@@ -1471,20 +1551,24 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
       </Modal>
 
       <div class="toast-region" aria-live="polite" aria-atomic="true">
-        {retryLaunch && storageMode === 'indexeddb' && (
+        {retryLaunch && (
           <div class="toast" data-tone="error">
             <span>{en.editor.messages.exampleUnavailable}</span>
-            <button
-              type="button"
-              class="button"
-              onClick={() =>
-                void flushAutosave().then((saved) => {
-                  if (saved) location.reload();
-                })
-              }
-            >
-              {en.editor.messages.retryExample}
-            </button>
+            {storageMode === 'indexeddb' ? (
+              <button
+                type="button"
+                class="button"
+                onClick={() =>
+                  void flushAutosave().then((saved) => {
+                    if (saved) location.reload();
+                  })
+                }
+              >
+                {en.editor.messages.retryExample}
+              </button>
+            ) : (
+              <span>{en.editor.messages.temporaryExampleRetry}</span>
+            )}
             <button
               type="button"
               class="icon-button"
