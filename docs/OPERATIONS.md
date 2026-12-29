@@ -22,6 +22,13 @@ restrictions and verify anonymous GETs require authentication (401) on every
 snapshot path. Do not transfer the snapshot until this passes. If access is
 uncertain, restore the deny rule and keep data local.
 
+The production replacement is `ops/hostinger/ops-authenticated.inc`. Replace
+only the temporary comment and rewrite rules **after** `RewriteEngine On` in
+the lock file. Keep its headers and the complete hPanel password block.
+The fragment alone does not authenticate anyone. Verify 401 and a Basic
+challenge for `/`, `/index.html`, `/panel.css`, `/panel.js`, and `/status.json`
+before and after upload. Expect 403 for the default PHP page and dotfiles.
+
 This is an operator-only third website, not a subdirectory of either site. Select **Export snapshot** after running checks to capture session evidence. The separate `pnpm dashboard:snapshot` command exports a fresh inventory with unknown checks. Each creates a new folder in `reports/dashboard/`. Review the four files including `status.json` before transfer. There is no action token, raw command output, live polling, private source, diagram content or control endpoint in this export. It still contains sensitive version and health information.
 
 After separate authorization, confirm capacity for another isolated site. Enable HTTPS and [Hostinger directory protection](https://www.hostinger.com/support/1583470-how-to-password-protect-a-website-in-hostinger/) on the **entire** root before transferring anything. Verify unauthenticated access is denied for HTML, JSON, assets, aliases and direct file paths. Preserve the host's authentication rules. Disable caching, CDN mirroring, directory listings and indexing; require no-store and no-referrer. Confirm the authenticated timestamp and verify access denial again in a separate browser. If that isolation cannot be verified, keep the dashboard local. Never upload the operator server or credentials. Refresh by replacing the reviewed snapshot as a unit; revoke access and remove stale reports when no longer needed.
