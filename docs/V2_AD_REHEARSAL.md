@@ -56,6 +56,13 @@ not a viewable impression. A missing paint observation is recorded as zero; use 
 sample (which waits for a paint) to compare loads. These are intercepted scripts, not realistic
 auction delays or real advertising measurements.
 
+Chromium reran the extended agency suite at `eda2878` with 18 passes. The ownership-only case
+was run separately. On the same flowchart detail page the ad-off control reported 78,957 decoded
+bytes, zero observed shifts, one long task and 648 ms LCP. Accepted synthetic fill reported
+84,154 bytes, zero observed shifts, zero long tasks and 68 ms LCP, with the entire unit visible
+after scrolling. The 5,197-byte increase includes the test scripts. These single samples were
+collected at different times under variable host load and cannot establish a speed improvement.
+
 An isolated Caddy 2.10.2 process and local read-only Docker containers switched off → synthetic →
 off on the same hostnames. Chromium loaded both content types and checked placement and referrer
 policy, public seller and inventory availability, editor isolation, document continuity and fresh
