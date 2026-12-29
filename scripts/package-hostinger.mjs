@@ -1,0 +1,231 @@
+import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { lstat, mkdir, mkdtemp, readFile, rename, writeFile, rm, readdir } from 'node:fs/promises';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const project = fileURLToPath(new URL('../', import.meta.url));
+const publicHost = 'openmermaid.org';
+const editorHost = 'app.openmermaid.org';
+const profile = {
+  PUBLIC_SITE_URL: 'https://' + publicHost,
+  PUBLIC_EDITOR_ORIGIN: 'https://' + editorHost,
+  PUBLIC_INDEX_SITE: 'true',
+  PUBLIC_AD_MODE: 'off',
+  PUBLIC_TELEMETRY_MODE: 'off',
+};
+const digest = (data) => createHash('sha256').update(data).digest('hex');
+const config = (name) => readFile(join(project, 'ops/hostinger', name), 'utf8');
+const immutable =
+  'Header always unset Cache-Control\nHeader set Cache-Control "public, max-age=31536000, immutable"\n';
+
+function verifyProfile(root) {
+  for (const [key, value] of Object.entries(profile)) {
+    if (process.env[key] !== value) throw new Error('Expected ' + key + '=' + value);
+  }
+  if (process.env.PUBLIC_ADSENSE_VERIFICATION) throw new Error('Ownership tags are not supported.');
+  for (const args of [
+    ['dist-manifest.mjs', 'verify', '--root', root],
+    ['check-advertising-build.mjs', pathToFileURL(root + '/').href],
+  ]) {
+    execFileSync(process.execPath, [join(project, 'scripts', args[0]), ...args.slice(1)], {
+      stdio: 'inherit',
+    });
+  }
+}
+
+// Walk the fingerprinted references emitted by Astro, including dynamic imports
+// and Vite preload lists. Never publish the whole _assets directory on either host.
+function collectAssets(site, assets, isPublic) {
+  for (const [name, bytes] of site) {
+    if (!/\.(html|js|css)$/u.test(name)) continue;
+    const source = bytes.toString();
+    if (
+      isPublic &&
+      /openmermaid-documents|openmermaid:pending-draft|EditorApp\.|CodeEditor\.|codemirror\.|data-performance-page-kind="editor"/iu.test(
+        source,
+      )
+    ) {
+      throw new Error('Editor code on public host: ' + name);
+    }
+    for (const [, file] of source.matchAll(
+      /(?:\/_assets\/|["'`](?:_assets\/|\.\/))([\w.-]+\.(?:js|css))\b/gu,
+    )) {
+      const path = '_assets/' + file;
+      const data = assets.get(path);
+      if (!data) throw new Error('Missing fingerprinted asset: ' + path);
+      site.set(path, data);
+    }
+  }
+}
+
+function checkPage(name, source) {
+  if (
+    !source.includes("connect-src 'none'") ||
+    !source.includes('http-equiv="Content-Security-Policy"')
+  ) {
+    throw new Error('Unexpected CSP: ' + name);
+  }
+  if (name === 'renderer/index.html') return;
+  const expected =
+    (name === 'editor/index.html' ? profile.PUBLIC_EDITOR_ORIGIN : profile.PUBLIC_SITE_URL) +
+    '/' +
+    name.replace(/index\.html$/u, '').replace(/^404\.html$/u, '404/');
+  if (!source.includes('<link rel="canonical" href="' + expected + '"'))
+    throw new Error('Wrong canonical origin: ' + name);
+  if (
+    name === 'index.html' &&
+    !source.includes('href="' + profile.PUBLIC_EDITOR_ORIGIN + '/editor/"')
+  )
+    throw new Error('Editor link is not isolated.');
+  if (
+    (name === 'index.html' || name === 'editor/index.html') &&
+    !source.includes('name="robots" content="index,')
+  )
+    throw new Error('Not an indexed release.');
+}
+
+const publicFiles = new Set([
+  '.well-known/security.txt',
+  '404.html',
+  'index.html',
+  'og-default.svg',
+  'robots.txt',
+  'llms.txt',
+]);
+function publicRoute(name) {
+  return (
+    publicFiles.has(name) ||
+    /^sitemap-(index|\d+)\.xml$/u.test(name) ||
+    /^examples\/(guides|templates)\/[\w-]+\.svg$/u.test(name) ||
+    /^(about|privacy|security|performance)\/index\.html$/u.test(name) ||
+    /^(guides|templates|tools)(\/[\w-]+)?\/index\.html$/u.test(name)
+  );
+}
+
+async function split(root, records) {
+  const content = new Map();
+  const editor = new Map();
+  const assets = new Map();
+  for (const { path: name, sha256 } of records) {
+    const data = await readFile(join(root, name));
+    if (digest(data) !== sha256) throw new Error('Artifact changed while packaging: ' + name);
+    if (name.endsWith('.html')) checkPage(name, data.toString());
+    if (name === '_headers') continue;
+    if (/^_assets\/[\w.-]+\.[\w-]{8}\.(js|css)$/u.test(name)) {
+      assets.set(name, data);
+    } else if (
+      /^(?:editor\/index\.html|renderer\/(?:index\.html|assets\/runtime\.[0-9a-f]{64}\.js)|editor-examples\/[a-f0-9]{64}\.svg)$/u.test(
+        name,
+      )
+    ) {
+      editor.set(name, data);
+    } else if (/^(?:favicon\.svg|og-default\.png)$/u.test(name)) {
+      editor.set(name, data);
+      content.set(name, data);
+    } else if (publicRoute(name)) {
+      content.set(name, data);
+    } else {
+      throw new Error('Unreviewed file in release: ' + name);
+    }
+  }
+  if (
+    !content.has('index.html') ||
+    !content.has('404.html') ||
+    !editor.has('editor/index.html') ||
+    !editor.has('renderer/index.html')
+  )
+    throw new Error('Incomplete split release.');
+  collectAssets(content, assets, true);
+  collectAssets(editor, assets, false);
+  for (const name of assets.keys()) {
+    if (!content.has(name) && !editor.has(name)) throw new Error('Unassigned asset: ' + name);
+  }
+  const template = await config('root.htaccess');
+  const rules = (host, entry) =>
+    template
+      .replace('@HOST@', host.replaceAll('.', '\\.'))
+      .replace('@ORIGIN@', host)
+      .replace('@ENTRY@', entry);
+  content.set(
+    '.htaccess',
+    rules(publicHost, 'RewriteRule ^(editor(?:/.*)?)$ https://' + editorHost + '/$1 [R=307,L]'),
+  );
+  editor.set(
+    '.htaccess',
+    rules(editorHost, 'RewriteRule ^$ https://' + editorHost + '/editor/ [R=307,L]'),
+  );
+  for (const site of [content, editor]) site.set('_assets/.htaccess', immutable);
+  editor.set('renderer/.htaccess', await config('renderer.htaccess'));
+  editor.set('renderer/assets/.htaccess', immutable);
+  editor.set(
+    '404.html',
+    '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; base-uri \'none\'"><title>Page not found | Open Mermaid</title><h1>Page not found</h1><a href="/editor/">Open the editor</a> · <a href="https://openmermaid.org/">Open Mermaid home</a></html>\n',
+  );
+  return new Map([
+    [publicHost, content],
+    [editorHost, editor],
+  ]);
+}
+
+export async function packageHostinger(root, reports) {
+  const manifestFile = join(root, 'openmermaid-artifact-manifest.json');
+  if (!(await lstat(manifestFile)).isFile())
+    throw new Error('Expected a regular release manifest.');
+  const manifest = await readFile(manifestFile);
+  verifyProfile(root);
+  if (!(await readFile(manifestFile)).equals(manifest))
+    throw new Error('Manifest changed during verification.');
+  const sites = await split(root, JSON.parse(manifest).files);
+  const inventory = { manifestSha256: digest(manifest), profile, files: [] };
+  await mkdir(reports, { recursive: true });
+  if (!(await lstat(reports)).isDirectory()) throw new Error('Expected a local reports directory.');
+  for (const [host, files] of sites) {
+    for (const [name, bytes] of files) {
+      inventory.files.push({ host, path: name, sha256: digest(bytes) });
+    }
+  }
+  const serialized = JSON.stringify(inventory, null, 2) + '\n';
+  const target = join(reports, digest(serialized));
+  const expected = new Map([['package.json', serialized]]);
+  for (const [host, files] of sites) {
+    for (const [name, bytes] of files) expected.set(join(host, name), bytes);
+  }
+  if ((await readdir(reports)).includes(digest(serialized))) {
+    // Never replace a previous package or reuse a directory with extra files.
+    if (!(await lstat(target)).isDirectory()) throw new Error('Unsafe existing package root.');
+    const entries = await readdir(target, { recursive: true, withFileTypes: true });
+    for (const entry of entries) {
+      if (entry.isDirectory()) continue;
+      const file = join(entry.parentPath, entry.name);
+      const key = file.slice(target.length + 1);
+      if (
+        !entry.isFile() ||
+        !expected.has(key) ||
+        !(await readFile(file)).equals(Buffer.from(expected.get(key)))
+      )
+        throw new Error('Existing package differs: ' + key);
+      expected.delete(key);
+    }
+    if (expected.size) throw new Error('Existing package is incomplete.');
+    return target;
+  }
+  const stage = await mkdtemp(join(reports, '.staging-'));
+  try {
+    for (const [name, bytes] of expected) {
+      const file = join(stage, name);
+      await mkdir(dirname(file), { recursive: true });
+      await writeFile(file, bytes, { flag: 'wx' });
+    }
+    await rename(stage, target);
+  } catch (error) {
+    await rm(stage, { recursive: true, force: true });
+    throw error;
+  }
+  return target;
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  if (process.argv.length !== 2) throw new Error('Usage: node scripts/package-hostinger.mjs');
+  console.log(await packageHostinger(join(project, 'dist'), join(project, 'reports/hostinger')));
+}

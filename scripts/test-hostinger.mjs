@@ -1,0 +1,221 @@
+// Run after a split .org build: node scripts/test-hostinger.mjs [--apache]
+import assert from 'node:assert/strict';
+import { execFileSync, spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { setTimeout as wait } from 'node:timers/promises';
+import { fileURLToPath } from 'node:url';
+import { packageHostinger } from './package-hostinger.mjs';
+
+const scratch = await mkdtemp(join(tmpdir(), 'om-hostinger-'));
+const source = join(scratch, 'dist');
+const output = join(scratch, 'reports');
+const pub = 'openmermaid.org';
+const app = 'app.openmermaid.org';
+const pack = () => packageHostinger(source, output);
+const manifest = () =>
+  execFileSync(process.execPath, [
+    fileURLToPath(new URL('./dist-manifest.mjs', import.meta.url)),
+    'write',
+    '--root',
+    source,
+  ]);
+try {
+  await cp(fileURLToPath(new URL('../dist', import.meta.url)), source, { recursive: true });
+  const result = await pack();
+  assert.equal(await pack(), result);
+  const { files } = JSON.parse(await readFile(join(result, 'package.json'), 'utf8'));
+  assert(
+    !files.some(
+      (f) => f.host === pub && /^(?:editor|renderer)|EditorApp|CodeEditor|codemirror/u.test(f.path),
+    ),
+  );
+  assert(
+    !files.some(
+      (f) => f.host === app && /^(?:guides|templates|examples)|template-catalogue/u.test(f.path),
+    ),
+  );
+  assert(files.some((f) => f.host === app && f.path.startsWith('_assets/EditorApp.')));
+  if (process.argv.includes('--apache')) await smokeApache(result, files);
+  await writeFile(join(result, pub, 'unexpected.php'), '');
+  await assert.rejects(pack, /Existing package differs/u);
+  const index = join(source, 'index.html');
+  const original = await readFile(index, 'utf8');
+  await writeFile(index, original.replaceAll('https://openmermaid.org', 'https://example.invalid'));
+  await assert.rejects(pack, /dist-manifest/u);
+  manifest();
+  await assert.rejects(pack, /Wrong canonical origin/u);
+  await writeFile(index, original + '<script>/*openmermaid-documents*/</script>');
+  manifest();
+  await assert.rejects(pack, /Editor code on public host/u);
+  await writeFile(index, original);
+  await writeFile(join(source, 'unexpected.php'), '');
+  manifest();
+  await assert.rejects(pack, /Unreviewed file/u);
+  for (const [name, value] of Object.entries({
+    PUBLIC_SITE_URL: 'https://example.invalid',
+    PUBLIC_EDITOR_ORIGIN: 'https://example.invalid',
+    PUBLIC_AD_MODE: 'agency',
+    PUBLIC_TELEMETRY_MODE: 'aggregate',
+  })) {
+    const initial = process.env[name];
+    process.env[name] = value;
+    await assert.rejects(pack, new RegExp('Expected ' + name + '=', 'u'));
+    process.env[name] = initial;
+  }
+  console.log('Hostinger packaging and rejection checks passed.');
+} finally {
+  await rm(scratch, { recursive: true, force: true });
+}
+
+// Optional local Linux integration. All requests use loopback with explicit
+// Host and SNI. Never follow redirects or resolve production DNS.
+async function smokeApache(result, files) {
+  const tls = '127.0.0.1:18765';
+  const http = '127.0.0.1:18764';
+  execFileSync(
+    'openssl',
+    [
+      'req',
+      '-x509',
+      '-newkey',
+      'rsa:2048',
+      '-nodes',
+      '-days',
+      '1',
+      '-subj',
+      '/CN=' + pub,
+      '-keyout',
+      'key.pem',
+      '-out',
+      'cert.pem',
+    ],
+    { cwd: scratch, stdio: 'ignore' },
+  );
+  const config = [
+    'ServerRoot "' + scratch + '"',
+    'PidFile apache.pid',
+    'ErrorLog error.log',
+    'ServerName localhost',
+    ...['mpm_event', 'authz_core', 'mime', 'dir', 'ssl', 'rewrite', 'headers'].map(
+      (mod) => 'LoadModule ' + mod + '_module /usr/lib/apache2/modules/mod_' + mod + '.so',
+    ),
+    'TypesConfig /etc/mime.types',
+    'Listen ' + tls,
+    'Listen ' + http,
+    '<Directory "' + result + '">',
+    'AllowOverride All',
+    'Options FollowSymLinks',
+    'Require all granted',
+    '</Directory>',
+    ...[pub, app].flatMap((host) =>
+      [tls, http].flatMap((address) => [
+        '<VirtualHost ' + address + '>',
+        'ServerName ' + host,
+        'DocumentRoot "' + join(result, host) + '"',
+        ...(address === tls
+          ? ['SSLEngine On', 'SSLCertificateFile cert.pem', 'SSLCertificateKeyFile key.pem']
+          : []),
+        '</VirtualHost>',
+      ]),
+    ),
+  ].join('\n');
+  const path = join(scratch, 'apache.conf');
+  await writeFile(path, config);
+  const server = spawn('apache2', ['-f', path, '-X'], { stdio: 'inherit' });
+  const closed = once(server, 'close');
+  const request = (host, route, status, secure = true) => {
+    const headers = execFileSync(
+      'curl',
+      [
+        '--disable',
+        '--noproxy',
+        '*',
+        '--max-time',
+        '3',
+        '-ksSI',
+        '--connect-to',
+        host + '::' + (secure ? tls : http),
+        (secure ? 'https://' : 'http://') + host + route,
+      ],
+      { encoding: 'utf8' },
+    );
+    assert.equal(Number(headers.split(' ')[1]), status, host + route + ' ' + headers);
+    assert.match(headers, /Referrer-Policy: no-referrer/iu);
+    assert.match(headers, /Content-Security-Policy: frame-ancestors 'self'/iu);
+    if (status === 404) {
+      assert.doesNotMatch(headers, /immutable/iu);
+      assert.match(headers, /X-Robots-Tag: noindex/iu);
+    }
+    return headers;
+  };
+  try {
+    for (let i = 0; i < 50 && server.exitCode === null; i++) {
+      try {
+        await readFile(join(scratch, 'apache.pid'));
+        break;
+      } catch {
+        await wait(50);
+      }
+    }
+    assert.equal(server.exitCode, null);
+    assert.match(
+      request(pub, '/guides/?a=1', 308, false),
+      /Location: https:\/\/openmermaid\.org\/guides\/\?a=1/iu,
+    );
+    assert.match(
+      request(pub, '/editor/?template=gantt', 307),
+      /Location: https:\/\/app\.openmermaid\.org\/editor\/\?template=gantt/iu,
+    );
+    assert.match(request(app, '/', 307), /Location: https:\/\/app\.openmermaid\.org\/editor\//iu);
+    for (const host of [pub, app]) {
+      for (const route of [
+        '/missing/',
+        '/_assets/missing.js',
+        '/ads.txt',
+        '/api/telemetry/v1/template-uses',
+      ])
+        request(host, route, 404);
+      const home = request(host, host === pub ? '/' : '/editor/', 200);
+      assert.match(home, /Cross-Origin-Resource-Policy: same-origin/iu);
+      assert.match(home, /must-revalidate/iu);
+      assert.match(home, /Strict-Transport-Security: max-age=31536000/iu);
+      const asset = files.find(
+        (f) => f.host === host && f.path.endsWith('.js') && f.path.startsWith('_assets/'),
+      );
+      assert.match(request(host, '/' + asset.path, 200), /max-age=31536000, immutable/iu);
+    }
+    const runtime = '/' + files.find((f) => f.path.startsWith('renderer/assets/runtime.')).path;
+    const example = '/' + files.find((f) => f.path.startsWith('editor-examples/')).path;
+    for (const route of ['/renderer/', runtime, example]) {
+      request(pub, route, 404);
+      const headers = request(app, route, 200);
+      if (route !== example)
+        assert.doesNotMatch(headers, /Cross-Origin-(Resource|Opener)-Policy|X-Frame-Options/iu);
+      if (route === runtime) assert.match(headers, /immutable/iu);
+    }
+    request(app, '/renderer/assets/missing.js', 404);
+    request(pub, '/editor', 307);
+    request(pub, '/editor/index.html', 307);
+    request(
+      pub,
+      '/' + files.find((f) => f.host === app && f.path.startsWith('_assets/EditorApp.')).path,
+      404,
+    );
+    request(app, '/templates/', 404);
+    request(app, '/examples/templates/gantt-starter.svg', 404);
+    request(pub, '/examples/templates/gantt-starter.svg', 200);
+    request(pub, '/.well-known/security.txt', 200);
+    request(pub, '/guides/', 200);
+    request(app, '/guides/', 404);
+    console.log('Apache HTTP and HTTPS loopback checks passed.');
+  } catch (error) {
+    console.error(await readFile(join(scratch, 'error.log'), 'utf8').catch(() => ''));
+    throw error;
+  } finally {
+    server.kill();
+    await closed;
+  }
+}
