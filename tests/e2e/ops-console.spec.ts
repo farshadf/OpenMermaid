@@ -7,6 +7,7 @@ test('isolated operations console: navigation, failures, reports and narrow layo
   const origin = 'https://ops.openmermaid.org';
   const unknown: string[] = [];
   let offline = false;
+  let candidate = true;
   page.on('pageerror', (error) => unknown.push(error.message));
   await page.route('**/*', async (route) => {
     const request = route.request();
@@ -50,6 +51,15 @@ test('isolated operations console: navigation, failures, reports and narrow layo
         json: {
           schemaVersion: 1,
           version: '2.0.0-rc.1',
+          stripe: candidate
+            ? {
+                release: 'a'.repeat(64),
+                policy: '2026-12-28',
+                at: new Date().toISOString(),
+                routes: 44,
+                scenarios: 14,
+              }
+            : null,
           lighthouse: [],
           crux: [],
           registry: {},
@@ -73,7 +83,7 @@ test('isolated operations console: navigation, failures, reports and narrow layo
     });
   });
   await page.goto(origin);
-  await expect(page.locator('#notice')).toContainText('All passed');
+  await expect(page.locator('#notice')).toContainText('Review alerts');
   await page.setViewportSize({ width: 320, height: 720 });
   for (const name of ['Performance', 'Usage', 'Advertising', 'Releases', 'Security', 'Overview']) {
     await page.getByRole('link', { name, exact: true }).click();
@@ -87,6 +97,18 @@ test('isolated operations console: navigation, failures, reports and narrow layo
   await page.getByRole('link', { name: 'Advertising' }).click();
   await expect(page.locator('#advertising')).toContainText('Investigate');
   await expect(page.locator('#advertising')).toContainText('No matched baseline');
+  const approval = page.getByLabel('AdSense site status');
+  await expect(approval).toHaveValue('Getting ready');
+  await expect(page.getByLabel('European regulations')).toHaveValue('Draft saved');
+  await expect(page.locator('#advertising')).toContainText('44 routes restored');
+  await approval.selectOption('Ready');
+  await page.reload();
+  await expect(approval).toHaveValue('Ready');
+  await expect(page.locator('#advertising')).toContainText('Activation blocked');
+  candidate = false;
+  await page.locator('#refresh').click();
+  await expect(approval).toBeDisabled();
+  await expect(page.locator('#advertising')).toContainText('No verified candidate');
   await page
     .locator('#advertising textarea')
     .fill('month,currency,pageViews,impressions,clicks,earnings\n2025-01,USD,100,80,1,10');
@@ -95,5 +117,6 @@ test('isolated operations console: navigation, failures, reports and narrow layo
   offline = true;
   await page.locator('#refresh').click();
   await expect(page.locator('#error')).toContainText('unavailable');
+  await expect(page.locator('#advertising')).toContainText('Ad-free state not confirmed');
   expect(unknown).toEqual([]);
 });

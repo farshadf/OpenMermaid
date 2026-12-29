@@ -9,10 +9,33 @@ import { releaseJob } from './dashboard.mjs';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { setTimeout as delay } from 'node:timers/promises';
+import { approvedDetailPaths } from '../src/lib/advertising/contracts.ts';
 
 const dir = process.argv[2],
   text = (p) => readFile(p, 'utf8');
 const { files, config, receipt, release } = JSON.parse(await text(join(dir, 'review.json')));
+assert.deepEqual(config.routes, approvedDetailPaths);
+assert.deepEqual(Object.keys(files).sort(), [
+  'candidate.htaccess',
+  'rollback.htaccess',
+  'stripe.php',
+]);
+const verified = [];
+const reviewDigest = createHash('sha256')
+  .update(await readFile(join(dir, 'review.json')))
+  .digest('hex');
+const record = (passed) =>
+  writeFile(
+    join(dir, 'verification.json'),
+    JSON.stringify({
+      passed,
+      reviewDigest,
+      at: new Date().toISOString(),
+      scenarios: verified,
+      revision: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(),
+    }),
+  );
+await record(false);
 assert.deepEqual(await releaseJob('verify-package', receipt.packageId), receipt);
 for (const [name, sha] of Object.entries(files))
   assert.equal(
@@ -166,6 +189,7 @@ try {
   for (const path of config.routes)
     assert(request(path) === (await text(join(root, path, 'index.html'))), path);
   console.log('Verified shutdown and byte-identical rollback');
+  await record(true);
 } catch (e) {
   console.error((await text(join(scratch, 'error.log')).catch(() => '')).slice(-500));
   throw e;
@@ -275,6 +299,7 @@ async function exercise() {
     assert.equal(await surface.evaluate((node) => node.offsetHeight), height);
     assert.deepEqual(errors, []);
     await page.close();
+    verified.push(scenario);
     console.log('Verified', scenario);
   }
 }

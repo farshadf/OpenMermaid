@@ -16,6 +16,14 @@ The hosted Usage tab retrieves the same delayed public count snapshot as the cat
 
 ## Protected console: ops.openmermaid.org
 
+### Advertising readiness
+
+Open **Advertising** for the launch checklist. Account and consent fields start with the owner's reported review state, not a Google API response. Record changes in the current browser only. Reset discards edits for that candidate. A different candidate starts a separate checklist. No control publishes messages, changes the server permit or activates advertising.
+
+After running [the stripe rehearsal](HOSTINGER_STRIPES.md) on the latest deployed package, set `OPS_STRIPE_REVIEW` to that specific review directory and run `pnpm dashboard:evidence --registry` with the site's build environment. The verifier records a dated result after all scenarios and rollback pass. The evidence generator checks the manifest, deployment receipt, review digest and overlay file hashes. Only upload reviewed evidence.json and console assets to the protected site, never the review directory. Missing evidence disables checklist edits. Rehearse again after seven days; refresh live checks after ten minutes.
+
+The public HTML sample is not a reading of the server-side permit. Use the emergency procedure in the checklist and verify on Hostinger. A completed checklist still requires a separate owner decision.
+
 This separate website never runs project commands. Keep the local dashboard on loopback. The four-file export from **Export snapshot** or `pnpm dashboard:snapshot` is a local fallback, not the hosted console.
 
 - **Overview:** loading or refreshing checks four fixed public routes from PHP with TLS verification. Optional five-minute checks run only in a visible tab. The last 288 samples stay in that browser; observed availability is not continuous monitoring. If checks fail, verify PHP cURL and that hPanel passes the authenticated user to PHP. Never disable the authentication check.

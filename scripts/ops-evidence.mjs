@@ -5,6 +5,10 @@ import { createHash, randomUUID } from 'node:crypto';
 import { lstat, mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
+import {
+  approvedDetailPaths,
+  ADVERTISING_POLICY_VERSION,
+} from '../src/lib/advertising/contracts.ts';
 
 const root = join(import.meta.dirname, '..');
 const exec = promisify(execFile);
@@ -344,6 +348,63 @@ export function adEvidence(raw, manifest) {
   };
 }
 
+export async function stripeEvidence(folder, deployment, manifest) {
+  try {
+    const raw = await readFile(join(folder, 'review.json'));
+    const { config, receipt, files, release } = JSON.parse(raw);
+    const proof = await json(join(folder, 'verification.json'));
+    const scenarios = [
+      'accept',
+      'mobile',
+      'tablet',
+      'narrow',
+      'eu-withdraw',
+      'decline',
+      'pending',
+      'us-optout',
+      'us-change',
+      'blocked',
+      'fragment',
+      'gpc',
+      'withdraw',
+      'shutdown',
+    ];
+    if (
+      !manifest ||
+      deployment?.kind !== 'deployed' ||
+      deployment.manifest !== manifest ||
+      receipt.manifestSha256 !== manifest ||
+      receipt.packageId !== 'hostinger/' + deployment.packageId ||
+      !hash(release) ||
+      config.policy !== ADVERTISING_POLICY_VERSION ||
+      config.serving !== false ||
+      JSON.stringify(config.routes) !== JSON.stringify(approvedDetailPaths) ||
+      !proof ||
+      proof.passed !== true ||
+      proof.reviewDigest !== digest(raw) ||
+      !revision(proof.revision) ||
+      !iso(proof.at) ||
+      Date.parse(proof.at) > Date.now() ||
+      !Array.isArray(proof.scenarios) ||
+      !scenarios.every((s) => proof.scenarios.includes(s))
+    )
+      return null;
+    for (const name of ['stripe.php', 'candidate.htaccess', 'rollback.htaccess']) {
+      if (digest(await readFile(join(folder, name))) !== files[name]) return null;
+    }
+    return {
+      release,
+      at: iso(proof.at),
+      revision: proof.revision,
+      policy: config.policy,
+      scenarios: scenarios.length,
+      routes: approvedDetailPaths.length,
+    };
+  } catch {
+    return null;
+  }
+}
+
 export async function collectEvidence(registryEnabled = false) {
   const reports = join(root, 'reports');
   const pkg = await json(join(root, 'package.json'));
@@ -360,6 +421,11 @@ export async function collectEvidence(registryEnabled = false) {
     alerts.push('Local build missing or failed manifest verification.');
   }
   const releases = await releasesFrom(reports, alerts);
+  const stripe = process.env.OPS_STRIPE_REVIEW
+    ? await stripeEvidence(process.env.OPS_STRIPE_REVIEW, releases[0], manifest)
+    : null;
+  if (process.env.OPS_STRIPE_REVIEW && !stripe)
+    alerts.push('Stripe rehearsal is missing or not bound to the latest deployed package.');
   const advertising = adEvidence(await json(join(reports, 'ad-review', 'baseline.json')), manifest);
   if (advertising && !advertising.passed) alerts.push('Simulated ad performance exceeded budget.');
   const images = [];
@@ -390,6 +456,7 @@ export async function collectEvidence(registryEnabled = false) {
     dirty,
     manifest,
     advertising,
+    stripe,
     releases,
     lighthouse,
     crux,

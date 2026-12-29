@@ -135,7 +135,182 @@ byId('clear').onclick = () => {
 };
 const adLab = card('Stripe performance', 'Waiting for evidence…');
 const adHealth = card('Advertising checks', 'Waiting for live checks…');
-byId('advertising').prepend(adHealth, adLab);
+const decision = el('h3'),
+  checks = el('div'),
+  rehearsal = el('p'),
+  saved = el('output');
+const settings = el('div', null, 'insight-grid');
+const manual = [
+  ['AdSense site status', ['Getting ready', 'Ready', 'Requires review', 'Needs attention']],
+  ['European regulations', ['Draft saved', 'Published and tested', 'Not configured']],
+  ['US state regulations', ['Draft saved', 'Published and tested', 'Not configured']],
+  ['Auto ads', ['Not verified', 'Confirmed off', 'Enabled']],
+  ['Seller record and privacy disclosures', ['Not reviewed', 'Verified']],
+  ['Hostinger CSP and cache isolation', ['Not tested', 'Verified']],
+  ['Regional consent, GPC and withdrawal', ['Not tested', 'Verified']],
+  ['Live provider performance and network review', ['Not tested', 'Verified']],
+  ['Hostinger emergency stop and restore', ['Not tested', 'Verified']],
+];
+const inputs = manual.map(([label, options]) => {
+  const select = el('select'),
+    field = el('label', label);
+  for (const option of options) select.add(new Option(option, option));
+  field.append(select);
+  settings.append(field);
+  return select;
+});
+let boundKey,
+  proof,
+  labPassed = false;
+const reset = el('button', 'Reset local checklist');
+const stopInfo = el('details');
+stopInfo.append(
+  el('summary', 'Emergency shutdown procedure'),
+  el(
+    'p',
+    'If advertising appears unexpectedly, rename .openmermaid-stripe outside the public document root in Hostinger. Verify the X-OM-Stripe header and ad loader are absent on both a guide and template. Restore the matching rollback.htaccess as the public .htaccess, then purge caches and check the editor.',
+  ),
+  el(
+    'p',
+    'This dashboard cannot read the private switch or stop in-flight requests. Disable serving in AdSense separately if necessary.',
+  ),
+);
+const readiness = card(
+  'Advertising readiness',
+  decision,
+  rehearsal,
+  checks,
+  stopInfo,
+  el('h3', 'Account and launch checklist'),
+  'Initial account status and drafts were reported by the owner. Changes stay in this browser for this release. They do not publish messages, change AdSense or authorize activation.',
+  settings,
+  saved,
+  reset,
+);
+byId('advertising').prepend(readiness, adHealth, adLab);
+function summarize() {
+  const pages = ['home', 'guide', 'template', 'editor'].map((name) => latest?.adPages?.[name]);
+  const age = Date.now() - Date.parse(latest?.checkedAt);
+  const current = age >= -60000 && age < 600000;
+  const clean =
+    current &&
+    pages.every((p, i) => p?.ownership === (i === 0) && p.loader === false && p.stripes === 0);
+  const unexpected = pages.some((p) => p?.loader || p?.stripes > 0);
+  const fresh = (at) => Date.now() >= Date.parse(at) && Date.now() - Date.parse(at) < 7 * 86400000;
+  const gates = [
+    [
+      'Origin health · last 10 minutes',
+      current && latest?.ok === true && latest.checks.every((c) => c.ok === true),
+    ],
+    ['Ownership and ad-free page samples', clean],
+    ['Local shutdown and rollback · last 7 days', !!proof && fresh(proof.at)],
+    ['Matched lab performance', labPassed],
+    [
+      'Security and release evidence',
+      !!proof &&
+        !evidence?.dirty &&
+        evidence?.alerts?.length === 0 &&
+        evidence.registry?.audit?.high === 0 &&
+        evidence.registry.audit.critical === 0 &&
+        fresh(evidence.generatedAt),
+    ],
+  ];
+  const remaining =
+    inputs.filter((s) => s.selectedIndex !== 1).length + gates.filter(([, ok]) => !ok).length;
+  decision.className = remaining ? 'warn' : 'good';
+  decision.textContent = remaining
+    ? 'Activation blocked · ' + remaining + ' checks outstanding'
+    : 'Ready for owner review · no activation authorized';
+  checks.replaceChildren(
+    el(
+      'p',
+      unexpected
+        ? 'Unexpected ad markup detected. Review shutdown procedure.'
+        : clean
+          ? 'No ads detected in four samples. Live switch state unverified.'
+          : 'Ad-free state not confirmed. Live switch state unverified.',
+      clean ? 'good' : 'warn',
+    ),
+    table(
+      ['Automatic checks', 'Result'],
+      gates.map(([label, ok]) => [label, ok ? 'Passed' : 'Review']),
+    ),
+  );
+}
+function bindReadiness(data) {
+  proof = data?.stripe;
+  labPassed = data?.advertising?.passed === true;
+  rehearsal.textContent = proof
+    ? 'Staged ' +
+      data.version +
+      ' · ' +
+      proof.release.slice(0, 12) +
+      ' · policy ' +
+      proof.policy +
+      ' · ' +
+      proof.scenarios +
+      ' simulated scenarios passed, ' +
+      proof.routes +
+      ' routes restored byte for byte · ' +
+      date(proof.at) +
+      '.'
+    : 'No verified candidate for the deployed release.';
+  const key = proof ? 'om.ops.launch.v1.' + proof.release : null;
+  if (key !== boundKey) {
+    boundKey = key;
+    reset.disabled = !key;
+    inputs.forEach((s) => {
+      s.disabled = !key;
+      s.selectedIndex = 0;
+    });
+    saved.textContent = key
+      ? 'Owner-reported starting values · no local edits'
+      : 'Editing paused until release verification is available.';
+    if (key)
+      try {
+        const entry = JSON.parse(localStorage.getItem(key));
+        if (
+          entry &&
+          Array.isArray(entry.values) &&
+          entry.values.length === inputs.length &&
+          inputs.every((_, i) => manual[i][1].includes(entry.values[i]))
+        ) {
+          inputs.forEach((s, i) => {
+            s.value = entry.values[i];
+          });
+          saved.textContent = 'Local update · ' + date(entry.at);
+        }
+      } catch {
+        saved.textContent = 'Local data unavailable. Check storage settings.';
+      }
+  }
+  summarize();
+}
+for (const input of inputs)
+  input.onchange = () => {
+    if (!boundKey) return;
+    const at = new Date().toISOString();
+    try {
+      localStorage.setItem(boundKey, JSON.stringify({ at, values: inputs.map((s) => s.value) }));
+      saved.textContent = 'Local update · ' + date(at);
+    } catch {
+      saved.textContent = 'Not saved. Browser storage unavailable.';
+    }
+    summarize();
+  };
+reset.onclick = () => {
+  if (!boundKey || !confirm('Remove local checklist edits for this release?')) return;
+  try {
+    localStorage.removeItem(boundKey);
+  } catch {
+    saved.textContent = 'Could not clear storage.';
+    return;
+  }
+  boundKey = undefined;
+  bindReadiness(evidence);
+};
+bindReadiness(null);
+setInterval(summarize, 60000);
 function showAdHealth() {
   const rows = ['home', 'guide', 'template', 'editor'].map((name) => {
     const p = latest?.adPages?.[name];
@@ -355,16 +530,20 @@ async function refresh() {
         el('p', 'Live counts unavailable or stale.'),
       );
     }
+    bindReadiness(
+      data.status === 'fulfilled' && data.value.schemaVersion === 1 ? data.value : null,
+    );
     showAdHealth();
     showOverview();
     byId('notice').textContent = latest
       ? 'Hostinger origin checks · ' +
         date(latest.checkedAt) +
         ' · ' +
-        (latest.ok ? 'All passed' : 'Review alerts')
+        (latest.ok && !problem ? 'All passed' : 'Review alerts')
       : 'Live checks unavailable';
     byId('error').textContent = problem;
   } catch {
+    bindReadiness(null);
     byId('error').textContent = 'Unexpected report format. Check the operator package.';
   } finally {
     byId('refresh').disabled = false;
