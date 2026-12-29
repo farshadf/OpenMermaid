@@ -231,3 +231,22 @@ The pair is the SHA-256 of the exact `package.json` bytes. The public and editor
   - Editor: `1280113f03f6e53491537573049b90103465fd3eca2175639bd3dc5f6f7f9d44`
 
 Release owner approval, independent participant results, batch reviews, assistive technology, physical iOS, final performance comparison and full browser qualification remain open. No deployment or catalogue expansion authorized by these results.
+
+### Default browser qualification at `1769116`
+
+The noindex manifest above was served on loopback port 4485. Playwright used the repository projects with two workers, no retries and a separate output directory per run. Only the server startup and base URL were overridden. The original matrix contains 253 cases per project. After the browser checks, `pnpm test:compliance` passed license review for 1,175 installed versions (130 production) and generated a validated SBOM.
+
+| Project       | Passed | Skipped |
+| ------------- | -----: | ------: |
+| Chromium      |    230 |      23 |
+| Firefox       |    140 |     113 |
+| WebKit        |    140 |     113 |
+| Mobile WebKit |    137 |     116 |
+
+The first combined WebKit run completed desktop before the local preview stopped during mobile testing. Of 27 mobile failures, 25 explicitly reported connection refusal and two timed out on controls. After restarting the same preview and verifying its manifest again, the entire mobile project passed with the skips above. Count each project once: 647 passes, 365 skips. Skips include project-specific coverage and disabled optional profiles. Mobile emulation is not iOS Safari.
+
+Separately, all 12 cases in `tests/e2e/studio-trial-files.spec.ts` passed with one worker against this artifact. These follow the three [participant cards](V3_PILOT.md) from search through customization, inspect the downloaded bytes, and import them into a fresh browser context for source and live-render checks. The initial purchase test in desktop WebKit stayed on the catalogue. The test now scrolls the deferred card into view before clicking once and checks the destination URL. An attempt against the stopped server failed at navigation and is excluded. These checks do not establish unaided discovery or completion time.
+
+For visual review, run `OPEN_MERMAID_CAPTURE_CATALOGUE=true pnpm exec playwright test --project=chromium --workers=1 tests/e2e/template-catalogue.spec.ts tests/e2e/studio-examples.spec.ts --grep 'recipe thumbnails match|matching detail, source and live preview'`. All 22 checks passed. This repeats coverage above. The local review file `reports/v3-review/studio-review-1769116.html` pairs each task and its source with six captures from `output/playwright/`: two tile themes and the static and live defaults at 320 and 1280 CSS pixels. All 120 distinct images decoded offline. The review index and internal links worked at 320, 390, 768 and 1280 px. This local artifact is outside the published site.
+
+A separate Chromium walkthrough used the 24-character sign-in labels “Warehouse orders console” and “Customer identity server”. Both fit at 1280 and 320 px. Fine message text still needs zoom at 320 px. Local images: `output/playwright/v3-long-sign-in-1280.png` and `output/playwright/v3-long-sign-in-320.png`. Human review and the outstanding release checks remain separate.

@@ -4,6 +4,10 @@ Use five people who have never used Templates Studio **per task** (15 different 
 
 Before the first session, run `pnpm test:artifact` in the built checkout. Record `git rev-parse HEAD` and `sha256sum dist/openmermaid-artifact-manifest.json`. Serve that directory with `pnpm preview --host 127.0.0.1 --port 4381`. If a preview is already running, compare its manifest digest with the local one before using it. Do not rebuild or switch versions during a trial.
 
+### Operator preflight
+
+Before participants arrive, run `pnpm exec playwright test tests/e2e/studio-trial-files.spec.ts` against the built candidate. The default Playwright configuration uses port 4321, so verify any existing server on that port first. The test searches for each task, changes the fields, inspects the actual download and reopens it in a fresh browser context. A passing run checks the file workflow only. Keep these scripted steps and results separate from participant instructions and scores.
+
 ## Participant cards
 
 Give each participant just one task. Use five first-time participants per task. The first card is the release pilot; the other two test different decisions. Do not combine their results.
