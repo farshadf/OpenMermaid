@@ -9,6 +9,7 @@ import { PreviewPane } from './PreviewPane';
 import '@styles/guided-session.css';
 
 interface GuidedSessionProps {
+  snapshotFailed: boolean;
   onCancel: () => void;
   onCreate: (args: { title: string; source: string }) => Promise<boolean>;
   onDirtyChange: (dirty: boolean) => void;
@@ -30,6 +31,7 @@ const tabs = ['customize', 'preview'] as const;
 type Tab = (typeof tabs)[number];
 
 export function GuidedSession({
+  snapshotFailed,
   onCancel,
   onCreate,
   onDirtyChange,
@@ -291,6 +293,12 @@ export function GuidedSession({
         )}
       </div>
       <footer class="guided-footer">
+        {snapshotFailed && (
+          <span role="alert" class="guided-error">
+            Could not open the shared diagram. Your changes are still here. Download a copy before
+            retrying the link.
+          </span>
+        )}
         <span>
           {volatile
             ? 'Temporary storage only. Download a copy to keep your work.'

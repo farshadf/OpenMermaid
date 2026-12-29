@@ -8,6 +8,35 @@ import { encodeShareHash } from '../../src/lib/share/codec';
 
 const release = '/editor/?customize=release-gantt-recipe';
 
+test('a rejected incoming snapshot leaves the changed release form usable', async ({ page }) => {
+  await page.goto(release);
+  const form = page.getByRole('dialog', { name: 'Plan a release' });
+  const title = form.getByLabel('Release title');
+  await title.fill('Keep this plan');
+  const before = await readLibrary(page);
+  const [original] = before;
+  if (!original) throw new Error('Expected a saved draft');
+  const hash = encodeShareHash({
+    version: 1,
+    title: 'Incoming',
+    source: 'flowchart LR\n  Fresh --> Snapshot',
+    createdWithMermaid: original.createdWithMermaid,
+    appearance: original.appearance,
+  });
+  await page.evaluate(blockLocalWrites);
+  page.once('dialog', (question) => question.accept());
+  await page.evaluate((value) => {
+    location.hash = value;
+  }, hash);
+  await expect(form.getByRole('alert')).toContainText('Could not open the shared diagram');
+  await expect(title).toHaveValue('Keep this plan');
+  expect(new URL(page.url()).hash).toBe(hash);
+  expect(await readLibrary(page)).toEqual(before);
+  const download = page.waitForEvent('download');
+  await form.getByRole('button', { name: 'Download .mmd' }).click();
+  expect(await readFile(await (await download).path(), 'utf8')).toContain('title Keep this plan');
+});
+
 test('Finder and the release form have no serious or critical axe findings', async ({ page }) => {
   const audit = async () => {
     const results = await new AxeBuilder({ page }).exclude('iframe').analyze();

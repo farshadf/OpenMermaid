@@ -48,6 +48,28 @@ export default defineConfig({
         })),
       ),
     },
+    plugins: [
+      {
+        name: 'retryable-guided-form',
+        apply: 'build',
+        configEnvironment(name) {
+          if (name !== 'client') return;
+          return {
+            build: {
+              modulePreload: {
+                resolveDependencies(filename, deps, { hostType }) {
+                  // WebKit can reuse a failed modulepreload across reloads. Let import()
+                  // request the form itself while its dependencies still load in parallel.
+                  return hostType === 'js' && /(?:^|\/)GuidedSession\./u.test(filename)
+                    ? deps.filter((dep) => dep !== filename)
+                    : deps;
+                },
+              },
+            },
+          };
+        },
+      },
+    ],
     build: {
       chunkSizeWarningLimit: 600,
       sourcemap: false,

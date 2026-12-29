@@ -162,6 +162,7 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
   const [templateCatalog, setTemplateCatalog] = useState<readonly PickerItem[]>();
   const [PickerView, setPickerView] = useState<Picker>();
   const [session, setSession] = useState<Session>();
+  const [snapshotFailed, setSnapshotFailed] = useState(false);
   const dirtyForm = useRef(false);
   const choiceEpoch = useRef(0);
   const [templateCatalogError, setTemplateCatalogError] = useState(false);
@@ -231,6 +232,7 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
   const closeSession = useCallback(() => {
     choiceEpoch.current++;
     dirtyForm.current = false;
+    setSnapshotFailed(false);
     setSession(undefined);
     const url = new URL(location.href);
     if (parseLaunch(url).kind === 'customize') history.replaceState(null, '', consumedLaunch(url));
@@ -707,15 +709,22 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
       }
       if (!(await flushAutosave())) return;
       setTemplateCatalogError(false);
+      const url = new URL(location.href);
+      const launch = parseLaunch(url);
+      if (session?.kind === 'failed' && launch.kind === 'plain') {
+        // A picker selection has no launch URL. Retry only the public template ID.
+        url.searchParams.set('customize', session.slug);
+        location.replace(url.href);
+        return;
+      }
       try {
-        if (parseLaunch(new URL(location.href)).kind !== 'customize')
-          sessionStorage.setItem(TEMPLATE_RETRY_SESSION_KEY, 'true');
+        if (launch.kind === 'plain') sessionStorage.setItem(TEMPLATE_RETRY_SESSION_KEY, 'true');
       } catch {
         // Reload still lets the user reopen templates manually if session storage is unavailable.
       }
       location.reload();
     })();
-  }, [flushAutosave, showToast, storageMode]);
+  }, [flushAutosave, session, showToast, storageMode]);
 
   const createDocument = useCallback(
     async (
@@ -758,11 +767,16 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
           launchHash.current = '';
           return;
         }
+        // Keep the form mounted until the incoming snapshot has a home.
+        // A failed flush or write must not discard either draft.
+        const created = await createDocument(shared);
+        if (superseded()) return;
+        if (!created) {
+          setSnapshotFailed(true);
+          return;
+        }
         closeSession();
         setDialog(undefined);
-        // Reuse the normal save-before-switch path without reloading the tab.
-        const created = await createDocument(shared);
-        if (!created || superseded()) return;
         setRetryLaunch(false);
         setMobilePane('source');
         if (storageMode === 'indexeddb') {
@@ -772,6 +786,7 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
         } else showToast(en.editor.messages.volatileStorage, { tone: 'error' });
       } catch (error) {
         if (!superseded()) {
+          setSnapshotFailed(true);
           showToast(errorMessage(error, en.editor.messages.shareLinkOpenFailed), { tone: 'error' });
         }
       }
@@ -779,6 +794,7 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
     const onNavigation = () => {
       const url = new URL(location.href);
       if (launchHash.current === url.hash) return;
+      setSnapshotFailed(false);
       launchHash.current = url.hash;
       if (parseLaunch(url).kind === 'share') void openSnapshot(url);
     };
@@ -1546,6 +1562,7 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
       </Modal>
       {session?.kind === 'guided' ? (
         <session.Component
+          snapshotFailed={snapshotFailed}
           volatile={storageMode === 'volatile'}
           exampleDigest={session.digest}
           onCancel={closeSession}
