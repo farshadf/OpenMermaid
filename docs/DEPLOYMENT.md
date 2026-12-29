@@ -102,6 +102,10 @@ substitute endpoint.
 
 ## Provider notes
 
+### Hostinger Business web hosting
+
+Use [the two-site static profile](HOSTINGER.md) for the selected hosting plan. Keep Docker and host Caddy as a separate self-hosted option for a server under operator control.
+
 ### Netlify
 
 Netlify consumes the shipped `_headers` file from the publish directory. The main route gets response-only framing protection while the injected per-page script/style CSP remains authoritative; the renderer gets its explicit response CSP. Configure:

@@ -136,11 +136,12 @@ See [SECURITY.md](SECURITY.md), the public [security overview](src/pages/securit
 
 ## Deployment
 
-Set a real canonical origin, keep preview indexing disabled, and build a portable artifact:
+The owner selected [openmermaid.org](docs/DOMAIN_SELECTION.md). For the existing Business web hosting plan, follow the [Hostinger static deployment guide](docs/HOSTINGER.md). Keep previews unindexed. The following release inputs are for local qualification until launch approval:
 
 ```bash
-PUBLIC_SITE_URL=https://example.org \
-PUBLIC_EDITOR_ORIGIN=https://app.example.org \
+PUBLIC_SITE_URL=https://openmermaid.org \
+PUBLIC_EDITOR_ORIGIN=https://app.openmermaid.org \
+PUBLIC_TELEMETRY_MODE=off \
 PUBLIC_INDEX_SITE=true \
 PUBLIC_AD_MODE=off \
 pnpm build:release
@@ -153,7 +154,7 @@ Internet -> host Caddy :80/:443 -> 127.0.0.1:8088 -> static container :8080
 ```
 
 No Node process, backend, account, credential, or writable content volume exists at runtime. The
-final TLD remains a release input; set Caddy to the same cleared public and editor hostnames used by
+hostnames remain release inputs; set Caddy to the same cleared public and editor hostnames used by
 `PUBLIC_SITE_URL` and `PUBLIC_EDITOR_ORIGIN`. Follow [docs/SELF_HOSTING.md](docs/SELF_HOSTING.md) for
 safe existing-Caddy integration, setup from scratch, validation, log inspection, updates, and
 rollback. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for the provider-neutral contract and other
@@ -172,7 +173,7 @@ retention, deployment, and verification contract.
 - [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) — direct runtime dependency notices
 - [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md) — accessibility quality bar
 - [docs/NAME_CLEARANCE.md](docs/NAME_CLEARANCE.md) — pre-launch identity hold points
-- [docs/DOMAIN_SELECTION.md](docs/DOMAIN_SELECTION.md) — `.app` and `.us` decision criteria
+- [docs/DOMAIN_SELECTION.md](docs/DOMAIN_SELECTION.md) — selected domain and origin continuity
 - [docs/DESIGN.md](docs/DESIGN.md) — visual tokens, inspiration boundary, and UI rules
 - [docs/PERFORMANCE_MEASUREMENT.md](docs/PERFORMANCE_MEASUREMENT.md) — lab, local, and production field system
 - [docs/ADVERTISING.md](docs/ADVERTISING.md) — agency measurement, origin isolation, consent, and release controls

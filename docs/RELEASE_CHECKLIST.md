@@ -7,7 +7,8 @@ For V2, attach the [verification ledger](V2_VERIFICATION.md) and distinguish the
 ## Identity and governance
 
 - [ ] Complete legal/trademark review of “Open Mermaid” and intended domains in target jurisdictions.
-- [ ] Select one canonical TLD using `DOMAIN_SELECTION.md`; document availability, renewal, registrant, HTTPS, redirect, and recovery evidence.
+- [x] Select the public domain: owner reports registration of `openmermaid.org`.
+- [ ] Verify registrant control, renewal, HTTPS, redirect, prior editor origins and recovery evidence per [the domain decision](DOMAIN_SELECTION.md).
 - [ ] Verify domain ownership, repository URL, contact paths, and non-affiliation wording.
 - [ ] Review MIT license, dependency-license policy, generated complete notices, and SBOM.
 - [ ] For a published Docker image, close the pinned Alpine image's GPL/LGPL source, notice, and license-text obligations review; retain its exact container SBOM and applicable source locations.
