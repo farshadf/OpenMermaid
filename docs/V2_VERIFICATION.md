@@ -4,6 +4,44 @@ Development checkpoint, not a production authorization. Default profile: unindex
 
 ## Integration evidence
 
+### Resume checkpoint (2026-12-28 Pacific)
+
+This is an engineering checkpoint, not a release sign-off. The table below records earlier
+evidence; rows awaiting an integrated repeat are **not** cleared by a merge. No production
+deployment, credentials, DNS changes, external accounts, provider scripts or spending.
+Sites capability discovery returned only Cloudflare hosting, not Hostinger. Do not substitute
+a different provider. Hostinger testing needs an authorized access method and two protected
+empty roots; see [Hostinger](HOSTINGER.md). Keep the [operator UI](OPERATIONS.md) local.
+
+The dashboard at `da8c8ef` separates test and indexed packages; four tests passed.
+`218f1b7` adds loopback qualification to CI, `635bbf9` tightens staging caching and expands
+the browser workflow, `9f8fcb9` retains simulation evidence, and `1524c4f` includes the
+revised collector image. Shell and JS syntax and CI configuration checks passed (39 pinned
+action references, seven frozen installs). Runtime checks for these changes are pending.
+
+Resume in this order, using isolated clean checkouts at the same revision for jobs that
+replace dist. Ignore any partial output from the interrupted verification sessions:
+
+1. Verify Node 24.18.0, pnpm 10.34.5 and frozen install without scripts. Run
+   `pnpm check`, `pnpm test:coverage --maxWorkers=1`, `pnpm test:dashboard`,
+   `pnpm test:ci-config`, `pnpm test:compliance`, `pnpm audit --prod` and all
+   [release checks](V2_IMPLEMENTATION_PLAN.md#run-the-checks-for-each-change).
+2. Compare the default manifest with the digest below, repeat artifact, metadata, independence,
+   example and reproducibility checks. Run all four Playwright projects with two workers.
+   Run `pnpm lighthouse:static` and `pnpm lighthouse:editor` separately on an idle host.
+   Record actual medians and exceptions; do not infer field p75 from these runs.
+3. Run `OPEN_MERMAID_RETAIN_VERIFIED_IMAGE=true pnpm test:deployment:browser` and
+   repeat with `pnpm test:telemetry-deployment`. Inventory and scan the exact resulting
+   images with Syft and Grype at high severity. Keep both old failures in the ledger.
+   Repeat split deployment off and aggregate per [profiles](evidence/V2_PROFILES.md).
+4. Run `pnpm test:ad-profiles` then `sh scripts/verify-combined-deployment.sh`
+   on a disposable checkout. Verify distinct manifests, browser reports and rollback receipts
+   in `reports/advertising/`. Never publish these fixtures.
+5. Run both [Hostinger profiles](HOSTINGER.md) with Apache and Chromium on loopback,
+   including edit, reload, exports and a fresh share. Keep test and production inventories
+   separate. Record final hashes, rebuild the default artifact, and reconcile every row below
+   before proposing promotion. Preserve owner-only launch, real-device and field gates.
+
 The [editor timing report](evidence/V2_EDITOR.md) separates the preserved V1 measurements from candidate results. The reference guide failures and invalid same-page share measurements are not successful launches.
 
 ## Release candidate 2.0.0-rc.1
