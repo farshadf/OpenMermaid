@@ -1,4 +1,5 @@
 export const TEMPLATE_USAGE_PREFERENCE_KEY = 'open-mermaid:aggregate-template-usage:v1';
+export const TEMPLATE_USAGE_CHANGED = 'open-mermaid:template-preference-changed';
 const ENABLED_VALUE = 'enabled';
 
 interface NavigatorPrivacyPreference {
@@ -48,11 +49,15 @@ export function setTemplateUsageSharingEnabled(
   try {
     if (enabled && !isGlobalPrivacyControlEnabled(navigatorValue)) {
       storage.setItem(TEMPLATE_USAGE_PREFERENCE_KEY, ENABLED_VALUE);
-      return true;
+    } else {
+      storage.removeItem(TEMPLATE_USAGE_PREFERENCE_KEY);
     }
-    storage.removeItem(TEMPLATE_USAGE_PREFERENCE_KEY);
-    return false;
+    // The native storage event only reaches other tabs, not the tab clearing local data.
+    if (typeof window !== 'undefined' && storage === browserStorage()) {
+      window.dispatchEvent(new Event(TEMPLATE_USAGE_CHANGED));
+    }
   } catch {
-    return false;
+    // A denied write can leave the old choice in place. Read it back below.
   }
+  return isTemplateUsageSharingEnabled(storage, navigatorValue);
 }

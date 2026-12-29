@@ -6,6 +6,7 @@ import {
   type QueuedTemplateUsageEventV1,
 } from '../../../src/lib/telemetry/contracts';
 import {
+  TEMPLATE_USAGE_CHANGED,
   TEMPLATE_USAGE_PREFERENCE_KEY,
   isGlobalPrivacyControlEnabled,
   isTemplateUsageSharingEnabled,
@@ -49,6 +50,18 @@ describe('aggregate telemetry preference', () => {
       }),
     ).toBe(false);
     expect(localStorage.getItem(TEMPLATE_USAGE_PREFERENCE_KEY)).toBeNull();
+  });
+
+  it('notifies local controls when the current tab clears a preference', () => {
+    setTemplateUsageSharingEnabled(true, localStorage, {});
+    const states: boolean[] = [];
+    window.addEventListener(
+      TEMPLATE_USAGE_CHANGED,
+      () => states.push(isTemplateUsageSharingEnabled(localStorage, {})),
+      { once: true },
+    );
+    setTemplateUsageSharingEnabled(false, localStorage, {});
+    expect(states).toEqual([false]);
   });
 });
 
