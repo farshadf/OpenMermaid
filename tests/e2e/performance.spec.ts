@@ -78,6 +78,64 @@ test('opt-in history persists minimized samples and can be cleared', async ({ pa
   await expect.poll(async () => (await storedVitalSamples(page)).length).toBe(0);
 });
 
+test('editor and public origins keep independent opt-in history', async ({
+  page,
+  browserName,
+  baseURL,
+}) => {
+  test.skip(browserName !== 'chromium', 'Check both local hostnames once.');
+  const publicURL = new URL('/performance/', baseURL);
+  const editorURL = new URL('/editor/', publicURL);
+  editorURL.hostname = 'localhost';
+  expect(editorURL.origin).not.toBe(publicURL.origin);
+  const unexpected: string[] = [];
+  page.on('request', (request) => {
+    if (
+      ![publicURL.origin, editorURL.origin].includes(new URL(request.url()).origin) ||
+      request.method() !== 'GET'
+    )
+      unexpected.push(request.resourceType());
+  });
+  await page.goto(publicURL.href);
+  const toggle = page.getByLabel('Save 30-day history in this browser');
+  await expect(page.locator("[data-current-vital='TTFB'] [data-vital-value]")).not.toHaveText(
+    'Waiting',
+  );
+  await toggle.check();
+  for (const path of ['/guides/flowcharts/', '/templates/gantt-starter/']) {
+    await page.goto(path);
+    await expect
+      .poll(async () =>
+        (await storedVitalSamples(page)).some(
+          (sample) =>
+            (sample as { pageKind: string }).pageKind ===
+            (path.startsWith('/guides/') ? 'guide' : 'template'),
+        ),
+      )
+      .toBe(true);
+  }
+  await page.goto(editorURL.href);
+  const source = page.getByLabel('Mermaid diagram source');
+  const before = await source.inputValue();
+  await page.getByLabel('Editor settings').click();
+  await page.getByRole('button', { name: 'Web Vitals' }).click();
+  await expect(toggle).not.toBeChecked();
+  await toggle.check();
+  await expect(page.getByRole('dialog')).toContainText('TTFB:');
+  await page.getByRole('button', { name: 'Clear performance history' }).click();
+  await expect(toggle).not.toBeChecked();
+  expect(await storedVitalSamples(page)).toEqual([]);
+  await page.keyboard.press('Escape');
+  await expect(source).toHaveValue(before);
+  await page.goto(publicURL.href);
+  await expect(toggle).toBeChecked();
+  await expect(page.locator('#vitals-history-summary')).toContainText('retained samples');
+  await page.getByRole('button', { name: 'Clear performance history' }).click();
+  await expect(toggle).not.toBeChecked();
+  expect(await storedVitalSamples(page)).toEqual([]);
+  expect(unexpected).toEqual([]);
+});
+
 test('editor startup stays within its interactive JavaScript budget', async ({
   page,
   browserName,
@@ -108,7 +166,7 @@ test('editor startup stays within its interactive JavaScript budget', async ({
   expect(decodedBytes).toBeLessThanOrEqual(145_000);
   expect(
     startupPaths.filter((path) =>
-      /\/_assets\/(?:CodeEditor|codemirror|codec|export|repository|sanitize|template-catalog)\.[^/]+\.js$/u.test(
+      /\/_assets\/(?:CodeEditor|codemirror|codec|export|repository|sanitize|template-catalog|EditorVitals|measure|web-vitals)\.[^/]+\.js$/u.test(
         path,
       ),
     ),

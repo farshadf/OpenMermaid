@@ -10,6 +10,7 @@ import { LocalVitalsRepository } from './repository';
 import { isLocalVitalSampleV1 } from './validation';
 
 export const LOCAL_VITAL_RECORDED_EVENT = 'open-mermaid:vital-recorded';
+export const LOCAL_VITAL_SAVED_EVENT = 'open-mermaid:vital-saved';
 export const LOCAL_VITAL_STORAGE_ERROR_EVENT = 'open-mermaid:vital-storage-error';
 
 let started = false;
@@ -44,9 +45,14 @@ function reportSample(sample: LocalVitalSampleV1): void {
   window.dispatchEvent(new CustomEvent(LOCAL_VITAL_RECORDED_EVENT, { detail: sample }));
   if (!isLocalVitalsHistoryEnabled()) return;
   repository ??= new LocalVitalsRepository();
-  void repository.upsert(sample).catch(() => {
-    window.dispatchEvent(new Event(LOCAL_VITAL_STORAGE_ERROR_EVENT));
-  });
+  void repository
+    .upsert(sample)
+    .then(() => {
+      window.dispatchEvent(new Event(LOCAL_VITAL_SAVED_EVENT));
+    })
+    .catch(() => {
+      window.dispatchEvent(new Event(LOCAL_VITAL_STORAGE_ERROR_EVENT));
+    });
 }
 
 export async function startLocalVitalsMeasurement(pageKind: PerformancePageKind): Promise<boolean> {

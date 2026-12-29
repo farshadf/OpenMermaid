@@ -158,6 +158,17 @@ export const en = {
       copySuffix: ' copy',
       conflictedCopySuffix: ' conflicted copy',
     },
+    vitals: {
+      title: 'Web Vitals',
+      scope:
+        'This browser only. The summary shows editor visits on this site, excluding work inside the preview. History settings and clearing apply to all pages on this origin.',
+      toggle: 'Save 30-day history in this browser',
+      clear: 'Clear performance history',
+      cleared: 'Performance history cleared.',
+      empty: 'No editor measurements yet.',
+      hint: 'Local p75 · Fewer than 20 samples per metric are directional.',
+      failure: 'Performance history is unavailable. You can keep editing.',
+    },
     clearDialog: {
       title: 'Clear all local data?',
       description:

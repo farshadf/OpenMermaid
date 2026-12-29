@@ -57,7 +57,7 @@ import { usePaneResize } from './usePaneResize';
 
 type MobilePane = 'source' | 'preview';
 type StorageMode = 'indexeddb' | 'volatile';
-type DialogName = 'templates' | 'share' | 'export' | 'clear' | undefined;
+type DialogName = 'templates' | 'share' | 'export' | 'clear' | 'vitals' | undefined;
 
 interface ToastState {
   readonly id: number;
@@ -144,6 +144,7 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [mobilePane, setMobilePane] = useState<MobilePane>('source');
   const [dialog, setDialog] = useState<DialogName>();
+  const [Vitals, setVitals] = useState<typeof import('./EditorVitals').EditorVitals>();
   const [shareUrl, setShareUrl] = useState<string>();
   const [shareError, setShareError] = useState<string>();
   const [sanitizedSvg, setSanitizedSvg] = useState<SanitizedSvg>();
@@ -1121,6 +1122,20 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
                   <option value="dark">{en.editor.shell.darkTheme}</option>
                 </select>
               </label>
+              <button
+                type="button"
+                onClick={() => {
+                  setDialog('vitals');
+                  void import('./EditorVitals')
+                    .then(({ EditorVitals }) => setVitals(() => EditorVitals))
+                    .catch(() => {
+                      setDialog((current) => (current === 'vitals' ? undefined : current));
+                      showToast(en.editor.vitals.failure, { tone: 'error' });
+                    });
+                }}
+              >
+                {en.editor.vitals.title}
+              </button>
               {hostBridge.capabilities.externalNavigation ? (
                 <>
                   <a href={publicHref('/guides/')}>{en.editor.shell.guides}</a>
@@ -1312,6 +1327,13 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
             .finally(() => setExportBusy(false));
         }}
       />
+      <Modal
+        title={en.editor.vitals.title}
+        open={dialog === 'vitals'}
+        onClose={() => setDialog(undefined)}
+      >
+        {dialog === 'vitals' && Vitals ? <Vitals /> : null}
+      </Modal>
       <Modal
         title={en.editor.clearDialog.title}
         open={dialog === 'clear'}

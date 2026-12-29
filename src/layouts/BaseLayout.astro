@@ -59,6 +59,7 @@ const isCurrentNavigation = (href: string): boolean =>
   href === '/' ? Astro.url.pathname === '/' : Astro.url.pathname.startsWith(href);
 const navigationHref = (href: string): string => (href === '/editor/' ? editorHref() : href);
 const performancePageKind = classifyPerformancePage(Astro.url.pathname);
+const activeInventory = agencyEligible && import.meta.env.PUBLIC_AD_MODE === 'agency';
 const aggregateTelemetryRoute =
   Astro.url.pathname === '/editor/' ||
   Astro.url.pathname === '/templates/' ||
@@ -172,7 +173,7 @@ const aggregateTelemetryRoute =
         <p>{english.footer.independence}</p>
       </div>
     </footer>
-    {!agencyEligible && <VitalsBootstrap />}
+    {!activeInventory && <VitalsBootstrap />}
     {aggregateTelemetryRoute && <TelemetryBootstrap />}
   </body>
 </html>
