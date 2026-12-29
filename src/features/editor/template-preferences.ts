@@ -1,3 +1,5 @@
+import { isTemplateId } from '@lib/templates/ids';
+
 type List = 'favorites' | 'recent';
 const keys = { favorites: 'open-mermaid:favorites:v1', recent: 'open-mermaid:recent:v1' };
 const limit = { favorites: 100, recent: 12 };
@@ -10,13 +12,7 @@ function read(key: List): string[] {
     const stored: unknown = JSON.parse(localStorage.getItem(keys[key]) ?? '[]');
     if (Array.isArray(stored)) {
       const values: unknown[] = stored;
-      return [
-        ...new Set(
-          values.filter(
-            (v): v is string => typeof v === 'string' && /^[a-z0-9]+(?:-[a-z0-9]+)*$/u.test(v),
-          ),
-        ),
-      ].slice(0, limit[key]);
+      return [...new Set(values.filter(isTemplateId))].slice(0, limit[key]);
     }
   } catch {
     /* Preferences are optional. */
@@ -39,6 +35,7 @@ export function readLists() {
   return { favorites: read('favorites'), recent: read('recent') };
 }
 export function toggleFavorite(slug: string) {
+  if (!isTemplateId(slug)) return;
   const favorites = read('favorites');
   save(
     'favorites',
@@ -46,6 +43,7 @@ export function toggleFavorite(slug: string) {
   );
 }
 export function rememberTemplate(slug: string) {
+  if (!isTemplateId(slug)) return;
   save('recent', [slug, ...read('recent').filter((item) => item !== slug)]);
 }
 export function clearList(key: List) {

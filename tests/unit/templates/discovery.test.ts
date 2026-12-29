@@ -67,3 +67,20 @@ it('survives invalid preferences and blocked storage', () => {
   toggleFavorite('gantt-starter');
   expect(readLists().favorites).toEqual([]);
 });
+
+it('filters stale and arbitrary ids before applying a preference limit or writing back', () => {
+  const key = 'open-mermaid:recent:v1';
+  const invalid = Array.from({ length: 13 }, (_, i) => 'retired-' + String(i));
+  localStorage.setItem(
+    key,
+    JSON.stringify([...invalid, {}, null, 'gantt-starter', 'gantt-starter']),
+  );
+  expect(readLists().recent).toEqual(['gantt-starter']);
+  toggleFavorite('unknown-recipe');
+  rememberTemplate('not-a-template');
+  expect(readLists().favorites).toEqual([]);
+  rememberTemplate('release-gantt-recipe');
+  expect(localStorage.getItem(key)).toEqual(
+    JSON.stringify(['release-gantt-recipe', 'gantt-starter']),
+  );
+});
