@@ -22,10 +22,10 @@ function samePendingContent(left: DiagramDocumentV1, right: DiagramDocumentV1): 
 export function writeRecoveryJournal(
   document: DiagramDocumentV1,
   expectedRevision: number | undefined,
-  storage: RecoveryStorage = localStorage,
+  storage?: RecoveryStorage,
 ): boolean {
   try {
-    storage.setItem(
+    (storage ?? localStorage).setItem(
       RECOVERY_JOURNAL_KEY,
       JSON.stringify({ document: validateDiagramDocument(document), expectedRevision }),
     );
@@ -35,11 +35,11 @@ export function writeRecoveryJournal(
   }
 }
 
-export function readRecoveryJournal(
-  storage: RecoveryStorage = localStorage,
-): RecoveryJournalEntry | undefined {
+export function readRecoveryJournal(storage?: RecoveryStorage): RecoveryJournalEntry | undefined {
   let serialized: string | null;
   try {
+    // Reading the storage property itself may throw in restricted browser contexts.
+    storage ??= localStorage;
     serialized = storage.getItem(RECOVERY_JOURNAL_KEY);
   } catch {
     return undefined;
@@ -79,14 +79,14 @@ export function readRecoveryJournal(
 
 export function clearRecoveryJournal(
   savedDocument?: DiagramDocumentV1,
-  storage: RecoveryStorage = localStorage,
+  storage?: RecoveryStorage,
 ): void {
   try {
     if (savedDocument !== undefined) {
       const pending = readRecoveryJournal(storage);
       if (pending === undefined || !samePendingContent(pending.document, savedDocument)) return;
     }
-    storage.removeItem(RECOVERY_JOURNAL_KEY);
+    (storage ?? localStorage).removeItem(RECOVERY_JOURNAL_KEY);
   } catch {
     // Recovery storage is best-effort and must never interrupt editor work.
   }
