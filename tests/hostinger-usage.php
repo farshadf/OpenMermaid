@@ -9,6 +9,7 @@ $event = ['kind'=>'template_applied','templateId'=>$id,'catalogVersion'=>$versio
           'eventId'=>'12345678-1234-4567-a123-123456789abc'];
 $payload = fn($events)=>json_encode(['schemaVersion'=>1,'events'=>$events]);
 foreach ([[],[$event+['source'=>'private']],array_fill(0,17,$event),[['templateId'=>'unknown']+$event],
+          [['catalogVersion'=>'outdated']+$event],
           [['eventId'=>'bad']+$event]] as $invalid) {
     try {events($payload($invalid),$catalog); throw new Exception('accepted invalid batch');}
     catch(InvalidArgumentException $e) {}
@@ -24,4 +25,13 @@ if (aggregate($db,$version,[],172800)['counts']->$id!==100) throw new Exception(
 aggregate($db,$version,[],9*86400);
 if ($db->query('SELECT COUNT(*) FROM seen')->fetchColumn()!==0) throw new Exception('retention');
 if (bucket(19)!==0 || bucket(20)!==20 || bucket(49)!==20) throw new Exception('threshold');
+// Exercise every real slug at the largest published bucket, without generating visits.
+$seed = $db->prepare('INSERT OR REPLACE INTO totals VALUES (?,?,?,0,9)');
+foreach ($catalog['templateIds'] as $slug) $seed->execute([$version,$slug,PHP_INT_MAX]);
+$full = aggregate($db,$version,[],9*86400);
+if (count((array)$full['counts']) !== count($catalog['templateIds']) ||
+    strlen(json_encode($full,JSON_THROW_ON_ERROR)) > 16384) throw new Exception('snapshot size');
+if ((array)aggregate($db,'future',[],9*86400)['counts']) throw new Exception('mixed versions');
+if ((array)aggregate($db,$version,[],9*86400)['counts'] !== (array)$full['counts'])
+    throw new Exception('rollback changed counts');
 echo "Aggregate collector checks passed.\n";

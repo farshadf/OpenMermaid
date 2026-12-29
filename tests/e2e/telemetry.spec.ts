@@ -1,9 +1,97 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+import { blockLocalWrites, readLibrary, studioSource } from './fixtures/studio-library';
+import { isTemplateUsageBatchV1 } from '../../src/lib/telemetry/contracts';
 
 const aggregateBuild = process.env.PUBLIC_TELEMETRY_MODE === 'aggregate';
 
+const queueLength = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<number>((resolve, reject) => {
+        const open = indexedDB.open('openmermaid-telemetry');
+        open.onerror = () => reject(open.error ?? new Error('Queue unavailable'));
+        open.onsuccess = () => {
+          const db = open.result;
+          const count = db
+            .transaction('template-use-queue')
+            .objectStore('template-use-queue')
+            .count();
+          count.onsuccess = () => resolve(count.result);
+          count.onerror = () => reject(count.error ?? new Error('Queue read failed'));
+          db.close();
+        };
+      }),
+  );
+
 test.describe('optional aggregate template telemetry', () => {
   test.skip(!aggregateBuild, 'Runs only against the separately built aggregate artifact.');
+
+  test('guided use counts only the saved copy and retries with the same event ID', async ({
+    page,
+  }) => {
+    const reports: unknown[] = [];
+    const leaks: string[] = [];
+    const endpoint = '**/api/telemetry/v1/template-uses';
+    const release = '/editor/?customize=release-gantt-recipe';
+    page.on('request', (request) => {
+      const payload = JSON.stringify([request.url(), request.postData(), request.headers()]);
+      if (/studioCanary|after(?:%20| )freeze/iu.test(payload)) leaks.push(request.resourceType());
+    });
+    await page.route(endpoint, async (route) => {
+      const req = route.request();
+      expect(req.method()).toBe('POST');
+      const headers = await req.allHeaders();
+      expect(headers.referer).toBeUndefined();
+      expect(headers.cookie).toBeUndefined();
+      reports.push(req.postDataJSON());
+      await route.fulfill({ status: reports.length === 1 ? 503 : 204, body: '' });
+    });
+    await page.goto('/editor/?settings=telemetry');
+    await page.getByLabel('Share privacy-minimized template usage').check();
+    await page.goto('/templates/#finder');
+    const finder = page.getByRole('region', { name: 'Diagram Finder' });
+    await finder.getByRole('button', { name: 'A project timeline', exact: true }).click();
+    await finder.getByRole('button', { name: 'Browse all' }).click();
+    await page.getByLabel('Search the catalogue').fill('studioCanarySearch');
+    await page.goto(release);
+    const form = page.getByRole('dialog', { name: 'Plan a release' });
+    const title = form.getByLabel('Release title');
+    const create = form.getByRole('button', { name: 'Open in full editor' });
+    await title.fill('studioCanaryCancel');
+    page.once('dialog', (dialog) => dialog.accept());
+    await form.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await expect(form).toBeHidden();
+    await page.goto(release);
+    await title.fill('studioCanaryRejected');
+    await page.evaluate(blockLocalWrites);
+    await create.click();
+    await expect(form.getByRole('alert')).toContainText('Could not create');
+    page.once('dialog', (dialog) => dialog.accept());
+    await form.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await page.goto(release);
+    await title.fill('studioCanarySaved');
+    const pending = page.waitForEvent('download');
+    await form.getByRole('button', { name: 'Download .mmd' }).click();
+    await pending;
+    const before = await readLibrary(page);
+    expect(reports).toEqual([]);
+    const failed = page.waitForResponse(endpoint);
+    await create.click();
+    expect((await failed).status()).toBe(503);
+    await expect(studioSource(page)).toHaveValue(/studioCanarySaved/u);
+    const retry = page.waitForResponse(endpoint);
+    await page.reload();
+    expect((await retry).status()).toBe(204);
+    await expect.poll(() => queueLength(page)).toBe(0);
+    await page.reload({ waitUntil: 'networkidle' });
+    expect(await readLibrary(page)).toHaveLength(before.length + 1);
+    const [first] = reports;
+    if (!isTemplateUsageBatchV1(first)) throw Error('Unexpected reporting payload');
+    expect(first.events).toHaveLength(1);
+    expect(first.events[0]?.templateId).toBe('release-gantt-recipe');
+    expect(reports).toEqual([first, first]);
+    expect(leaks).toEqual([]);
+  });
 
   test('requires opt-in, sends the exact minimal event, and honors Global Privacy Control', async ({
     page,
@@ -82,28 +170,10 @@ test.describe('optional aggregate template telemetry', () => {
     await page.goto('/editor/?template=gantt-starter');
     expect((await failure).status()).toBe(503);
     await expect(page.getByLabel('Mermaid diagram source')).toBeEditable();
-    const queueLength = () =>
-      page.evaluate(
-        () =>
-          new Promise<number>((resolve, reject) => {
-            const open = indexedDB.open('openmermaid-telemetry');
-            open.onerror = () => reject(open.error ?? new Error('Queue unavailable'));
-            open.onsuccess = () => {
-              const db = open.result;
-              const count = db
-                .transaction('template-use-queue')
-                .objectStore('template-use-queue')
-                .count();
-              count.onsuccess = () => resolve(count.result);
-              count.onerror = () => reject(count.error ?? new Error('Queue read failed'));
-              db.close();
-            };
-          }),
-      );
-    await expect.poll(queueLength).toBe(1);
+    await expect.poll(() => queueLength(page)).toBe(1);
     await page.getByLabel('Editor settings').click();
     await sharing.uncheck();
-    await expect.poll(queueLength).toBe(0);
+    await expect.poll(() => queueLength(page)).toBe(0);
     await sharing.check();
     await page.getByLabel('Editor settings').click();
     await page.getByRole('button', { name: 'Clear local data' }).click();
@@ -112,6 +182,6 @@ test.describe('optional aggregate template telemetry', () => {
       .getByRole('button', { name: 'Clear local data' })
       .click();
     await expect(sharing).not.toBeChecked();
-    await expect.poll(queueLength).toBe(0);
+    await expect.poll(() => queueLength(page)).toBe(0);
   });
 });

@@ -358,6 +358,10 @@ describe('telemetry HTTP collector', () => {
     const batch = { schemaVersion: 1, events: [usageEvent(1)] };
     expect((await post(batch, { Origin: 'https://attacker.example' })).status).toBe(403);
     expect((await post(batch, { 'Sec-GPC': '1' })).status).toBe(403);
+    const mixed = [usageEvent(1), { ...usageEvent(2), catalogVersion: 'outdated' }];
+    expect((await post({ schemaVersion: 1, events: mixed })).status).toBe(400);
+    const metrics = await fetch(`${baseUrl}/metrics`);
+    expect(await metrics.text()).toContain('openmermaid_telemetry_events_accepted_total 0\n');
     expect(
       (
         await post({
