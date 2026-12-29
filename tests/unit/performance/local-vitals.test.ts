@@ -2,6 +2,7 @@ import {
   LOCAL_VITAL_SCHEMA_VERSION,
   LocalVitalsRepository,
   aggregateLocalVitals,
+  clearLocalVitalsHistory,
   classifyPerformancePage,
   isLocalVitalSampleV1,
   isLocalVitalsHistoryEnabled,
@@ -13,7 +14,7 @@ import {
   type VitalName,
 } from '@lib/performance';
 import { openDB, type DBSchema } from 'idb';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { MetricType } from 'web-vitals';
 
 const NOW = '2026-07-21T18:00:00.000Z';
@@ -146,6 +147,23 @@ describe('local Web Vitals aggregation', () => {
 });
 
 describe('LocalVitalsRepository', () => {
+  beforeEach(() => {
+    setLocalVitalsHistoryEnabled(true);
+  });
+
+  it('does not repopulate cleared history with queued samples', async () => {
+    const repository = new LocalVitalsRepository();
+    const now = Date.parse(NOW);
+    await repository.upsert(sample(), now);
+    expect(await repository.list(now)).toHaveLength(1);
+    const pending = Array.from({ length: 5 }, () => repository.upsert(sample(), now));
+    await clearLocalVitalsHistory();
+    await Promise.all(pending);
+    expect(isLocalVitalsHistoryEnabled()).toBe(false);
+    expect(await repository.list(now)).toEqual([]);
+    await repository.close();
+  });
+
   it('upserts repeated metric IDs and keeps data in a separate database', async () => {
     const repository = new LocalVitalsRepository(databaseName('upsert'));
     const first = sample('CLS', { id: 'CLS:v5-repeat', value: 0.05 });
