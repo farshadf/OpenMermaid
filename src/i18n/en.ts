@@ -67,11 +67,17 @@ export const en = {
       diagnosticSource: 'Mermaid',
     },
     previewPane: {
+      example: 'Example preview',
       controls: 'Preview controls',
       fitDiagram: 'Fit diagram',
       resetView: 'Reset view',
       frameTitle: 'Rendered Mermaid diagram preview. Focus the preview for pan and zoom controls.',
       render: 'Render preview',
+      retry: 'Retry preview',
+      composing: 'Waiting for text input…',
+      wrappedSource: 'Remove Markdown fences with Clean up source or paste just one diagram.',
+      unknownType: 'Begin with a diagram type, such as flowchart LR or sequenceDiagram.',
+      checkSyntax: 'Check the line shown for missing arrows, quotes, or brackets.',
       startsOnDemand: 'Preview starts when you edit or choose Render preview.',
       recovered: 'Preview recovered after a timeout.',
       rendering: 'Rendering…',
@@ -172,6 +178,10 @@ export const en = {
         'Open Mermaid stopped autosave instead of overwriting newer work. Load the version from the other tab, or preserve your current source in a separate local document.',
     },
     messages: {
+      unknownExample: 'This link does not identify a single supported example or tool.',
+      exampleUnavailable: 'The example could not be opened. Your current draft is unchanged.',
+      retryExample: 'Retry opening example',
+      guideOpened: 'Opened the guide example as a new diagram.',
       unreadableRecords: (count: number) =>
         `${String(count)} unreadable local record was skipped. Other diagrams remain available; clear local data only after exporting what you need.`,
       recoveredEdits: 'Recovered edits that had not reached IndexedDB before the page closed.',
