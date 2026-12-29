@@ -153,12 +153,15 @@ NODE
 echo "Building and checking the aggregate browser artifact"
 (
   export PUBLIC_SITE_URL=https://openmermaid.test
+  export PUBLIC_AD_MODE=off
+  unset PUBLIC_EDITOR_ORIGIN PUBLIC_ADSENSE_VERIFICATION PUBLIC_AD_PROVIDER PUBLIC_ADSENSE_CLIENT PUBLIC_ADSENSE_SLOT
   export PUBLIC_INDEX_SITE=false
   export PUBLIC_TELEMETRY_MODE=aggregate
   pnpm_run build
   pnpm_run test:metadata
   unset OPENAI_API_KEY CHATGPT_APP_ID MCP_SERVER_URL
   pnpm_run test:independence
+  sha256sum dist/openmermaid-artifact-manifest.json
 )
 node --input-type=module - "$catalog_version" <<'NODE'
 import { readFileSync } from 'node:fs';
@@ -202,6 +205,11 @@ if [ -z "$telemetry_container" ]; then
   echo "Compose did not create the telemetry container." >&2
   exit 1
 fi
+verified_image=$(docker inspect --format '{{.Image}}' "$telemetry_container")
+web_container=$(compose ps --quiet web)
+docker cp "$web_container:/usr/share/nginx/html/openmermaid-artifact-manifest.json" "$verify_dir/manifest.json"
+cmp dist/openmermaid-artifact-manifest.json "$verify_dir/manifest.json"
+echo "Aggregate test static image: $(docker inspect --format '{{.Image}}' "$web_container")"
 
 docker inspect "$telemetry_container" >"$verify_dir/telemetry.inspect.json"
 node --input-type=module - "$verify_dir/telemetry.inspect.json" <<'NODE'
@@ -342,6 +350,7 @@ fi
 
 compose up --detach --force-recreate --wait --no-build telemetry
 telemetry_container=$(compose ps --quiet telemetry)
+test "$(docker inspect --format '{{.Image}}' "$telemetry_container")" = "$verified_image"
 
 direct_status=$(request_status "$verify_dir/direct-duplicate.body" \
   --request POST \
@@ -725,4 +734,13 @@ if compose logs telemetry --no-color 2>&1 | rg --ignore-case --quiet \
   exit 1
 fi
 
+echo "Verified collector image: $verified_image"
+if [ "${OPEN_MERMAID_RETAIN_VERIFIED_IMAGE:-false}" = true ]; then
+  verified_tag="open-mermaid-telemetry:verified-${verified_image#sha256:}"
+  docker tag "$verified_image" "$verified_tag"
+  echo "Retained $verified_tag"
+  if [ -n "${GITHUB_OUTPUT:-}" ]; then
+    printf 'image=%s\n' "$verified_tag" >> "$GITHUB_OUTPUT"
+  fi
+fi
 echo "Aggregate telemetry deployment verification passed: browser artifact, CSP, Compose, collector persistence, API boundary, and pinned Caddy edge are healthy."
