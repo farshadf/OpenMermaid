@@ -12,6 +12,7 @@ export interface FinderItem {
   focusIds: readonly string[];
   recommendedRank: number;
   image: string;
+  thumbnail?: string;
   guided: boolean;
 }
 

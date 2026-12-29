@@ -17,7 +17,9 @@ interface Point {
 
 const MIN_SCALE = 0.1;
 const MAX_SCALE = 8;
-const FIT_PADDING = 32;
+function fitPadding(length: number) {
+  return clamp((length - 200) / 10, 12, 32);
+}
 
 function clamp(value: number, minimum: number, maximum: number): number {
   return Math.min(maximum, Math.max(minimum, value));
@@ -179,8 +181,8 @@ export class PreviewViewport {
       return this.setState({ scale: 1, x: 0, y: 0 });
     }
 
-    const availableWidth = Math.max(1, bounds.width - FIT_PADDING * 2);
-    const availableHeight = Math.max(1, bounds.height - FIT_PADDING * 2);
+    const availableWidth = Math.max(1, bounds.width - fitPadding(bounds.width) * 2);
+    const availableHeight = Math.max(1, bounds.height - fitPadding(bounds.height) * 2);
     const scale = clamp(
       Math.min(availableWidth / dimensions.width, availableHeight / dimensions.height),
       MIN_SCALE,

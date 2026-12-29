@@ -110,6 +110,13 @@ function removeElementPreservingText(element: Element): void {
 
 function scrubElement(element: Element): void {
   const localName = element.localName.toLowerCase();
+  // Mermaid's SVG fallback gives a journey heading the same fill as its
+  // rectangle. After foreignObject removal, let the label inherit the text color.
+  if (localName === 'text' && element.classList.contains('journey-section')) {
+    for (const token of [...element.classList]) {
+      if (/^section-type-\d+$/u.test(token)) element.classList.remove(token);
+    }
+  }
   if (BLOCKED_ELEMENTS.has(localName)) {
     removeElementPreservingText(element);
     return;

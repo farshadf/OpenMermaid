@@ -59,14 +59,12 @@ export function describeTemplate(template: DiagramTemplate): DiscoveryItem {
     aliases,
     guided: template.customizerId !== undefined,
     ...(publishedOn ? { publishedOn } : {}),
+    // The index already includes the name, directive and aliases separately.
     searchText: [
-      name,
       template.diagramType,
       template.summary,
       question,
       ...template.keywords,
-      directive,
-      ...aliases,
       maturity,
       template.kind,
     ].join(' '),

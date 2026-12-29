@@ -26,8 +26,8 @@
   },
   "journey-starter": {
     "source": "251e0b629d1e255fb210b789a00d30722c38c9229865b93cdf187bfe3df13e29",
-    "svg": "d99527b1bedc63306ed83afdf5d79a01cb8e60bab3f601d7bca93a2501abbeee",
-    "thumbnail": "5b5d1eee5b00ddb6d7bb740d92d3e4d3dddec7f1e298936324c3f5e1d16510b2"
+    "svg": "ca64b0d62b9b4aeb9f96895fe6a243f2ce5511303e6ace6c6708b546a9788d2d",
+    "thumbnail": "fb41c2ba04cf2d4c30a38efcd49f6b0c8bcb1ba70cbb008b6d439525580194bd"
   },
   "gantt-starter": {
     "source": "181986cddf45d1c61ef56a80d9021596e04b06a8618331be2df988cef0183a9b",
@@ -241,8 +241,8 @@
   },
   "customer-journey": {
     "source": "a5519f5c7925eede0b7d5c085a6ac02d57975d7c5c517ca761a1f8b2f9f782c3",
-    "svg": "b02f2636094076a2d04512ee70ebaae1d79a20d7f639a27c9e542abb5a4f59ad",
-    "thumbnail": "edabb6a201fda8e4ba329434e11af942aa7108ee86f5e23bb5a834dbabdee796"
+    "svg": "439b2baefb6329c22c9e7fa6ce6c12ee0571590e8cbc3bfc98b8596d892d8efd",
+    "thumbnail": "d241b6cdbea6da063fa89e9a09545061faee6494c010f83d15289fe87ca33c85"
   },
   "deployment-pipeline": {
     "source": "1c3fb6e287d4b137402aacd73d4daf03e6efa1454df903de497452d185a2e1a4",

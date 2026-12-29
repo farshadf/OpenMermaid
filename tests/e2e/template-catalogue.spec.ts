@@ -424,8 +424,25 @@ test('Finder restores the catalogue and keeps answers out of links', async ({ pa
   await trigger.click();
   const finder = page.locator('#finder-view');
   await expect(finder).toBeVisible();
+  await expect(finder.locator('.finder-options img').first()).toHaveAttribute(
+    'srcset',
+    /^\/_assets\/thumb-[a-f0-9]+\.webp 1x$/u,
+  );
   await finder.getByRole('button', { name: 'Show matches' }).click();
-  await expect(finder.locator('article img').first()).toBeVisible();
+  const image = finder.locator('article img').first();
+  await expect(image).toBeVisible();
+  await expect
+    .poll(() => image.evaluate((img: HTMLImageElement) => img.currentSrc))
+    .toMatch(/\.webp$/u);
+  const preview = finder.locator('.finder-preview').first();
+  await preview.click();
+  await expect
+    .poll(() => image.evaluate((img: HTMLImageElement) => img.currentSrc))
+    .toMatch(/\.svg$/u);
+  await preview.click();
+  await expect
+    .poll(() => image.evaluate((img: HTMLImageElement) => img.currentSrc))
+    .toMatch(/\.webp$/u);
   expect(new URL(page.url()).search).toBe('?collection=release');
   await finder.getByRole('button', { name: 'Browse all' }).click();
   await expect(trigger).toBeFocused();

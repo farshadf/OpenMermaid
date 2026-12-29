@@ -75,6 +75,7 @@ function initializeCatalogue(root: HTMLElement): void {
     ]),
   );
   const cards: CatalogueCard[] = cardElements.map((element) => {
+    const image = requiredElement(element, 'img', HTMLImageElement);
     const objectiveIds = stringData(element, 'objectives').split(' ');
     const difficulty = stringData(element, 'difficulty');
     const guided = element.dataset.guided === 'true';
@@ -89,7 +90,8 @@ function initializeCatalogue(root: HTMLElement): void {
       directive: stringData(element, 'directive'),
       aliases: stringData(element, 'aliases').split('|').filter(Boolean),
       question: requiredElement(element, '[data-question]', HTMLElement).textContent,
-      image: requiredElement(element, 'img', HTMLImageElement).src,
+      image: image.src,
+      thumbnail: image.srcset.split(' ')[0] ?? image.src,
       tradeoff: stringData(element, 'tradeoff'),
       objectiveIds,
       scenarioIds: stringData(element, 'scenarios').split(' '),

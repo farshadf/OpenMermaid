@@ -29,6 +29,16 @@ describe('sanitizeSvg malicious-input corpus', () => {
     expect(result.markup).not.toContain('attacker.invalid');
   });
 
+  it('keeps the journey section background off its SVG fallback heading', () => {
+    const diagram = sanitizeSvg(`<svg xmlns="http://www.w3.org/2000/svg">
+      <rect class="journey-section section-type-0"/>
+      <switch><text class="journey-section section-type-0"><tspan>Order</tspan></text></switch>
+    </svg>`);
+    expect(diagram.markup).toContain('<rect class="journey-section section-type-0"');
+    expect(diagram.markup).toContain('<text class="journey-section"><tspan>Order</tspan>');
+    expect(sanitizeSvg(diagram.markup).markup).toBe(diagram.markup);
+  });
+
   it('preserves local SVG marker references and accessible text', () => {
     const result = sanitizeSvg(`
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 60" role="img" aria-labelledby="title desc">

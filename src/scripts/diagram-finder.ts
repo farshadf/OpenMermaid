@@ -26,23 +26,28 @@ function picture(item: FinderItem) {
   img.alt = '';
   img.width = 480;
   img.height = 270;
+  img.decoding = 'async';
+  if (item.thumbnail) img.srcset = item.thumbnail + ' 1x';
   img.src = item.image;
   return img;
 }
 
 function example(item: FinderItem) {
+  const image = picture(item);
   const preview = button(
     '',
     () => {
       const expanded = preview.getAttribute('aria-expanded') !== 'true';
       preview.setAttribute('aria-expanded', String(expanded));
+      if (expanded) image.removeAttribute('srcset');
+      else if (item.thumbnail) image.srcset = item.thumbnail + ' 1x';
       preview.lastElementChild?.replaceChildren(expanded ? copy.shrink : copy.enlarge);
       preview.closest('article')?.classList.toggle('finder-expanded', expanded);
     },
     'finder-preview',
   );
   preview.setAttribute('aria-expanded', 'false');
-  preview.append(picture(item), element('span', copy.enlarge));
+  preview.append(image, element('span', copy.enlarge));
   return preview;
 }
 

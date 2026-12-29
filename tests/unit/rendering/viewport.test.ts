@@ -86,6 +86,13 @@ afterEach(() => {
 });
 
 describe('PreviewViewport automatic fit', () => {
+  it('uses the width of a narrow preview without losing the diagram edges', () => {
+    const { viewport } = createViewport({ width: 320, height: 390 });
+    expect(viewport.contentChanged()).toEqual({ scale: 0.74, x: 12, y: 121 });
+    viewport.zoomBy(2);
+    expect(viewport.fit()).toEqual({ scale: 0.74, x: 12, y: 121 });
+  });
+
   it('fits the rendered SVG box when percentage sizing differs from its viewBox', () => {
     const bounds = { width: 656, height: 866 };
     const { viewport } = createViewport(bounds, '0 0 2033.1796875 63', {

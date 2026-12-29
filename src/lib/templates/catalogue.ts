@@ -1,5 +1,10 @@
 import type { DiagramMaturity, TemplateCategory, TemplateKind } from '../../data/templates.ts';
-import { searchTemplates, TEMPLATE_QUERY_MAX_LENGTH, type SearchItem } from './search.ts';
+import {
+  normalizeCatalogueText,
+  searchTemplates,
+  TEMPLATE_QUERY_MAX_LENGTH,
+  type SearchItem,
+} from './search.ts';
 import type { TemplateUsageCountsEventDetail } from './usage-event.ts';
 
 export const TEMPLATE_USAGE_MINIMUM = 20;
@@ -134,19 +139,18 @@ export function selectCatalogueItems<T extends CatalogueItem>(
   items: readonly T[],
   state: CatalogueState,
 ) {
+  const active = extraFacets.filter((key) => state.facets[key]?.length);
   const eligible = items.filter(
     (item) =>
       (state.categories.length === 0 || state.categories.includes(item.category)) &&
       (state.maturities.length === 0 || state.maturities.includes(item.maturity)) &&
       (state.kinds.length === 0 || state.kinds.includes(item.kind)) &&
-      extraFacets.every(
-        (key) =>
-          !state.facets[key]?.length ||
-          state.facets[key].some((value) => item.facets[key]?.includes(value)),
-      ),
+      active.every((key) => state.facets[key]?.some((value) => item.facets[key]?.includes(value))),
   );
-  const result = searchTemplates(sortCatalogueItems(eligible, 'recommended'), state.query);
-  if (state.sort === 'recommended') return result;
+  // Ranked search already breaks ties by editorial rank. Only an empty
+  // query needs a separate sort when the default order is requested.
+  const result = searchTemplates(eligible, state.query);
+  if (state.sort === 'recommended' && normalizeCatalogueText(state.query)) return result;
   return { ...result, matches: sortCatalogueItems(result.matches, state.sort) };
 }
 
