@@ -272,43 +272,8 @@ jobs:
       - name: Install browsers for network-isolated rehearsals
         run: pnpm exec playwright install --with-deps chromium firefox webkit
 
-      - name: Verify ownership without serving and capture ad-off control
-        run: |
-          pnpm build:release
-          pnpm test:metadata
-          pnpm exec playwright test advertising -c playwright.advertising.config.ts --project=chromium
-          sha256sum dist/openmermaid-artifact-manifest.json | cut -d' ' -f1 > reports/off.sha256
-          docker build --iidfile reports/off.iid .
-        env:
-          PUBLIC_SITE_URL: https://openmermaid.test
-          PUBLIC_EDITOR_ORIGIN: https://app.openmermaid.test
-          PUBLIC_INDEX_SITE: 'true'
-          PUBLIC_ADSENSE_VERIFICATION: ca-pub-1234567890123456
-
-      - name: Build and verify inert placeholder inventory
-        run: pnpm build && pnpm test:advertising && pnpm exec playwright test advertising -c playwright.advertising.config.ts --project=chromium
-        env:
-          PUBLIC_AD_MODE: placeholder
-          PUBLIC_INDEX_SITE: 'false'
-
-      - name: Build and verify the agency release contract
-        run: |
-          pnpm build:release
-          pnpm test:metadata
-          pnpm test:independence
-          node scripts/test-advertising-mutations.mjs
-          pnpm exec playwright test advertising -c playwright.advertising.config.ts
-          sha256sum dist/openmermaid-artifact-manifest.json | cut -d' ' -f1 > reports/agency.sha256
-          docker build --iidfile reports/agency.iid .
-          sh scripts/rehearse-advertising.sh "$(cat reports/off.iid)" "$(cat reports/agency.iid)" "$(cat reports/off.sha256)" "$(cat reports/agency.sha256)"
-        env:
-          PUBLIC_SITE_URL: https://openmermaid.test
-          PUBLIC_EDITOR_ORIGIN: https://app.openmermaid.test
-          PUBLIC_INDEX_SITE: 'true'
-          PUBLIC_AD_MODE: agency
-          PUBLIC_AD_PROVIDER: google-adsense
-          PUBLIC_ADSENSE_CLIENT: ca-pub-1234567890123456
-          PUBLIC_ADSENSE_SLOT: '1234567890'
+      - name: Verify ownership, inert preview, simulated agency and rollback
+        run: pnpm test:ad-profiles
 
       - name: Rehearse synthetic agency with independent aggregate telemetry
         run: sh scripts/verify-combined-deployment.sh

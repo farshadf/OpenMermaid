@@ -1,6 +1,6 @@
 {
   "name": "openmermaid",
-  "version": "0.1.0",
+  "version": "2.0.0-rc.1",
   "private": true,
   "type": "module",
   "license": "MIT",
@@ -30,6 +30,7 @@
     "examples:check": "node scripts/check-static-examples.mjs",
     "test:metadata": "node scripts/check-built-site.mjs && node scripts/check-advertising-build.mjs && node scripts/check-static-examples.mjs --built && node scripts/check-bundle-budgets.mjs && node scripts/dist-manifest.mjs verify",
     "test:advertising": "node scripts/check-advertising-build.mjs",
+    "test:ad-profiles": "sh scripts/verify-combined-deployment.sh off",
     "test:artifact": "node scripts/dist-manifest.mjs verify",
     "test:artifact-contract": "node scripts/test-dist-manifest.mjs",
     "test:build-reproducibility": "sh scripts/check-build-reproducibility.sh",

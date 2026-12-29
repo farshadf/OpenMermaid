@@ -179,6 +179,14 @@ current provider instructions. The rehearsal does not contact Google.
 
 ## 6. Rehearse the agency artifact locally
 
+In a disposable Linux checkout with the pinned Playwright browsers and Docker, run
+`pnpm test:ad-profiles` for the CI placeholder, ownership-only and simulated agency tests.
+Then run `sh scripts/verify-combined-deployment.sh` for a second rollback with aggregate
+telemetry. Each command overwrites `dist/`; never run these against a deployment directory.
+Both runs check the embedded artifact hashes before testing each image. The aggregate run also
+uses loopback port 18382. Keep ports 4377 and 18380–18382 free.
+
+To isolate the switch without the optional ownership tag, use the manual steps below.
 Use a clean reviewed commit and the synthetic inputs below. These indexed fixtures are for local
 testing only. Never publish the resulting site, seller file, manifest or container images.
 Use a clean shell with all serving inputs and optional ownership verification unset.
