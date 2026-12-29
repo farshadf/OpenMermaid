@@ -5,9 +5,27 @@ const localOperator =
 const byId = (id) => document.getElementById(id);
 const statusLine = byId('status');
 const refresh = byId('refresh');
+const releaseActions = new Map([
+  [
+    'verify-package',
+    ['Verify package', 'Check both roots, every file hash and the selected inventory digest.'],
+  ],
+  [
+    'stage-update',
+    ['Prepare update', 'Reverify and copy both roots to a new local review folder. No upload.'],
+  ],
+  [
+    'stage-rollback',
+    [
+      'Prepare rollback',
+      'Select a previously approved version. Reverify and prepare a local copy only.',
+    ],
+  ],
+]);
 const actions = new Map([
   ['verify', ['Verify artifact', 'Compare the local build against its file manifest.']],
   ['tests', ['Run tests', 'Run the local unit test suite.']],
+  ...releaseActions,
   [
     'staging',
     [
@@ -39,6 +57,25 @@ const actions = new Map([
 const cards = new Map();
 let token;
 let timer;
+let packageId;
+let packageChoices;
+if (localOperator) {
+  const section = document.createElement('section');
+  section.id = 'release';
+  const title = element('h2', 'Release handoff');
+  title.id = 'release-heading';
+  section.setAttribute('aria-labelledby', title.id);
+  packageChoices = document.createElement('fieldset');
+  section.append(
+    title,
+    element(
+      'p',
+      'Match the full digest to a reviewed release. Verification checks integrity, not approval or prior deployment.',
+    ),
+    packageChoices,
+  );
+  byId('network-heading').closest('section').before(section);
+}
 
 refresh.hidden = byId('guide').hidden = !localOperator;
 byId('network-info').textContent = localOperator
@@ -77,8 +114,33 @@ function list(node, items) {
 function lock(busy) {
   if (!localOperator) return;
   refresh.disabled = busy;
-  for (const card of cards.values()) {
-    card.querySelector('button').disabled = busy || !token;
+  packageChoices.disabled = busy || !token;
+  for (const [id, card] of cards) {
+    card.querySelector('button').disabled =
+      busy || !token || (releaseActions.has(id) && !packageId);
+  }
+}
+
+function choosePackage(packages) {
+  if (!packages.includes(packageId)) packageId = undefined;
+  packageChoices.replaceChildren(
+    element('legend', packages.length ? 'Choose a package' : 'Prepare a package first'),
+  );
+  for (const value of packages) {
+    const input = document.createElement('input');
+    input.type = 'radio';
+    input.name = 'package';
+    input.value = value;
+    input.checked = value === packageId;
+    input.addEventListener('change', () => {
+      packageId = value;
+      lock(false);
+    });
+    const label = document.createElement('label');
+    label.append(input, ' ' + value);
+    const row = document.createElement('p');
+    row.append(label);
+    packageChoices.append(row);
   }
 }
 
@@ -99,7 +161,10 @@ function render(data) {
     ['Manifest', data.manifest ?? 'Not built'],
   ]);
   list(byId('packages'), data.packages?.length ? data.packages : ['No packages listed']);
+  if (localOperator) choosePackage(data.packages);
   for (const check of data.checks) {
+    const release = releaseActions.has(check.id);
+    if (release && !localOperator) continue;
     const action = actions.get(check.id);
     if (!action) continue;
     const [name, help, network] = action;
@@ -114,7 +179,7 @@ function render(data) {
         button.addEventListener('click', () => run(check.id));
       }
       card.querySelector('.help').textContent = help;
-      byId(network ? 'network' : 'local').append(card);
+      byId(release ? 'release' : network ? 'network' : 'local').append(card);
     }
     card.querySelector('h3').textContent = check.label;
     const badge = card.querySelector('.badge');
@@ -126,6 +191,10 @@ function render(data) {
     card.querySelector('small').textContent = check.at ? formatDate(check.at) : 'No recorded run';
     card.querySelector('details').hidden = !check.detail;
     card.querySelector('pre').textContent = check.detail;
+    if (release && check.detail) {
+      card.querySelector('details').open = true;
+      card.querySelector('summary').textContent = 'Last job result';
+    }
     if (check.id === 'health') {
       list(
         card.querySelector('ul'),
@@ -185,6 +254,8 @@ async function load() {
 
 async function run(id) {
   if (!localOperator || !token || refresh.disabled || !actions.has(id)) return;
+  const release = releaseActions.has(id);
+  if (release && !packageId) return;
   clearTimeout(timer);
   lock(true);
   statusLine.textContent = 'Submitting local job…';
@@ -195,7 +266,7 @@ async function run(id) {
       mode: 'same-origin',
       redirect: 'error',
       headers: { 'Content-Type': 'application/json', 'X-Operator-Token': token },
-      body: JSON.stringify({ id }),
+      body: JSON.stringify(release ? { id, packageId } : { id }),
     });
     if (result.status !== 202) error = (await result.json()).error ?? 'Job rejected.';
   } catch {

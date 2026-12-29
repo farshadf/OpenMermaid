@@ -20,6 +20,8 @@
     "dev": "astro dev",
     "dashboard": "node scripts/dashboard.mjs",
     "dashboard:snapshot": "node scripts/dashboard.mjs --snapshot",
+    "dashboard:evidence": "node scripts/ops-evidence.mjs",
+    "test:ops": "node --test scripts/dashboard.test.mjs scripts/ops-evidence.test.mjs scripts/ops-insights.test.mjs",
     "test:dashboard": "node --test scripts/dashboard.test.mjs",
     "build": "astro check && astro build && node scripts/inject-csp.mjs && node scripts/write-advertising-manifest.mjs && node scripts/dist-manifest.mjs write",
     "build:release": "node scripts/validate-release-env.mjs && astro check && astro build && node scripts/inject-csp.mjs && node scripts/write-advertising-manifest.mjs && node scripts/dist-manifest.mjs write",

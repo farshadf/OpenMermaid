@@ -1,0 +1,86 @@
+import { test, expect } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
+
+test('isolated operations console: navigation, failures, reports and narrow layout', async ({
+  page,
+}) => {
+  const origin = 'https://ops.openmermaid.org';
+  const unknown: string[] = [];
+  let offline = false;
+  page.on('pageerror', (error) => unknown.push(error.message));
+  await page.route('**/*', async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const path = url.pathname;
+    if (url.origin !== origin || request.method() !== 'GET') {
+      unknown.push(url.origin);
+      return route.abort();
+    }
+    if (path === '/health.php') {
+      expect(request.headers()['x-openmermaid-ops']).toBe('health');
+      if (offline) return route.fulfill({ status: 503 });
+      return route.fulfill({
+        json: {
+          checkedAt: new Date().toISOString(),
+          ok: true,
+          alerts: [],
+          checks: Array.from({ length: 4 }, () => ({
+            url: 'https://openmermaid.org/',
+            status: 200,
+            expected: 200,
+            ok: true,
+            ms: 100,
+            headers: {},
+          })),
+        },
+      });
+    }
+    if (path === '/evidence.json')
+      return route.fulfill({
+        json: {
+          schemaVersion: 1,
+          version: '2.0.0-rc.1',
+          lighthouse: [],
+          crux: [],
+          registry: {},
+          images: [],
+          releases: [],
+          alerts: [],
+        },
+      });
+    if (!['/', '/console.js', '/insights.js', '/console.css'].includes(path)) {
+      unknown.push(path);
+      return route.abort();
+    }
+    return route.fulfill({
+      contentType:
+        path === '/' ? 'text/html' : path.endsWith('.css') ? 'text/css' : 'text/javascript',
+      headers: {
+        'Content-Security-Policy':
+          "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'",
+      },
+      body: await readFile('ops/live' + (path === '/' ? '/index.html' : path)),
+    });
+  });
+  await page.goto(origin);
+  await expect(page.locator('#notice')).toContainText('All passed');
+  await page.setViewportSize({ width: 320, height: 720 });
+  for (const name of ['Performance', 'Usage', 'Advertising', 'Releases', 'Security', 'Overview']) {
+    await page.getByRole('link', { name, exact: true }).click();
+    await expect(page.locator('h1')).toHaveText(name);
+    await expect(page.locator('#' + name.toLowerCase() + ' h2').first()).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      320,
+    );
+  }
+  await page.getByRole('link', { name: 'Advertising' }).click();
+  await page
+    .locator('#advertising textarea')
+    .fill('month,currency,pageViews,impressions,clicks,earnings\n2025-01,USD,100,80,1,10');
+  await page.getByRole('button', { name: 'Import report' }).click();
+  await expect(page.locator('#advertising')).toContainText('Saved in this browser');
+  offline = true;
+  await page.locator('#refresh').click();
+  await expect(page.locator('#error')).toContainText('unavailable');
+  expect(unknown).toEqual([]);
+});

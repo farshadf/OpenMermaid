@@ -119,6 +119,26 @@ article {
   padding-block-start: 1rem;
   margin-block-start: 1rem;
 }
+#release fieldset {
+  min-inline-size: 0;
+  border: 1px solid var(--line);
+  border-radius: 0.4rem;
+  margin: 1rem 0;
+}
+#release label {
+  display: block;
+  padding-block: 0.5rem;
+  cursor: pointer;
+  font:
+    0.88rem/1.55 ui-monospace,
+    monospace;
+}
+#release label:has(:checked) {
+  color: var(--accent);
+}
+#release button:disabled {
+  cursor: not-allowed;
+}
 article p,
 details,
 ul {

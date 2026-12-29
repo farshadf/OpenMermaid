@@ -119,7 +119,9 @@ jobs:
         run: node --test scripts/compare-editor.test.mjs
 
       - name: Verify local operator and snapshot boundaries
-        run: pnpm test:dashboard
+        run: pnpm test:ops
+      - name: Verify operator health probe boundaries
+        run: php tests/ops-health.php
 
       - name: Check formatting
         run: pnpm format:check

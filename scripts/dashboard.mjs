@@ -1,7 +1,20 @@
 import { execFile } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
-import { copyFile, mkdir, mkdtemp, readFile, readdir, writeFile } from 'node:fs/promises';
+import {
+  copyFile,
+  lstat,
+  mkdir,
+  mkdtemp,
+  readFile,
+  readdir,
+  rename,
+  rm,
+  writeFile,
+} from 'node:fs/promises';
 import { createServer } from 'node:http';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { isDeepStrictEqual } from 'node:util';
 import { promisify } from 'node:util';
 
 const root = new URL('../', import.meta.url);
@@ -16,11 +29,17 @@ const assets = new Map([
 ]);
 const site = 'https://openmermaid.org';
 const app = 'https://app.openmermaid.org';
+const releaseJobs = new Set(['verify-package', 'stage-update', 'stage-rollback']);
+const packagePattern = /^(hostinger|staging)\/[a-f0-9]{64}$/u;
+const reportsPath = fileURLToPath(file('reports/'));
 const labels = {
   verify: 'Verify local artifact',
   tests: 'Run unit tests',
   staging: 'Prepare private test package',
   build: 'Prepare indexed release package',
+  'verify-package': 'Verify selected package',
+  'stage-update': 'Stage local update',
+  'stage-rollback': 'Stage local rollback',
   health: 'Check live endpoints',
   updates: 'Check dependency updates',
   audit: 'Audit production dependencies',
@@ -42,6 +61,127 @@ export function packageEnvironment(action, source = process.env) {
     if (key.startsWith('PUBLIC_ADSENSE_') || key === 'PUBLIC_AD_PROVIDER')
       Reflect.deleteProperty(env, key);
   return env;
+}
+
+const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
+
+async function requireDirectory(path) {
+  if (!(await lstat(path)).isDirectory()) throw Error('Expected a local directory');
+}
+
+// Integrity is not provenance. Require a separately reviewed inventory digest;
+// never infer deployment history or an approved rollback from timestamps.
+async function verifyPackage(path, profile, expectedDigest) {
+  await requireDirectory(path);
+  const inventory = join(path, 'package.json');
+  if (!(await lstat(inventory)).isFile()) throw Error('Invalid inventory file');
+  const raw = await readFile(inventory);
+  if (digest(raw) !== expectedDigest) throw Error('Inventory digest mismatch');
+  const data = JSON.parse(raw);
+  if (
+    !isDeepStrictEqual(data.profile, profile) ||
+    typeof data.manifestSha256 !== 'string' ||
+    !/^[a-f0-9]{64}$/u.test(data.manifestSha256) ||
+    !Array.isArray(data.files)
+  )
+    throw Error('Unexpected release profile');
+  const pub = new URL(profile.PUBLIC_SITE_URL).hostname;
+  const editor = new URL(profile.PUBLIC_EDITOR_ORIGIN).hostname;
+  const records = new Map([['package.json', expectedDigest]]);
+  const directories = new Set();
+  for (const { host, path: name, sha256 } of data.files) {
+    const key = host + '/' + name;
+    if (
+      ![pub, editor].includes(host) ||
+      typeof name !== 'string' ||
+      !name.split('/').every((part) => /^[\w.-]+$/u.test(part) && part !== '.' && part !== '..') ||
+      !/(?:\.(?:html|txt|js|css|png|svg|xml)|(?:^|\/)\.htaccess)$/u.test(name) ||
+      records.has(key) ||
+      typeof sha256 !== 'string' ||
+      !/^[a-f0-9]{64}$/u.test(sha256)
+    )
+      throw Error('Invalid package record');
+    records.set(key, sha256);
+    for (let i = key.indexOf('/'); i !== -1; i = key.indexOf('/', i + 1))
+      directories.add(key.slice(0, i));
+  }
+  for (const required of [
+    pub + '/index.html',
+    pub + '/.htaccess',
+    editor + '/.htaccess',
+    editor + '/editor/index.html',
+    editor + '/renderer/index.html',
+    editor + '/renderer/.htaccess',
+  ])
+    if (!records.has(required)) throw Error('Incomplete release pair');
+
+  // Only retain the exact bytes checked, never copy the source tree recursively.
+  const verified = new Map();
+  async function visit(prefix) {
+    for (const entry of await readdir(join(path, prefix), { withFileTypes: true })) {
+      const key = prefix + entry.name;
+      if (entry.isDirectory() && directories.has(key)) {
+        await visit(key + '/');
+      } else {
+        if (!entry.isFile() || !records.has(key)) throw Error('Unexpected package entry');
+        const bytes = await readFile(join(path, key));
+        if (digest(bytes) !== records.get(key)) throw Error('File digest mismatch');
+        verified.set(key, bytes);
+      }
+    }
+  }
+  await visit('');
+  if (verified.size !== records.size) throw Error('Missing package file');
+  const isProduction = profile.PUBLIC_INDEX_SITE === 'true';
+  const policy = isProduction
+    ? 'User-agent: *\nAllow: /\nDisallow: /renderer/\n'
+    : 'User-agent: *\nDisallow: /\n';
+  const sitemap = isProduction ? 'Sitemap: https://' + pub + '/sitemap-index.xml\n' : '';
+  if (
+    verified.get(pub + '/robots.txt')?.toString() !== policy + sitemap ||
+    verified.get(editor + '/robots.txt')?.toString() !== policy
+  )
+    throw Error('Missing or stale robots policy');
+  return { verified, manifestSha256: data.manifestSha256 };
+}
+
+export async function releaseJob(action, packageId, reports = reportsPath) {
+  if (!releaseJobs.has(action) || typeof packageId !== 'string' || !packagePattern.test(packageId))
+    throw Error('Invalid package selection');
+  const [kind, id] = packageId.split('/');
+  const profile = packageEnvironment(kind === 'hostinger' ? 'build' : 'staging', {});
+  await requireDirectory(reports);
+  await requireDirectory(join(reports, kind));
+  const { verified, manifestSha256 } = await verifyPackage(join(reports, packageId), profile, id);
+  const files = verified.size - 1;
+  if (action === 'verify-package') return { packageId, files, manifestSha256 };
+  const parent = join(reports, 'handoffs');
+  await mkdir(parent, { recursive: true });
+  await requireDirectory(parent);
+  const stage = await mkdtemp(join(parent, '.pending-'));
+  const name = action.slice('stage-'.length) + '-' + randomUUID();
+  try {
+    const pair = join(stage, 'package');
+    for (const [key, bytes] of verified) {
+      const target = join(pair, key);
+      await mkdir(dirname(target), { recursive: true });
+      await writeFile(target, bytes, { flag: 'wx' });
+    }
+    await verifyPackage(pair, profile, id);
+    const receipt = {
+      action,
+      packageId,
+      manifestSha256,
+      files,
+      preparedAt: new Date().toISOString(),
+    };
+    await writeFile(join(stage, 'receipt.json'), JSON.stringify(receipt, null, 2), { flag: 'wx' });
+    await rename(stage, join(parent, name));
+    return { ...receipt, directory: 'reports/handoffs/' + name };
+  } catch (error) {
+    await rm(stage, { recursive: true, force: true });
+    throw error;
+  }
 }
 
 async function command(program, args, env = process.env) {
@@ -124,7 +264,7 @@ export async function snapshot(state, directory = file('reports/dashboard/')) {
   return out;
 }
 
-export function dashboard() {
+export function dashboard(reports = reportsPath) {
   const token = randomUUID();
   const checks = Object.entries(labels).map(([id, label]) => ({
     id,
@@ -139,7 +279,7 @@ export function dashboard() {
   async function status() {
     const packages = [];
     for (const directory of ['staging', 'hostinger']) {
-      const entries = await readdir(file('reports/' + directory), { withFileTypes: true }).catch(
+      const entries = await readdir(join(reports, directory), { withFileTypes: true }).catch(
         () => [],
       );
       for (const entry of entries)
@@ -160,11 +300,22 @@ export function dashboard() {
       updates,
     };
   }
-  async function execute(check) {
+  async function execute(check, packageId) {
     running = check.id;
     Object.assign(check, { status: 'running', detail: '', at: null });
     try {
       switch (check.id) {
+        case 'verify-package':
+        case 'stage-update':
+        case 'stage-rollback': {
+          check.detail =
+            'Could not verify or stage ' +
+            packageId +
+            '. Check the profile, inventory, files and robots policies. Rebuild older packages.';
+          const result = await releaseJob(check.id, packageId, reports);
+          check.detail = JSON.stringify(result, null, 2);
+          break;
+        }
         case 'verify':
           await command('pnpm', ['test:artifact']);
           break;
@@ -262,11 +413,16 @@ export function dashboard() {
           body += chunk;
           if (body.length > 256) return send(413, { error: 'Too large' });
         }
-        const { id } = JSON.parse(body);
+        const { id, packageId } = JSON.parse(body);
         const check = checks.find((c) => c.id === id);
         if (!check) return send(400, { error: 'Unknown task' });
+        if (
+          releaseJobs.has(id) &&
+          (typeof packageId !== 'string' || !packagePattern.test(packageId))
+        )
+          return send(400, { error: 'Select a package' });
         if (running) return send(409, { error: 'Task in progress' });
-        void execute(check);
+        void execute(check, packageId);
         return send(202, { id });
       }
       send(404, { error: 'Not found' });

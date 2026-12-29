@@ -10,25 +10,19 @@ Run `pnpm dashboard` in a trusted private checkout and open http://127.0.0.1:438
 4. After committing reviewed changes, use **Prepare test package** for the noindex test pair (`reports/staging/`) or **Prepare release package** for the indexed .org pair (`reports/hostinger/`). Both **replace local dist/** in the current checkout. Use a disposable checkout without concurrent builds, tests or previews. Both jobs run metadata, independence and [Hostinger packaging checks](HOSTINGER.md) without uploading anything. Run the Apache/browser rehearsal separately. Protect both test sites before upload. Record the inventory and manifest and complete the [release checklist](RELEASE_CHECKLIST.md). Never replace a live site without explicit authorization.
 5. Once both names are provisioned and probing is approved, use **Probe sites** to send four fixed HTTPS HEAD requests. Expect 200 on the public home and editor, 404 for the public renderer and editor templates. Redirects and connection failures are not successes. This checks routing at one moment, not uptime, certificate expiry, browser behavior or field vitals. No automatic external probes run. Follow the [measurement protocol](PERFORMANCE_MEASUREMENT.md) for browser and field reports.
 
-## Optional protected snapshot: ops.openmermaid.org
+6. Select a package, verify its manifest, then stage an update or rollback in a new directory. Both actions prepare files, not a deployment. Use a known-good matching pair for rollback. Older packages without both robots policies are rejected. Preserve host authentication and verify both sites after transfer.
 
-For initial provisioning only, upload `ops/hostinger/ops-locked.htaccess` as
-`.htaccess` to an otherwise empty ops site **before** pointing DNS. It blocks
-the site with 403 while allowing ACME validation. It is a temporary lock, not
-authentication. Never overwrite hPanel authentication directives. Once the
-owner has protected the whole ops root and HTTPS is active, preserve the
-provider block, replace the temporary deny rule with HTTPS-only and exact-host
-restrictions and verify anonymous GETs require authentication (401) on every
-snapshot path. Do not transfer the snapshot until this passes. If access is
-uncertain, restore the deny rule and keep data local.
+## Protected console: ops.openmermaid.org
 
-The production replacement is `ops/hostinger/ops-authenticated.inc`. Replace
-only the temporary comment and rewrite rules **after** `RewriteEngine On` in
-the lock file. Keep its headers and the complete hPanel password block.
-The fragment alone does not authenticate anyone. Verify 401 and a Basic
-challenge for `/`, `/index.html`, `/panel.css`, `/panel.js`, and `/status.json`
-before and after upload. Expect 403 for the default PHP page and dotfiles.
+This separate website never runs project commands. Keep the local dashboard on loopback. The four-file export from **Export snapshot** or `pnpm dashboard:snapshot` is a local fallback, not the hosted console.
 
-This is an operator-only third website, not a subdirectory of either site. Select **Export snapshot** after running checks to capture session evidence. The separate `pnpm dashboard:snapshot` command exports a fresh inventory with unknown checks. Each creates a new folder in `reports/dashboard/`. Review the four files including `status.json` before transfer. There is no action token, raw command output, live polling, private source, diagram content or control endpoint in this export. It still contains sensitive version and health information.
+- **Overview:** loading or refreshing checks four fixed public routes from PHP with TLS verification. Optional five-minute checks run only in a visible tab. The last 288 samples stay in that browser; observed availability is not continuous monitoring. If checks fail, verify PHP cURL and that hPanel passes the authenticated user to PHP. Never disable the authentication check.
+- **Performance and Security:** run `pnpm dashboard:evidence --registry` in the reviewed checkout after collecting [performance reports](PERFORMANCE_MEASUREMENT.md) and scans. This queries the package registry. Review `reports/ops-evidence.json` and upload as `evidence.json` only to the protected site. Refresh after releases and audits. Lighthouse lab results are not field vitals. Missing evidence is not a pass.
+- **Usage and Advertising:** import thresholded aggregate reports or monthly CSV with header `month,currency,pageViews,impressions,clicks,earnings` (e.g. `2026-09,USD,100,80,1,3.50`). Reports and placement drafts stay in that browser. Clear them before relinquishing the profile. Do not enter secrets. Neither collection nor ad serving is enabled by a draft.
+- **Releases:** distinguish local packages from past deployment receipts in `reports/ops-deployments.json`. Refresh evidence after recording verified deployments. The console cannot publish, roll back or certify current remote file integrity.
 
-After separate authorization, confirm capacity for another isolated site. Enable HTTPS and [Hostinger directory protection](https://www.hostinger.com/support/1583470-how-to-password-protect-a-website-in-hostinger/) on the **entire** root before transferring anything. Verify unauthenticated access is denied for HTML, JSON, assets, aliases and direct file paths. Preserve the host's authentication rules. Disable caching, CDN mirroring, directory listings and indexing; require no-store and no-referrer. Confirm the authenticated timestamp and verify access denial again in a separate browser. If that isolation cannot be verified, keep the dashboard local. Never upload the operator server or credentials. Refresh by replacing the reviewed snapshot as a unit; revoke access and remove stale reports when no longer needed.
+### Provision and refresh
+
+On an empty root install `ops/hostinger/ops-locked.htaccess` as `.htaccess` before DNS. Require HTTPS, disable caching and protect **/** in hPanel. Keep the lock headers, RewriteEngine and complete provider authentication block. Replace only the temporary deny section with `ops/hostinger/ops-authenticated.inc`; it is not authentication by itself.
+
+Before and after transfer, verify anonymous HTTPS GETs receive 401 with a Basic challenge, no-store and noindex on /, index.html, console.css, console.js, insights.js, health.php and evidence.json. Expect 403 for default.php and dotfiles. If uncertain, restore the lock. Upload the reviewed assets from `ops/live/` and evidence.json, index.html last. Verify signed-in checks and timestamps, then recheck signed-out access. Never upload the local server, credentials or raw reports.

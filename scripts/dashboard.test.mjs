@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { once } from 'node:events';
-import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
+import { setTimeout as wait } from 'node:timers/promises';
 import { test } from 'node:test';
 import { pathToFileURL } from 'node:url';
-import { dashboard, packageEnvironment, probe, snapshot } from './dashboard.mjs';
+import { dashboard, packageEnvironment, probe, releaseJob, snapshot } from './dashboard.mjs';
 
 test('test and release packages pin separate origin pairs and strip provider settings', () => {
   for (const action of ['staging', 'build']) {
@@ -63,7 +65,140 @@ test('operator jobs require an exact origin, token and known action', async (t) 
   assert.equal(await post('health', { origin: 'https://ops.openmermaid.org' }), 403);
   assert.equal(await post('health', { 'x-operator-token': 'invalid' }), 403);
   assert.equal(await post('build --deploy'), 400);
+  assert.equal(await post('stage-update'), 400);
   assert.equal(await post('x'.repeat(257)), 413);
+});
+
+const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
+async function makePackage(t, mutate, legacy = false) {
+  const reports = await mkdtemp(join(tmpdir(), 'om-handoff-'));
+  t.after(() => rm(reports, { recursive: true, force: true }));
+  const paths = [
+    'openmermaid.org/index.html',
+    'openmermaid.org/.htaccess',
+    'app.openmermaid.org/.htaccess',
+    'app.openmermaid.org/editor/index.html',
+    'app.openmermaid.org/renderer/index.html',
+    'app.openmermaid.org/renderer/.htaccess',
+    'openmermaid.org/robots.txt',
+  ];
+  if (!legacy) paths.push('app.openmermaid.org/robots.txt');
+  function content(path) {
+    if (!path.endsWith('/robots.txt')) return path;
+    const policy = 'User-agent: *\nAllow: /\nDisallow: /renderer/\n';
+    return path.startsWith('app.')
+      ? policy
+      : policy + 'Sitemap: https://openmermaid.org/sitemap-index.xml\n';
+  }
+  const inventory = {
+    profile: packageEnvironment('build', {}),
+    manifestSha256: digest('source'),
+    files: paths.map((path) => ({
+      host: path.split('/')[0],
+      path: path.slice(path.indexOf('/') + 1),
+      sha256: digest(content(path)),
+    })),
+  };
+  mutate?.(inventory);
+  const raw = JSON.stringify(inventory);
+  const packageId = 'hostinger/' + digest(raw);
+  const base = join(reports, packageId);
+  for (const path of paths) {
+    await mkdir(dirname(join(base, path)), { recursive: true });
+    await writeFile(join(base, path), content(path));
+  }
+  await writeFile(join(base, 'package.json'), raw);
+  return { reports, packageId, base };
+}
+
+test('authenticated local jobs stage independent verified pairs, retaining earlier handoffs', async (t) => {
+  const { reports, packageId } = await makePackage(t);
+  const { server } = dashboard(reports);
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => server.close());
+  const origin = 'http://127.0.0.1:' + server.address().port;
+  const status = async () => (await fetch(origin + '/api/status')).json();
+  const { token, packages } = await status();
+  assert.deepEqual(packages, [packageId]);
+  for (const id of ['verify-package', 'stage-update', 'stage-rollback', 'stage-update']) {
+    const response = await fetch(origin + '/api/run', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-operator-token': token, origin },
+      body: JSON.stringify({ id, packageId }),
+    });
+    assert.equal(response.status, 202);
+    let state = await status();
+    for (let i = 0; state.running && i < 50; i++) {
+      await wait(10);
+      state = await status();
+    }
+    const check = state.checks.find((item) => item.id === id);
+    assert.equal(check.status, 'passed');
+    const result = JSON.parse(check.detail);
+    assert.equal(result.packageId, packageId);
+    assert.equal(result.files, 8);
+    if (id === 'verify-package') {
+      assert.equal(result.directory, undefined);
+      continue;
+    }
+    const handoff = join(reports, 'handoffs', basename(result.directory));
+    const receipt = JSON.parse(await readFile(join(handoff, 'receipt.json'), 'utf8'));
+    assert.equal(receipt.action, id);
+    assert.equal(receipt.packageId, packageId);
+    assert.equal(
+      await readFile(join(handoff, 'package', 'app.openmermaid.org', '.htaccess'), 'utf8'),
+      'app.openmermaid.org/.htaccess',
+    );
+  }
+  assert.equal((await readdir(join(reports, 'handoffs'))).length, 3);
+});
+
+test('never stage mismatched, unsafe or altered package files', async (t) => {
+  const legacy = await makePackage(t, undefined, true);
+  await assert.rejects(
+    releaseJob('stage-update', legacy.packageId, legacy.reports),
+    /robots policy/u,
+  );
+  for (const mutation of [
+    (data) => {
+      data.profile.PUBLIC_AD_MODE = 'agency';
+    },
+    (data) => {
+      data.files[0].path = '../index.html';
+    },
+    (data) => {
+      data.files[0].host = 'ops.openmermaid.org';
+    },
+    (data) => data.files.push(data.files[0]),
+    (data) => data.files.pop(),
+  ]) {
+    const { reports, packageId } = await makePackage(t, mutation);
+    await assert.rejects(releaseJob('stage-update', packageId, reports));
+    assert.deepEqual(await readdir(reports), ['hostinger']);
+  }
+  const { reports, packageId, base } = await makePackage(t);
+  await assert.rejects(releaseJob('stage-update', '../' + packageId, reports));
+  await assert.rejects(releaseJob('deploy', packageId, reports));
+  await writeFile(join(base, 'extra.php'), 'extra');
+  await assert.rejects(releaseJob('stage-update', packageId, reports), /Unexpected package entry/u);
+  await rm(join(base, 'extra.php'));
+  const path = join(base, 'openmermaid.org', 'index.html');
+  await writeFile(path, 'changed');
+  await assert.rejects(releaseJob('stage-rollback', packageId, reports), /File digest mismatch/u);
+  await rm(path);
+  await assert.rejects(releaseJob('stage-rollback', packageId, reports), /Missing package file/u);
+  await symlink(join(base, 'package.json'), path);
+  await assert.rejects(
+    releaseJob('stage-rollback', packageId, reports),
+    /Unexpected package entry/u,
+  );
+  await writeFile(join(base, 'package.json'), '{}');
+  await assert.rejects(
+    releaseJob('stage-update', packageId, reports),
+    /Inventory digest mismatch/u,
+  );
+  assert.deepEqual(await readdir(reports), ['hostinger']);
 });
 
 test('operator export excludes secrets, commands, paths and mutable state', async (t) => {

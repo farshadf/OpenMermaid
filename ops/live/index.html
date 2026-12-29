@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="robots" content="noindex,nofollow,noarchive" />
+    <title>Operations · Open Mermaid</title>
+    <link rel="stylesheet" href="./console.css" />
+    <script type="module" src="./console.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to dashboard</a>
+    <header>
+      <div class="bar">
+        <strong><span class="logo">OM</span> Open Mermaid</strong><span>Operations</span
+        ><span class="tag">Private</span>
+      </div>
+      <nav aria-label="Operations">
+        <a href="#overview">Overview</a><a href="#performance">Performance</a
+        ><a href="#usage">Usage</a><a href="#advertising">Advertising</a
+        ><a href="#releases">Releases</a><a href="#security">Security</a>
+      </nav>
+    </header>
+    <main id="main">
+      <div class="bar heading">
+        <h1 tabindex="-1">Overview</h1>
+        <button id="refresh">Refresh checks</button>
+      </div>
+      <p id="notice" role="status">Checking the public site and editor…</p>
+      <p id="error" role="alert"></p>
+      <div id="overview">
+        <div id="summary" class="stats"></div>
+        <section class="card">
+          <h2>Origin health</h2>
+          <div id="health"></div>
+          <p>
+            Public and editor pages should return 200. The other two paths must return 404 to keep
+            the sites separate.
+          </p>
+          <label
+            ><input type="checkbox" id="auto" /> Check every five minutes while this tab is
+            visible</label
+          >
+        </section>
+        <section class="card">
+          <h2>Recent checks</h2>
+          <div id="history"></div>
+          <p>
+            Up to 288 observations in this browser. Gaps are not counted as uptime. These are
+            sampled checks, not continuous monitoring.
+          </p>
+          <button id="clear" class="secondary">Clear check history</button>
+        </section>
+        <section class="card">
+          <h2>Alerts</h2>
+          <div id="alerts"></div>
+        </section>
+      </div>
+      <div id="performance" hidden></div>
+      <div id="usage" hidden></div>
+      <div id="advertising" hidden></div>
+      <div id="releases" hidden></div>
+      <div id="security" hidden></div>
+      <footer id="stamp"></footer>
+    </main>
+  </body>
+</html>
