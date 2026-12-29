@@ -167,7 +167,8 @@ test('a rejected example module is retried without losing the selected draft', a
 });
 
 function rejectWrites() {
-  IDBDatabase.prototype.transaction = new Proxy(IDBDatabase.prototype.transaction, {
+  const original = Reflect.get(IDBDatabase.prototype, 'transaction');
+  IDBDatabase.prototype.transaction = new Proxy(original, {
     apply(target, database: IDBDatabase, args: Parameters<IDBDatabase['transaction']>) {
       if (database.name === 'openmermaid' && args[1] === 'readwrite')
         throw new DOMException('Full', 'QuotaExceededError');
