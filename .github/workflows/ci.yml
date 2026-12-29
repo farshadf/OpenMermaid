@@ -411,7 +411,7 @@ jobs:
           upload-release-assets: false
 
       - name: Scan static application image for high-severity vulnerabilities
-        uses: anchore/scan-action@e1165082ffb1fe366ebaf02d8526e7c4989ea9d2 # v7.4.0
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
         with:
           image: ${{ steps.deployed.outputs.image }}
           fail-build: true
@@ -475,7 +475,7 @@ jobs:
           upload-release-assets: false
 
       - name: Scan collector image for high-severity vulnerabilities
-        uses: anchore/scan-action@e1165082ffb1fe366ebaf02d8526e7c4989ea9d2 # v7.4.0
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
         with:
           image: ${{ steps.collector.outputs.image }}
           fail-build: true
