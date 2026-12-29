@@ -58,8 +58,8 @@ export const prerender = true;
         inset-block-start: 0;
         inset-inline-start: 0;
         inline-size: max-content;
+        /* Permanent will-change: transform blurs scaled SVG text in Chromium. */
         transform-origin: 0 0;
-        will-change: transform;
       }
 
       .renderer-scene svg {
