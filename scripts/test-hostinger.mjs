@@ -7,13 +7,16 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
-import { packageHostinger } from './package-hostinger.mjs';
+import {
+  packageHostinger,
+  publicHost as pub,
+  editorHost as app,
+  staging,
+} from './package-hostinger.mjs';
 
 const scratch = await mkdtemp(join(tmpdir(), 'om-hostinger-'));
 const source = join(scratch, 'dist');
 const output = join(scratch, 'reports');
-const pub = 'openmermaid.org';
-const app = 'app.openmermaid.org';
 const pack = () => packageHostinger(source, output);
 const manifest = () =>
   execFileSync(process.execPath, [
@@ -43,7 +46,7 @@ try {
   await assert.rejects(pack, /Existing package differs/u);
   const index = join(source, 'index.html');
   const original = await readFile(index, 'utf8');
-  await writeFile(index, original.replaceAll('https://openmermaid.org', 'https://example.invalid'));
+  await writeFile(index, original.replaceAll('https://' + pub, 'https://example.invalid'));
   await assert.rejects(pack, /dist-manifest/u);
   manifest();
   await assert.rejects(pack, /Wrong canonical origin/u);
@@ -57,6 +60,7 @@ try {
   for (const [name, value] of Object.entries({
     PUBLIC_SITE_URL: 'https://example.invalid',
     PUBLIC_EDITOR_ORIGIN: 'https://example.invalid',
+    PUBLIC_INDEX_SITE: String(staging),
     PUBLIC_AD_MODE: 'agency',
     PUBLIC_TELEMETRY_MODE: 'aggregate',
   })) {
@@ -161,15 +165,16 @@ async function smokeApache(result, files) {
       }
     }
     assert.equal(server.exitCode, null);
-    assert.match(
-      request(pub, '/guides/?a=1', 308, false),
-      /Location: https:\/\/openmermaid\.org\/guides\/\?a=1/iu,
+    const location = (headers) => headers.match(/^Location: (.+)$/imu)?.[1].trim();
+    assert.equal(
+      location(request(pub, '/guides/?a=1', 308, false)),
+      'https://' + pub + '/guides/?a=1',
     );
-    assert.match(
-      request(pub, '/editor/?template=gantt', 307),
-      /Location: https:\/\/app\.openmermaid\.org\/editor\/\?template=gantt/iu,
+    assert.equal(
+      location(request(pub, '/editor/?template=gantt', 307)),
+      'https://' + app + '/editor/?template=gantt',
     );
-    assert.match(request(app, '/', 307), /Location: https:\/\/app\.openmermaid\.org\/editor\//iu);
+    assert.equal(location(request(app, '/', 307)), 'https://' + app + '/editor/');
     for (const host of [pub, app]) {
       for (const route of [
         '/missing/',
@@ -179,6 +184,7 @@ async function smokeApache(result, files) {
       ])
         request(host, route, 404);
       const home = request(host, host === pub ? '/' : '/editor/', 200);
+      if (staging) assert.match(home, /X-Robots-Tag: noindex, nofollow, noarchive/iu);
       assert.match(home, /Cross-Origin-Resource-Policy: same-origin/iu);
       assert.match(home, /must-revalidate/iu);
       assert.match(home, /Strict-Transport-Security: max-age=31536000/iu);

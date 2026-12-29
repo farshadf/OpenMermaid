@@ -5,12 +5,13 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const project = fileURLToPath(new URL('../', import.meta.url));
-const publicHost = 'openmermaid.org';
-const editorHost = 'app.openmermaid.org';
+export const staging = process.env.PUBLIC_SITE_URL === 'https://test.openmermaid.org';
+export const publicHost = staging ? 'test.openmermaid.org' : 'openmermaid.org';
+export const editorHost = staging ? 'app-test.openmermaid.org' : 'app.openmermaid.org';
 const profile = {
   PUBLIC_SITE_URL: 'https://' + publicHost,
   PUBLIC_EDITOR_ORIGIN: 'https://' + editorHost,
-  PUBLIC_INDEX_SITE: 'true',
+  PUBLIC_INDEX_SITE: String(!staging),
   PUBLIC_AD_MODE: 'off',
   PUBLIC_TELEMETRY_MODE: 'off',
 };
@@ -80,9 +81,9 @@ function checkPage(name, source) {
     throw new Error('Editor link is not isolated.');
   if (
     (name === 'index.html' || name === 'editor/index.html') &&
-    !source.includes('name="robots" content="index,')
+    !source.includes(staging ? 'name="robots" content="noindex,' : 'name="robots" content="index,')
   )
-    throw new Error('Not an indexed release.');
+    throw new Error('Indexing policy does not match the target.');
 }
 
 const publicFiles = new Set([
@@ -146,7 +147,10 @@ async function split(root, records) {
     template
       .replace('@HOST@', host.replaceAll('.', '\\.'))
       .replace('@ORIGIN@', host)
-      .replace('@ENTRY@', entry);
+      .replace(
+        '@ENTRY@',
+        entry + (staging ? '\nHeader always set X-Robots-Tag "noindex, nofollow, noarchive"' : ''),
+      );
   content.set(
     '.htaccess',
     rules(publicHost, 'RewriteRule ^(editor(?:/.*)?)$ https://' + editorHost + '/$1 [R=307,L]'),
@@ -160,7 +164,9 @@ async function split(root, records) {
   editor.set('renderer/assets/.htaccess', immutable);
   editor.set(
     '404.html',
-    '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; base-uri \'none\'"><title>Page not found | Open Mermaid</title><h1>Page not found</h1><a href="/editor/">Open the editor</a> · <a href="https://openmermaid.org/">Open Mermaid home</a></html>\n',
+    '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; base-uri \'none\'"><title>Page not found | Open Mermaid</title><h1>Page not found</h1><a href="/editor/">Open the editor</a> · <a href="https://' +
+      publicHost +
+      '/">Open Mermaid home</a></html>\n',
   );
   return new Map([
     [publicHost, content],
@@ -227,5 +233,10 @@ export async function packageHostinger(root, reports) {
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   if (process.argv.length !== 2) throw new Error('Usage: node scripts/package-hostinger.mjs');
-  console.log(await packageHostinger(join(project, 'dist'), join(project, 'reports/hostinger')));
+  console.log(
+    await packageHostinger(
+      join(project, 'dist'),
+      join(project, staging ? 'reports/staging' : 'reports/hostinger'),
+    ),
+  );
 }
