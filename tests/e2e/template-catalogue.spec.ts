@@ -1,4 +1,18 @@
 import { expect, test } from '@playwright/test';
+import { diagramTemplates } from '../../src/data/templates';
+
+const expectedTiles = diagramTemplates
+  .map(({ slug }) => `${slug}:/examples/templates/${slug}.svg`)
+  .sort();
+
+function tileUrls(cards: Element[]) {
+  return cards
+    .map(
+      (card) =>
+        `${card.getAttribute('data-slug') ?? ''}:${card.querySelector('img')?.getAttribute('src') ?? ''}`,
+    )
+    .sort();
+}
 
 test('catalogue remains complete and hides inert controls without JavaScript', async ({
   browser,
@@ -12,6 +26,7 @@ test('catalogue remains complete and hides inert controls without JavaScript', a
   try {
     await page.goto('/templates/');
     await expect(page.locator('[data-template-card]')).toHaveCount(40);
+    expect(await page.locator('[data-template-card]').evaluateAll(tileUrls)).toEqual(expectedTiles);
     await expect(page.locator('[data-template-controls]')).toBeHidden();
     await expect(page.locator('noscript .callout')).toContainText(
       'The complete 40-template catalogue',
@@ -24,6 +39,9 @@ test('catalogue remains complete and hides inert controls without JavaScript', a
 for (const colorScheme of ['light', 'dark'] as const) {
   test(`recipe thumbnails match their own source in ${colorScheme} mode`, async ({ page }) => {
     await page.emulateMedia({ colorScheme });
+    await page.goto('/templates/?group=maturity&sort=name');
+    await expect(page.getByLabel('Group by')).toHaveValue('maturity');
+    expect(await page.locator('[data-template-card]').evaluateAll(tileUrls)).toEqual(expectedTiles);
     await page.goto('/templates/?kind=recipe&sort=name&group=kind');
     await expect(page.locator('[data-template-card]')).toHaveCount(6);
     for (const slug of ['release-gantt-recipe', 'oauth-code-recipe', 'order-schema-recipe']) {
@@ -32,6 +50,11 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await thumbnail.scrollIntoViewIfNeeded();
       await thumbnail.evaluate(async (img: HTMLImageElement) => img.decode());
       await expect(thumbnail).toBeVisible();
+      if (process.env.OPEN_MERMAID_CAPTURE_CATALOGUE === 'true') {
+        await page.locator(`[data-slug="${slug}"]`).screenshot({
+          path: `output/playwright/${slug}-${colorScheme}.png`,
+        });
+      }
     }
   });
 }
@@ -140,6 +163,8 @@ test('fresh aggregate lower bounds unlock usage labels and Most reported sorting
   page,
 }) => {
   await page.goto('/templates/');
+  const focused = page.locator('[data-slug="sequence-starter"] h3 a');
+  await focused.focus();
   const generatedAt = new Date().toISOString();
   await page.evaluate(
     ({ eventName, snapshot }) => {
@@ -158,6 +183,7 @@ test('fresh aggregate lower bounds unlock usage labels and Most reported sorting
   );
 
   await expect(page.getByRole('option', { name: 'Most reported' })).toHaveCount(1);
+  await expect(focused).toBeFocused();
   await expect(page.locator('[data-slug="flowchart-starter"] [data-template-usage]')).toHaveText(
     '120+ reported uses',
   );
@@ -171,6 +197,27 @@ test('fresh aggregate lower bounds unlock usage labels and Most reported sorting
   await expect(page.locator('[data-template-usage-note]')).toContainText(
     'rounded lower bounds from opted-in reports',
   );
+});
+
+test('keyboard filtering and reset work at 320 CSS pixels with forced colors', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName !== 'chromium', 'Forced colors are checked once per build');
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce', colorScheme: 'dark' });
+  await page.goto('/templates/');
+  const query = page.getByLabel('Search the catalogue');
+  await query.focus();
+  await page.keyboard.type('oauth');
+  await expect(page.locator('[data-template-card]')).toHaveCount(1);
+  await page.keyboard.press('Tab');
+  await expect(page.locator('input[name="category"]').first()).toBeFocused();
+  const reset = page.getByRole('button', { name: 'Clear all', exact: true });
+  await reset.press('Enter');
+  await expect(query).toBeFocused();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  expect(await page.locator('[data-template-card]').evaluateAll(tileUrls)).toEqual(expectedTiles);
 });
 
 test('a requested popularity sort activates only after a fresh snapshot arrives', async ({

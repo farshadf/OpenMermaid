@@ -1,7 +1,42 @@
 import { expect, test } from '@playwright/test';
 import { tools } from '../../src/data/tools';
+import AxeBuilder from '@axe-core/playwright';
 
 const source = 'flowchart LR\n  A["Café"] --> B["東京"]';
+
+test('cleaner keeps keyboard users in control through review and cancellation', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName !== 'chromium', 'One axe scan for the shared tool dialog');
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.goto('/editor/?tool=clean');
+  const dialog = page.getByRole('dialog', { name: 'Mermaid source cleaner' });
+  const paste = dialog.getByLabel('Pasted source');
+  const draft = await page.getByLabel('Mermaid diagram source').inputValue();
+  await paste.fill(['```mermaid', '%% keep my comment', source, '```'].join('\n'));
+  await page.keyboard.press('Tab');
+  await expect(dialog.getByRole('button', { name: 'Preview changes' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(dialog.getByLabel('Proposed source')).toHaveValue('%% keep my comment\n' + source);
+  await expect(dialog.getByLabel('Proposed source')).toBeFocused();
+  expect(await dialog.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
+  const result = await new AxeBuilder({ page }).exclude('iframe').analyze();
+  expect(
+    result.violations.filter(({ impact }) => impact === 'serious' || impact === 'critical'),
+  ).toEqual([]);
+  await page.keyboard.press('Tab');
+  await expect(dialog.getByRole('button', { name: 'Apply cleanup' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(dialog.getByRole('button', { name: 'Open new draft and validate' })).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(dialog.getByRole('button', { name: 'Undo cleanup' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(dialog.getByRole('button', { name: 'Preview changes' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(page.getByLabel('Mermaid diagram source')).toHaveValue(draft);
+});
 
 for (const tool of tools) {
   test(`${tool.id} uses a separate draft and requires explicit changes`, async ({ page }) => {
