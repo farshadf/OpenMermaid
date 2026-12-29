@@ -1,4 +1,5 @@
 import { isApprovedDetail } from '../src/lib/advertising/contracts.ts';
+import { diagramTemplates } from '../src/data/templates.ts';
 import { access, readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 
@@ -376,17 +377,17 @@ try {
   const itemList = collection?.mainEntity;
   if (
     itemList?.['@type'] !== 'ItemList' ||
-    itemList.numberOfItems !== 40 ||
+    itemList.numberOfItems !== diagramTemplates.length ||
     !Array.isArray(itemList.itemListElement) ||
-    itemList.itemListElement.length !== 40
+    itemList.itemListElement.length !== diagramTemplates.length
   ) {
-    errors.push('Template catalogue structured data must describe its complete 40-item list.');
+    errors.push('Template catalogue structured data must describe every maintained template.');
   }
   const thumbnails = [...catalogue.matchAll(/<img\b[^>]*>/gu)].filter((match) =>
     /src="\/examples\/templates\/[^"]+\.svg"/u.test(match[0]),
   );
   if (
-    thumbnails.length !== 40 ||
+    thumbnails.length !== diagramTemplates.length ||
     thumbnails.some(
       ([markup]) =>
         !/\balt=""/u.test(markup) ||
@@ -394,7 +395,7 @@ try {
         !/\bdecoding="async"/u.test(markup),
     )
   ) {
-    errors.push('Template catalogue must expose 40 lazy, decorative SVG thumbnails.');
+    errors.push('Template catalogue must expose one lazy, decorative SVG thumbnail per template.');
   }
 } catch (error) {
   errors.push(`Template catalogue metadata could not be inspected: ${String(error)}`);

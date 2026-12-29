@@ -28,6 +28,13 @@ for (const example of examples) {
   if (!contents.startsWith(expectedHeader)) {
     throw new Error(`${example.relativePath} is stale; run pnpm examples:generate.`);
   }
+  if (process.argv.includes('--built')) {
+    const published = await readFile(
+      resolve(workspace, 'dist', example.relativePath.slice('public/'.length)),
+      'utf8',
+    );
+    if (published !== contents) throw new Error(`Published asset differs: ${example.relativePath}`);
+  }
   const name = `${sourceDigest(example.source)}.svg`;
   if (!editorAssets.has(name)) editorAssets.set(name, contents);
   if (!/<svg\b/iu.test(contents) || !/<\/svg>/iu.test(contents)) {

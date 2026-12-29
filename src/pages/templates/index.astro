@@ -83,19 +83,14 @@ const jsonLd = {
   <div class="shell template-catalogue" data-template-catalogue>
     <Breadcrumbs items={breadcrumbs} />
     <header class="page-hero page-hero--compact">
-      <p class="eyebrow">A complete, maintained catalogue</p>
+      <p class="eyebrow">Template catalogue</p>
       <h1>Mermaid diagram templates</h1>
       <p class="lede">
-        Find the right starting point by task, diagram maturity, or template kind. Every card
-        includes a source-faithful thumbnail generated and sanitized at release time.
+        Search by task or diagram type. Open a template to inspect the source and edit a copy.
       </p>
       <p class="filter-note">
-        {diagramTemplates.length} templates cover every diagram family in the pinned Mermaid release:{
-          ' '
-        }
-        {stableTemplates.length} stable templates and {
-          diagramTemplates.length - stableTemplates.length
-        } clearly labeled early-maturity templates.
+        {diagramTemplates.length} templates, including {stableTemplates.length} with stable syntax. Beta
+        and experimental syntax may change with Mermaid updates.
       </p>
     </header>
 

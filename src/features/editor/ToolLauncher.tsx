@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 import { MAX_DOCUMENT_SOURCE_LENGTH } from '@lib/documents';
 import { normalizeMermaidSource, type NormalizedMermaidSource } from '@lib/import-export';
@@ -17,6 +17,18 @@ export function ToolLauncher({ tool, onCreate, onClose }: ToolLauncherProps) {
   const [original, setOriginal] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const proposalField = useRef<HTMLTextAreaElement>(null);
+  const reviewButton = useRef<HTMLButtonElement>(null);
+  const openButton = useRef<HTMLButtonElement>(null);
+  const restoring = useRef(false);
+  // Each cleanup decision replaces its triggering button. Keep keyboard focus
+  // within the next step without focusing an editable mobile field.
+  useLayoutEffect(() => {
+    if (proposed?.report.changed) proposalField.current?.focus();
+    else if (original !== undefined || proposed) openButton.current?.focus();
+    else if (restoring.current) reviewButton.current?.focus();
+    restoring.current = false;
+  }, [proposed, original]);
   const info = tools.find(({ id }) => id === tool);
   if (!info) return null;
   const clean = tool === 'clean';
@@ -78,7 +90,13 @@ export function ToolLauncher({ tool, onCreate, onClose }: ToolLauncherProps) {
             <>
               <label class="dialog-field">
                 Proposed source
-                <textarea class="text-input" rows={6} value={proposed.source} readOnly />
+                <textarea
+                  ref={proposalField}
+                  class="text-input"
+                  rows={6}
+                  value={proposed.source}
+                  readOnly
+                />
               </label>
               <p class="dialog-copy">
                 Changes:{' '}
@@ -103,7 +121,12 @@ export function ToolLauncher({ tool, onCreate, onClose }: ToolLauncherProps) {
         </p>
       )}
       {clean && !proposed && original === undefined && (
-        <button class="button button--primary" disabled={!source.trim()} onClick={review}>
+        <button
+          ref={reviewButton}
+          class="button button--primary"
+          disabled={!source.trim()}
+          onClick={review}
+        >
           Preview changes
         </button>
       )}
@@ -120,13 +143,21 @@ export function ToolLauncher({ tool, onCreate, onClose }: ToolLauncherProps) {
         </button>
       )}
       {original !== undefined && (
-        <button class="button" disabled={busy} onClick={() => replace(original)}>
+        <button
+          class="button"
+          disabled={busy}
+          onClick={() => {
+            restoring.current = true;
+            replace(original);
+          }}
+        >
           Undo cleanup
         </button>
       )}
       {(!clean || reviewed || original !== undefined) && (
         <button
           class="button button--primary"
+          ref={openButton}
           disabled={!canOpen || busy}
           onClick={() => void openDraft()}
         >
