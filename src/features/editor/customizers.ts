@@ -44,7 +44,7 @@ const registry: {
     load: async () => (await import('./IdentitySessions')).SignInArchitectureSession,
   },
   'session-lifecycle': {
-    version: 1,
+    version: 2,
     load: async () => (await import('./IdentitySessions')).SessionLifecycleSession,
   },
   'purchase-approval': {

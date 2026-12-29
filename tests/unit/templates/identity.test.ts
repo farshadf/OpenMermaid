@@ -210,9 +210,10 @@ describe('session lifetime', () => {
           'Active --> Expired: 45 minutes ' + (renewal ? 'without renewal' : 'elapsed'),
         );
         expect(source).toContain('Expired --> SignedOut: request new sign-in');
-        expect(source.match(/.+ --> Active:.+/gu)).toEqual([
+        expect(source.includes('Active --> ResetTimer: renew before expiry')).toBe(renewal);
+        expect(source.match(/^ +\w+ --> Active\b.*$/gmu)).toEqual([
           '  SignedOut --> Active: sign in',
-          ...(renewal ? ['  Active --> Active: renew before expiry'] : []),
+          ...(renewal ? ['  ResetTimer --> Active'] : []),
         ]);
         await parses(source);
       });

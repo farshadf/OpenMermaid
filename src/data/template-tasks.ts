@@ -358,10 +358,15 @@ export const taskMetadata = {
     industryIds: ['operations', 'security'],
     collectionIds: ['incident'],
     difficulty: 'beginner',
-    aliases: ['incident response', 'severity assessment', 'alert escalation'],
+    aliases: [
+      'incident response',
+      'severity assessment',
+      'alert escalation',
+      'who owns an incident',
+    ],
     relatedSlugs: ['ishikawa-starter', 'swimlane-starter'],
     exercise:
-      'Set the first responder to Support and enable escalation. Only unresolved low-impact alerts should reach the incident lead.',
+      'Set the first responder to Support and enable escalation. High-impact incidents still page the lead directly. Low-impact incidents reach the lead only if Support cannot resolve them.',
     tradeoff: 'The chart assigns the first response but does not diagnose the cause.',
   },
   'api-retry-recipe': {
@@ -375,7 +380,7 @@ export const taskMetadata = {
     industryIds: ['software', 'operations'],
     collectionIds: ['systems', 'incident'],
     difficulty: 'intermediate',
-    aliases: ['API retry', 'retry with backoff', 'temporary failure'],
+    aliases: ['API retry', 'retry with backoff', 'temporary failure', 'retry policy'],
     relatedSlugs: ['sequence-starter', 'incident-triage-recipe'],
     exercise:
       'Set maximum attempts to two. The second wait disappears. Count the first request and one retry, then trace where a second failure ends.',
@@ -393,8 +398,8 @@ export const taskMetadata = {
     industryIds: ['software', 'operations'],
     collectionIds: ['release'],
     difficulty: 'intermediate',
-    aliases: ['release approval', 'go no go', 'rollback plan', 'deployment gates'],
-    relatedSlugs: ['release-gantt-recipe', 'flowchart-starter'],
+    aliases: ['release approval', 'go no go', 'release readiness', 'deployment gates'],
+    relatedSlugs: ['release-gantt-recipe', 'rollback-decision', 'flowchart-starter'],
     exercise:
       'Choose Automated tests, then Stop this release. A failed check now ends the release instead of sending the build back to Candidate.',
     tradeoff: 'Release states do not predict a launch date.',
@@ -596,7 +601,13 @@ export const taskMetadata = {
     industryIds: ['security', 'software'],
     collectionIds: ['authentication', 'systems'],
     difficulty: 'intermediate',
-    aliases: ['OAuth code exchange', 'PKCE flow', 'sign in with OAuth', 'authorization denied'],
+    aliases: [
+      'OAuth code exchange',
+      'PKCE flow',
+      'sign in with OAuth',
+      'authorization denied',
+      'who sends the code',
+    ],
     relatedSlugs: ['sign-in-sequence', 'sign-in-architecture', 'sequence-starter'],
     exercise:
       'Enable Show denied authorization. Follow the denial branch back to the client. Only the approval branch should contain a code exchange and an access token.',
@@ -614,7 +625,13 @@ export const taskMetadata = {
     industryIds: ['commerce', 'software'],
     collectionIds: ['data'],
     difficulty: 'intermediate',
-    aliases: ['order items', 'line items', 'many to many', 'shopping cart schema'],
+    aliases: [
+      'order items',
+      'line items',
+      'many to many',
+      'shopping cart schema',
+      'customer orders',
+    ],
     relatedSlugs: ['er-starter', 'class-starter'],
     exercise:
       'Allow empty draft orders. The line end changes from |{ to o{. Enable repeated products and check that line number replaces product ID in the key.',
@@ -637,6 +654,9 @@ export const taskMetadata = {
       'how users log into my application',
       'two factor authentication',
       'login sequence',
+      'sign-in sequence',
+      'sign-in messages',
+      'a user signs in',
     ],
     relatedSlugs: ['sign-in-decisions', 'oauth-code-recipe', 'session-lifecycle'],
     exercise:
@@ -654,7 +674,15 @@ export const taskMetadata = {
     industryIds: ['software', 'security', 'design'],
     collectionIds: ['authentication', 'experience'],
     difficulty: 'beginner',
-    aliases: ['sign in', 'failed login', 'login flowchart', 'forgot password', 'retry limit'],
+    aliases: [
+      'sign in',
+      'failed login',
+      'login flowchart',
+      'forgot password',
+      'retry limit',
+      'login failure',
+      'sign-in errors',
+    ],
     relatedSlugs: ['sign-in-sequence', 'session-lifecycle', 'flowchart-starter'],
     exercise:
       'Turn off Offer account recovery. The second failure now ends at Access denied. Check that the first failure still offers another attempt.',
@@ -679,7 +707,7 @@ export const taskMetadata = {
   },
   'session-lifecycle': {
     customizerId: 'session-lifecycle',
-    customizerVersion: 1,
+    customizerVersion: 2,
     question: 'When does a signed-in user lose access?',
     objectiveIds: ['process', 'decisions'],
     scenarioIds: ['sign-in'],
@@ -688,10 +716,17 @@ export const taskMetadata = {
     industryIds: ['software', 'security', 'design'],
     collectionIds: ['authentication', 'experience'],
     difficulty: 'intermediate',
-    aliases: ['session expiry', 'idle timeout', 'sign out', 'login states', 'end access'],
+    aliases: [
+      'session expiry',
+      'idle timeout',
+      'sign out',
+      'login states',
+      'end access',
+      'session lifetime',
+    ],
     relatedSlugs: ['sign-in-decisions', 'sign-in-sequence', 'state-starter'],
     exercise:
-      'Set the session length to 15 minutes and turn off renewal. The loop on Active disappears. Sign-out can still end the session before the timer runs out.',
+      'Set the session length to 15 minutes and turn off renewal. The ResetTimer step disappears. Sign-out can still end the session before the timer runs out.',
     tradeoff: 'This view starts with a sign-in event. It does not detail the checks behind it.',
   },
   'purchase-approval': {
@@ -705,7 +740,14 @@ export const taskMetadata = {
     industryIds: ['business', 'commerce'],
     collectionIds: ['business'],
     difficulty: 'beginner',
-    aliases: ['approval workflow', 'purchase approval', 'expense approval', 'spending threshold'],
+    aliases: [
+      'approval workflow',
+      'purchase approval',
+      'expense approval',
+      'spending threshold',
+      'purchase request',
+      'who approves a purchase',
+    ],
     relatedSlugs: ['refund-decision', 'release-gate-recipe', 'flowchart-starter'],
     exercise:
       'Change the purchase amount to 499, then 501. The request label changes but the threshold stays at 500. Only the second request needs Finance after the manager agrees.',
@@ -756,7 +798,13 @@ export const taskMetadata = {
     industryIds: ['commerce', 'business'],
     collectionIds: ['business'],
     difficulty: 'intermediate',
-    aliases: ['refund decision', 'refund eligibility', 'return policy', 'refund deadline'],
+    aliases: [
+      'refund decision',
+      'refund eligibility',
+      'return policy',
+      'refund deadline',
+      'return or refund',
+    ],
     relatedSlugs: ['purchase-approval', 'support-routing', 'order-schema-recipe'],
     exercise:
       'Move the request to March 15. The deadline stays March 14. Move it back to March 14 and select Excluded item. This time the first check rules it out before the date matters.',
@@ -813,7 +861,14 @@ export const taskMetadata = {
     industryIds: ['operations', 'software'],
     collectionIds: ['delivery', 'incident'],
     difficulty: 'intermediate',
-    aliases: ['verify recovery', 'rollback procedure', 'failed restore', 'service recovery'],
+    aliases: [
+      'rollback',
+      'rollback plan',
+      'verify recovery',
+      'rollback procedure',
+      'failed restore',
+      'service recovery',
+    ],
     relatedSlugs: ['deployment-pipeline', 'incident-triage-recipe', 'release-gate-recipe'],
     exercise:
       'Set Recovery check to Test checkout and Escalation owner to Store lead. Both failure arrows now lead to Store lead. Only a working checkout confirms recovery.',

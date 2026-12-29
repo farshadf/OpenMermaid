@@ -134,7 +134,7 @@ export const customizerVersions = {
   'sign-in-sequence': 1,
   'sign-in-decisions': 1,
   'sign-in-architecture': 1,
-  'session-lifecycle': 1,
+  'session-lifecycle': 2,
   'purchase-approval': 1,
   'employee-onboarding': 1,
   'support-routing': 1,

@@ -1283,12 +1283,13 @@ Editor,Share,30`,
     source: `stateDiagram-v2
   [*] --> SignedOut
   SignedOut --> Active: sign in
-  Active --> Active: renew before expiry
+  Active --> ResetTimer: renew before expiry
+  ResetTimer --> Active
   Active --> Expired: 30 minutes without renewal
   Expired --> SignedOut: request new sign-in
   Active --> SignedOut: sign out`,
     sourceDescription:
-      'Renewal keeps the session active. Without renewal it expires after 30 minutes. Sign-out ends it immediately. Both routes require another sign-in to return to Active.',
+      'Renewal resets the timer and returns to Active. Without renewal the session expires after 30 minutes. Sign-out ends it immediately. Both routes require another sign-in to return to Active.',
     commonErrors: [
       'An arrow from Expired to Active labeled renew would allow a late renewal in this model.',
       'Keep sign-out separate from expiry. One follows a user action and the other follows a timer.',

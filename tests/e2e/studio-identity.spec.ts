@@ -1,5 +1,32 @@
-import { expect } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { testGuidedScenarios } from './fixtures/guided-scenario';
+
+test('session renewal and expiry labels stay separate at the default and both time limits', async ({
+  page,
+}) => {
+  await page.goto('/editor/?customize=session-lifecycle');
+  const form = page.locator('dialog.guided');
+  const preview = form.getByRole('tab', { name: 'Preview' });
+  const labels = form
+    .frameLocator('iframe.preview-frame')
+    .locator('[data-renderer-scene] g.edgeLabel');
+  const renew = labels.filter({ hasText: 'renew before expiry' });
+  for (const minutes of ['30', '1', '1440']) {
+    if (minutes !== '30') await form.locator('#guided-minutes').fill(minutes);
+    if (await preview.isVisible()) await preview.click();
+    const expires = labels.filter({ hasText: minutes + ' minute' });
+    await expect(expires).toBeVisible({ timeout: 15000 });
+    await expect(renew).toBeVisible();
+    const a = await renew.boundingBox();
+    const b = await expires.boundingBox();
+    if (!a || !b) throw Error('Missing session transition labels');
+    expect(
+      a.x + a.width < b.x || b.x + b.width < a.x || a.y + a.height < b.y || b.y + b.height < a.y,
+      'Overlapping renewal and expiry at ' + minutes + ' min',
+    ).toBe(true);
+    if (await preview.isVisible()) await form.getByRole('tab', { name: 'Customize' }).click();
+  }
+});
 
 testGuidedScenarios([
   {
@@ -82,6 +109,7 @@ testGuidedScenarios([
     rendered: '45 minutes elapsed',
     check(source) {
       expect(source).toContain('Active --> Expired: 45 minutes elapsed');
+      expect(source).not.toContain('ResetTimer');
       expect(source).toContain('Active --> SignedOut: sign out');
       expect(source).toContain('Expired --> SignedOut: request new sign-in');
       expect(source.match(/^ *\w+ --> Active:.*$/gmu)).toEqual(['  SignedOut --> Active: sign in']);

@@ -27,6 +27,23 @@ test('catalogue remains complete and hides inert controls without JavaScript', a
   const page = await context.newPage();
   try {
     await page.goto('/templates/');
+    const navigation = page.getByRole('navigation', { name: 'Primary navigation' });
+    const links = navigation.getByRole('link');
+    await expect(links).toHaveCount(6);
+    for (const width of [320, 390, 576, 577, 768, 769]) {
+      await page.setViewportSize({ width, height: 740 });
+      const bounds = await links.evaluateAll((elements) =>
+        elements.map((element) => {
+          const { left, right, width, height } = element.getBoundingClientRect();
+          return { left, right, width, height };
+        }),
+      );
+      for (const box of bounds) {
+        expect(box.left).toBeGreaterThanOrEqual(0);
+        expect(box.right).toBeLessThanOrEqual(width);
+        expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+      }
+    }
     await expect(page.locator('[data-template-card]')).toHaveCount(templateSlugs.length);
     expect(await page.locator('[data-template-card]').evaluateAll(tileUrls)).toEqual(expectedTiles);
     await expect(page.locator('[data-template-controls]')).toBeHidden();
@@ -166,6 +183,10 @@ test('automatic grouping keeps search order identical to the editor picker', asy
     'approval workflow',
     'employee onboarding',
     'customer journey',
+    'a purchase request',
+    'sign-in sequence',
+    'rollback plan',
+    'login failure',
     'C4',
     'résumé absent',
   ]) {
@@ -179,6 +200,10 @@ test('automatic grouping keeps search order identical to the editor picker', asy
     if (value === 'API retry') expect(ordered[0]).toBe('api-retry-recipe');
     if (value === 'approval workflow') expect(ordered[0]).toBe('purchase-approval');
     if (value === 'customer journey') expect(ordered[0]).toBe('customer-journey');
+    if (value === 'a purchase request') expect(ordered[0]).toBe('purchase-approval');
+    if (value === 'sign-in sequence') expect(ordered[0]).toBe('sign-in-sequence');
+    if (value === 'rollback plan') expect(ordered[0]).toBe('rollback-decision');
+    if (value === 'login failure') expect(ordered[0]).toBe('sign-in-decisions');
     if (value === 'Relese schedule') expect(ordered[0]).toBe('release-gantt-recipe');
     if (value === 'résumé absent') expect(ordered).toEqual([]);
   }

@@ -263,7 +263,9 @@ export function generateSession(input: unknown): Result<SessionFields> {
       'stateDiagram-v2',
       '  [*] --> SignedOut',
       '  SignedOut --> Active: sign in',
-      ...(renewal ? ['  Active --> Active: renew before expiry'] : []),
+      ...(renewal
+        ? ['  Active --> ResetTimer: renew before expiry', '  ResetTimer --> Active']
+        : []),
       '  Active --> Expired: ' + duration + (renewal ? ' without renewal' : ' elapsed'),
       '  Expired --> SignedOut: request new sign-in',
       ...(signOut ? ['  Active --> SignedOut: sign out'] : []),

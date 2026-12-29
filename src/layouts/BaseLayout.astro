@@ -806,12 +806,10 @@ const aggregateTelemetryRoute =
 
     .site-header nav {
       inline-size: 100%;
-      overflow-x: auto;
-      overscroll-behavior-inline: contain;
     }
 
     .primary-nav {
-      inline-size: max-content;
+      flex-wrap: wrap;
     }
 
     .article-layout,
@@ -824,14 +822,36 @@ const aggregateTelemetryRoute =
     }
   }
 
-  @media (max-width: 25rem) {
-    .shell {
-      inline-size: min(100% - 1.25rem, var(--shell));
+  @media (max-width: 36rem) {
+    .site-header__inner {
+      gap: var(--space-1);
+      padding-block: 0.5rem;
+    }
+
+    .primary-nav {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.125rem;
     }
 
     .primary-nav a {
-      padding-inline: 0.55rem;
-      font-size: 0.9rem;
+      display: grid;
+      place-items: center;
+      padding: 0.25rem;
+      font-size: 0.875rem;
+      letter-spacing: normal;
+      text-transform: none;
+    }
+
+    .primary-nav a:focus-visible {
+      outline-color: var(--color-arc);
+      outline-offset: -0.2rem;
+    }
+  }
+
+  @media (max-width: 25rem) {
+    .shell {
+      inline-size: min(100% - 1.25rem, var(--shell));
     }
 
     .button-row > * {

@@ -2,7 +2,9 @@ import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { expect, it, afterEach, vi } from 'vitest';
 import { editorExamples, pickerItems } from '../../../src/lib/site/editor-examples';
-import { searchTemplates } from '../../../src/lib/templates/search';
+import type { customizerVersions } from '../../../src/data/template-taxonomy';
+import reference from '../../fixtures/v2-examples.json';
+import { normalizeCatalogueText, searchTemplates } from '../../../src/lib/templates/search';
 import {
   readLists,
   rememberTemplate,
@@ -31,56 +33,63 @@ it('projects only the discovery fields and binds each picker thumbnail to the ex
   }
 });
 
+// These queries are independent of catalogue copy. Every new guided task
+// needs two distinct ways to find it without knowing a Mermaid directive.
+const guidedQueries = {
+  'release-gantt-recipe': ['release schedule', 'when can we launch', 'relese schedule'],
+  'release-gate-recipe': ['release approval', 'deployment gates', 'release readiness'],
+  'incident-triage-recipe': ['incident response', 'alert escalation', 'who owns an incident'],
+  'api-retry-recipe': ['API retry', 'temporary failure', 'API retry policy'],
+  'order-schema-recipe': ['order items', 'line items', 'customer order database'],
+  'oauth-code-recipe': ['PKCE flow', 'authorization denied', 'who sends the code'],
+  'sign-in-sequence': ['login sequence', 'sign-in sequence', 'a user signs in', 'sign-in messages'],
+  'sign-in-decisions': ['failed login', 'forgot password', 'login failure', 'sign-in errors'],
+  'sign-in-architecture': ['login components', 'identity service map'],
+  'session-lifecycle': ['session expiry', 'idle timeout', 'session lifetime'],
+  'purchase-approval': [
+    'approval workflow',
+    'purchase approval',
+    'a purchase request',
+    'who approves a purchase',
+  ],
+  'employee-onboarding': ['employee onboarding', 'new hire'],
+  'support-routing': ['support routing', 'ticket routing'],
+  'refund-decision': ['refund decision', 'refund eligibility', 'a return or refund'],
+  'customer-journey': ['customer journey', 'checkout experience'],
+  'deployment-pipeline': ['deployment pipeline', 'staging to production'],
+  'rollback-decision': ['rollback decision', 'verify recovery', 'rollback plan', 'rollback'],
+  'data-import': ['data import', 'rejected rows'],
+  'team-structure': ['team structure', 'org chart', 'who reports to whom'],
+  'project-milestones': ['project milestones', 'milestone dates'],
+} satisfies Record<keyof typeof customizerVersions, [string, string, ...string[]]>;
+
+it.each(Object.entries(guidedQueries))('ranks %s first for its task searches', (slug, queries) => {
+  expect(new Set(queries.map(normalizeCatalogueText)).size).toBe(queries.length);
+  for (const query of queries) {
+    expect(searchTemplates(pickerItems, query).matches[0]?.slug, query).toBe(slug);
+  }
+});
+
+it.each(reference.filter((row) => row.kind === 'starter'))(
+  'ranks the original $slug first for $directive',
+  ({ directive, slug }) => {
+    expect(searchTemplates(pickerItems, directive).matches[0]?.slug).toBe(slug);
+  },
+);
+
 it.each([
-  ['deployment pipeline', 'deployment-pipeline'],
-  ['staging to production', 'deployment-pipeline'],
-  ['rollback decision', 'rollback-decision'],
-  ['verify recovery', 'rollback-decision'],
-  ['data import', 'data-import'],
-  ['rejected rows', 'data-import'],
-  ['team structure', 'team-structure'],
-  ['org chart', 'team-structure'],
-  ['project milestones', 'project-milestones'],
-  ['milestone dates', 'project-milestones'],
-])('ranks the specific delivery task first for %s', (query, slug) => {
+  ['C4Container', 'c4-starter'],
+  ['classDiagram-v2', 'class-starter'],
+  ['graph', 'flowchart-starter'],
+])('resolves the legacy or alternate directive %s', (query, slug) => {
   expect(searchTemplates(pickerItems, query).matches[0]?.slug).toBe(slug);
 });
 
 it.each([
   ['project timeline', 'release-gantt-recipe'],
-  ['approval workflow', 'purchase-approval'],
-  ['purchase approval', 'purchase-approval'],
-  ['employee onboarding', 'employee-onboarding'],
-  ['new hire', 'employee-onboarding'],
-  ['support routing', 'support-routing'],
-  ['ticket routing', 'support-routing'],
-  ['refund decision', 'refund-decision'],
-  ['refund eligibility', 'refund-decision'],
-  ['customer journey', 'customer-journey'],
-  ['checkout experience', 'customer-journey'],
-  ['relese schedule', 'release-gantt-recipe'],
-  ['API retry', 'api-retry-recipe'],
-  ['order items', 'order-schema-recipe'],
-  ['C4Container', 'c4-starter'],
-  ['classDiagram-v2', 'class-starter'],
-  ['graph', 'flowchart-starter'],
   ['sign in', 'sign-in-sequence'],
-  ['login sequence', 'sign-in-sequence'],
-  ['failed login', 'sign-in-decisions'],
-  ['forgot password', 'sign-in-decisions'],
-  ['login components', 'sign-in-architecture'],
-  ['identity service map', 'sign-in-architecture'],
-  ['session expiry', 'session-lifecycle'],
-  ['idle timeout', 'session-lifecycle'],
-  ['PKCE flow', 'oauth-code-recipe'],
-  ['authorization denied', 'oauth-code-recipe'],
-  ['release approval', 'release-gate-recipe'],
-  ['deployment gates', 'release-gate-recipe'],
-  ['incident response', 'incident-triage-recipe'],
-  ['alert escalation', 'incident-triage-recipe'],
-  ['temporary failure', 'api-retry-recipe'],
-  ['line items', 'order-schema-recipe'],
-])('finds %s in the first three results', (query, slug) => {
+  ['sign in', 'sign-in-decisions'],
+])('includes %s alternatives in the first three results: %s', (query, slug) => {
   expect(
     searchTemplates(pickerItems, query)
       .matches.slice(0, 3)
