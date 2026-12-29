@@ -20,4 +20,6 @@ Application source `2666d43`, checkout `821ef51` (only plans, CI and harness cha
 
 Cold live includes the automated manual action on V1. Click-to-live excludes time before that action. Warm edits start after the previous live result and include the debounce. Do not subtract medians to reconstruct individual intervals.
 
+The reference share replay passed all 30 trials on the unchanged artifact. Use `--reference-share=reports/v2-performance/reference-share.json` (SHA-256 `d3ae891420bfce83d41fdc569809b0704b3020a5ddf64dd4f1301dd268ec55b7`). The replay ran with concurrent verification work, so treat share latency as indicative only.
+
 All 30 guide trials opened the wrong example. They are failures, not V1 speed samples. No browser errors or timeouts occurred. The original 15 warm share trials reused a document and are invalid; replace the entire share subset, not just the warm half, using the guarded replay in the protocol. Background disk activity affected later slow-profile cases after the three starters, particularly recovery and large libraries. Treat those timings as diagnostic only. See the [separate library experiment](V2_LIBRARY.md) for the isolated change.

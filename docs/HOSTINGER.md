@@ -18,10 +18,13 @@ pnpm build:release
 pnpm test:metadata
 pnpm test:independence
 pnpm test:artifact
+node scripts/test-hostinger.mjs
 node scripts/package-hostinger.mjs
 ```
 
-Keep both outputs from the **same** manifest under `reports/hostinger/`. Archive their inventory, checksums, source revision, lockfile and tests outside the web roots. Keep local Web Vitals diagnostics; no aggregate collector or live provider belongs in this profile. Provider approval, consent and the [agency rollout](PRODUCTION_ADS_ROLLOUT.md) are separate work.
+Keep both outputs from the **same** manifest under `reports/hostinger/`. Archive their inventory, checksums, source revision, lockfile and tests outside the web roots. With Apache 2, OpenSSL and curl available on Debian, repeat `node scripts/test-hostinger.mjs --apache` for local HTTP and HTTPS checks. Keep local Web Vitals diagnostics; no aggregate collector or live provider belongs in this profile. Provider approval, consent and the [agency rollout](PRODUCTION_ADS_ROLLOUT.md) are separate work.
+
+The [operator dashboard](OPERATIONS.md) is independent of both packages. A read-only copy at `ops.openmermaid.org` would require a third, access-controlled website. Keep the management process on loopback.
 
 ## Owner checks before any change
 
