@@ -2,9 +2,42 @@
 
 ## Current decision · December 29, 2026
 
-**Private testing, not production approval.** The two authenticated Hostinger sites now serve the desktop discovery, template picker and split-pane update. The application is a working-tree snapshot based on `39ff371`, not the unmodified commit. Use the package inventories below to identify exact bytes. The [implementation plan](V3_IMPLEMENTATION_PLAN.md) remains the checklist. Changes made after packaging are local until another verified deployment.
+**V3 feature freeze.** Release candidate `3.0.0-rc.1` is local. Neither Hostinger pair has received this candidate. Keep advertising off. Do not promote without private acceptance and a separate production decision.
 
-### Private testing handoff
+### Release candidate 1
+
+Four clean checkouts of `c0a6d0b231edaf0d1360334eeaf8c1f0fd91025f` used Node 24.18.0 and pnpm 10.34.5 with a frozen, offline install and lifecycle scripts disabled. Each inventory is the SHA-256 of the archived `package.json` under `reports/staging/` or `reports/hostinger/`. The named directories are local, not tracked in Git.
+
+| Profile                                               | Files | Inventory                                                          | Build manifest                                                     |
+| ----------------------------------------------------- | ----: | ------------------------------------------------------------------ | ------------------------------------------------------------------ |
+| Private, noindex, no counts                           |   407 | `6249451c03fb9050abd7a372cc3ad22105eee512e016d530205e0a61da19b6de` | `e4ce8de49c54bf4d126d67957379bb634ff2a395c2a61fb00fdd1befdc57acd0` |
+| Production, opt-in counts, homepage verification only |   426 | `6831d1272cef0a261ee0702da40518025d1472943e2e408b91c2cd5a673fea5c` | `066c4397e9dfd12cb13fafb9b65db1bba209ed100b48d1cb5471c65677c032cb` |
+| Static fallback, no counts or verification tag        |   407 | `11e3d954981d9d2aebe218e959e5a31e7fc000c247f4eb19cd3f54616592f3a3` | `7d5aede20b1bee771646686dc9d1d1280eea6315dcdf35fa53b2e63fa47e3b78` |
+
+The operator dashboard built the production pair and verified the artifact. The private evidence export recorded the same manifest. All three archives passed verification after copying. The operator jobs staged the production update and the previously recorded rollback pair separately. The static fallback passed Apache HTTP and HTTPS checks, rendering, reload, SVG and PNG export and opening a legacy share in a fresh browser. No upload took place.
+
+Private transfer archives in `reports/staging/transfer-c0a6d0b.bsJZav0h/` exclude only each root `.htaccess`. All 236 content and 169 editor files matched the package inventory, including the four nested access files. The two packaged root rules matched the previous private package byte for byte. Verify the provider authentication rules separately. Never upload the ZIP files into the web roots.
+
+- `test.openmermaid.org.zip` SHA-256: `b6bbb9965ad3dde13a59eccaa6a78bd1a9eaf564821d5897ff8628d3d22c5338`.
+- `app-test.openmermaid.org.zip` SHA-256: `46a72822239f5081cb5d9fce68b1c0ffe9550414c5fe5e189e7048b88d63a63a`.
+
+The lockfile SHA-256 was `afc2bebd2cac2858aa5669227a0282c5822b7efd3c5181cee74fc3d97efb37ae`. CycloneDX validated the 1,284-component SBOM for `3.0.0-rc.1` in the main checkout (`reports/sbom.cdx.json`, SHA-256 `7bf6b978e05f13e338c9c0d6f46cf50a02a10a21f0d4ad0441a09b1355710894`). Validation does not replace license review.
+
+Both [loopback transitions](HOSTINGER.md#rehearse-an-update-and-rollback) passed on Apache and Chromium. Checks covered HTTP and HTTPS routing, the picker, Finder, forms, draft and palette recovery, rendering, reload, exports and legacy shares. The private transition retained 29 previous and 30 candidate assets. Production retained 90 previous and 230 candidate assets. The previous inventories were `ae4e616c270d3dd889f53d31a847dd3af143fc46ae67c04ed8553e16325fe2e6` for private and `7668359839319dc54caa92fc6a9dd10db8076cc1cde812ed4949d756cbae7be0` for production. Confirm both against Hostinger before any upload.
+
+The default noindex manifest was `f4c88f30d97c652f8fe6277486a3757540ab67399f8eef2495b679cca97a01b3`. The build, metadata, bundle budgets, artifact contract, independence, 714 unit tests and coverage thresholds passed. All 23 operations tests passed. The offline PHP health checks and PHP 8.5 PDO SQLite collector checks passed. The release changes passed formatting, lint, CI configuration, dependency license checks and the production dependency audit.
+
+Chromium ran the renderer security corpus, template render contracts, simulated console, source cleanup and editor layout suites. The first run passed 75 of 76 checks. Chromium reported `ERR_NETWORK_CHANGED` during navigation to the session-lifecycle fixture, before the editor loaded. Two isolated repeats of that test passed on the same build.
+
+Focused desktop checks passed on the same manifest: Chromium 8, Firefox 7, WebKit 7. All three covered indentation, jumping to an error, Tab and Escape in both editors, the editor shell accessibility scan and matching template thumbnails in light and dark modes. The startup JavaScript budget runs only in Chromium, accounting for the two skips.
+
+Desktop Lighthouse failed the initial 15-sample run on homepage performance (44, 100, 70; median 70 against 98). The SBOM and fallback jobs overlapped this run. Median performance was 100 on the catalogue, Gantt recipe, release dependencies guide and editor. All 15 samples scored 100 for accessibility, best practices and SEO. A homepage-only repeat after those jobs finished passed the same assertions: 100 on all four categories in all three samples, median LCP 250 ms, zero CLS. This does not establish a cause or replace a clean full run. Both sets of local reports are in `reports/v3-review/` under `lighthouse-f4c88f30d97c652f-initial/` and `lighthouse-f4c88f30d97c652f-home-repeat/`.
+
+Remaining: finish the full release browser and performance checks, review the SBOM, and complete the manual checks in the [release checklist](RELEASE_CHECKLIST.md). Hostinger MCP was unavailable for this run. Verify access controls, the signed-in console, the counts endpoints and the private site before recording any live result. The hosted console and local operator dashboard remain separate. Do not replace hosted evidence with a report that lacks deployment receipts.
+
+### Last recorded private deployment before candidate 1
+
+The last Hostinger handoff used a working-tree snapshot based on `39ff371`, not the unmodified commit. These records describe that snapshot only.
 
 - [Homepage and templates](https://test.openmermaid.org/) and [editor](https://app-test.openmermaid.org/editor/): no indexing, advertising or optional aggregate reporting. No production, DNS, dashboard or password-rule changes.
 - Build manifest SHA-256: `236ec596fd07eaa7f094413cc6a2dd24dcefb4705352f37665e2e2af125f3077`.

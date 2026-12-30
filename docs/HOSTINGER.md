@@ -72,7 +72,7 @@ Unlike the Docker collector, the editor stores SQLite outside public_html in a p
 
 Both rehearsals use Debian Apache 2, OpenSSL, curl and Playwright Chromium. Use `--apache` alone for HTTP and HTTPS checks, or omit both flags for package validation alone. Run the two profiles sequentially because the local virtual hosts use the same loopback ports. Browser tests use a self-signed certificate; they do not verify provider TLS or authentication.
 
-The [operator dashboard](OPERATIONS.md) is independent of both packages. A read-only copy at `ops.openmermaid.org` would require a third, access-controlled website. Keep the management process on loopback.
+The [operator dashboard](OPERATIONS.md) is independent of both packages. Keep the protected console on its own website at `ops.openmermaid.org`. Keep the management process on loopback.
 
 ### Rehearse an update and rollback
 
@@ -103,7 +103,7 @@ The test serves disposable copies on loopback. It retains fingerprinted assets o
 2. Confirm the root for each website in [File Manager](https://www.hostinger.com/support/4548688-basic-actions-in-the-file-manager-in-hostinger/). Stage the contents of the matching hostname directory, including [hidden .htaccess rules](https://www.hostinger.com/support/1583307-how-to-create-an-htaccess-file-at-hostinger/). Never upload the parent, inventory, repository, environment files, backups, archives or combined `dist/`. Keep previous hashed assets for in-flight sessions. Publish assets before HTML, editor before public links.
 3. Use only hPanel-provided DNS targets for the approved hostnames. Do not replace nameservers or unrelated records. Confirm certificates, HTTPS enforcement and cache behavior for each origin. Leave automatic script insertion, HTML rewriting and site-wide advertising disabled. Avoid permanent redirects until continuity is proven.
 4. Check actual responses, including through any CDN. Require correct MIME, caching, compression, [security headers](SECURITY_HEADERS.md), true 404s and unchanged CSP hashes. Verify public `/editor/?template=gantt-starter` redirects to the intended app with query intact; test an old fragment using synthetic data. Require public `/renderer/` and app `/templates/` to return 404. Verify the two origins cannot serve one another's HTML, including via aliases or nested directories.
-5. Open a template, edit, reload, export SVG and PNG and reopen a share in a fresh browser. Verify no ad, CMP, analytics or collector requests. Check canonical URLs, sitemap, robots, machine index, no indexing of private state and mobile behavior. Record response samples and hashes without fragments or user content. Do not declare the site ready if a host rule was ignored.
+5. Open a template, edit, reload, export SVG and PNG and reopen a share in a fresh browser. Verify that no ad, CMP or analytics requests occur. The private and static profiles must not contact the collector. For production, allow the public counts feed but verify that no usage event leaves the browser before opt-in. Check canonical URLs, sitemap, robots, machine index, no indexing of private state and mobile behavior. Record response samples and hashes without fragments or user content. Do not declare the site ready if a host rule was ignored.
 
 ## Rollback
 
