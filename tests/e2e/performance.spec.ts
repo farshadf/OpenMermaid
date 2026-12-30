@@ -189,7 +189,7 @@ test('Studio styles load only when each view opens', async ({ page }) => {
   await page.goto('/editor/');
   await expect(page.getByLabel('Mermaid diagram source')).toBeVisible();
   expect(styles).toEqual([]);
-  await page.getByRole('button', { name: 'Choose a Mermaid template' }).click();
+  await page.getByRole('button', { name: 'Templates', exact: true }).click();
   const picker = page.locator('.template-picker');
   await expect(picker).toHaveCSS('container-type', 'inline-size');
   expect(styles).toEqual(['TemplateDialog']);
@@ -275,7 +275,7 @@ test('a failed deferred template load is recoverable without an unhandled reject
 
   await page.goto('/editor/');
   await expect(page.getByLabel('Mermaid diagram source')).toBeVisible();
-  await page.getByRole('button', { name: 'Choose a Mermaid template' }).click();
+  await page.getByRole('button', { name: 'Templates', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('Templates could not be loaded');
 
   const pendingSource = 'flowchart LR\n  Retry --> PreservesRecentEdits';

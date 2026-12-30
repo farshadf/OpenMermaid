@@ -254,7 +254,7 @@ test('uses a clearly marked temporary workspace when IndexedDB is unavailable', 
   await waitForAutosave(page);
   await expect(page.locator('.save-state')).toContainText('Temporary');
 
-  await page.getByRole('button', { name: 'Choose a Mermaid template' }).click();
+  await page.getByRole('button', { name: 'Templates', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('Templates could not be loaded');
   await page.getByRole('button', { name: 'Retry loading templates' }).click();
   await expect(

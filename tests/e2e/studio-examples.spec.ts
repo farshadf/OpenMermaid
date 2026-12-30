@@ -55,6 +55,20 @@ for (const slug of recipeSlugs) {
         .frameLocator('iframe.preview-frame')
         .locator('[data-renderer-scene] svg');
       await expect(preview).toBeVisible();
+      if (width === 1280) {
+        const stage = form.locator('.preview-stage');
+        const actions = form.locator('.pane-actions');
+        const bounds = await stage.boundingBox();
+        const rail = await actions.boundingBox();
+        if (!bounds || !rail) throw Error('Missing desktop preview or controls');
+        expect(bounds.height).toBeGreaterThanOrEqual(600);
+        expect(rail.x).toBeGreaterThanOrEqual(bounds.x + bounds.width);
+        await expect(actions).toBeInViewport({ ratio: 1 });
+        await expect(form.locator('.guided-result')).toBeInViewport({ ratio: 1 });
+        await expect(form.getByRole('button', { name: 'Open in full editor' })).toBeInViewport({
+          ratio: 1,
+        });
+      }
       if (capture)
         await form
           .locator('.preview-stage')

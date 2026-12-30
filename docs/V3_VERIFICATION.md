@@ -2,7 +2,409 @@
 
 ## Current decision · December 29, 2026
 
-**Local review only.** The application under test is `1769116`. Subsequent commits added tests and records, not changes to the application. The [implementation plan](V3_IMPLEMENTATION_PLAN.md) is the checklist. Older sections below describe earlier builds, not additional passes for this candidate.
+**Private testing, not production approval.** The two authenticated Hostinger sites now serve the desktop discovery, template picker and split-pane update. The application is a working-tree snapshot based on `39ff371`, not the unmodified commit. Use the package inventories below to identify exact bytes. The [implementation plan](V3_IMPLEMENTATION_PLAN.md) remains the checklist. Changes made after packaging are local until another verified deployment.
+
+### Private testing handoff
+
+- [Homepage and templates](https://test.openmermaid.org/) and [editor](https://app-test.openmermaid.org/editor/): no indexing, advertising or optional aggregate reporting. No production, DNS, dashboard or password-rule changes.
+- Build manifest SHA-256: `236ec596fd07eaa7f094413cc6a2dd24dcefb4705352f37665e2e2af125f3077`.
+- Current pair: `ae4e616c270d3dd889f53d31a847dd3af143fc46ae67c04ed8553e16325fe2e6`.
+- Prior pair: `1602f3f2dc5ebf56735759237dfec3f6fcac31bac33d43b619fadc48ca22c848`.
+- Both pair IDs are the SHA-256 of `reports/staging/<id>/package.json` in local, ignored archives. All listed file hashes were checked against each archive. Keep both hosts together for [rollback](HOSTINGER.md#rollback). Preserve provider authentication, retain immutable assets from both versions, and verify access before and after any switch. The [loopback transition](HOSTINGER.md#rehearse-an-update-and-rollback) passed for these exact private IDs. Using the prior pair as `OM_PREVIOUS_PACKAGE`, Apache retained 44 assets in each direction. Chromium verified the HTML against each inventory, then exercised deferred picker, Finder, customization, draft persistence and rendering across update and rollback. No live rollback was performed.
+
+| Host    | Packaged files including rules | Current inventory SHA-256                                          | Previous inventory SHA-256                                         |
+| ------- | -----------------------------: | ------------------------------------------------------------------ | ------------------------------------------------------------------ |
+| Content |                            237 | `3c0c88409c77b01d09cbb3519b6d9b297fae2b15a1fc01dd3ecf14caa0f658bc` | `62ae14cabbf014b8ad880ab905d55ac0607565b89f2e62937c1d5f56a2d6d6f0` |
+| Editor  |                            169 | `ebe7f97a7d2be4bcee74821fa9d894e16a8319c91ea807c34c3568037c8bb9b6` | `c701bb49020f3eca941dae56f6e6492a523335cf1217ae46a492840cc4101a5c` |
+
+Compute each inventory hash from the UTF-8 bytes of `JSON.stringify(pkg.files.filter(file => file.host === host))` in package order, without a trailing newline.
+
+The [private profile commands](HOSTINGER.md#local-qualification) passed build, metadata, static example, bundle, independence and packaging checks. The loopback Apache/Chromium rehearsal exercised render, reload, SVG/PNG exports and a fresh legacy share. Hostinger MCP installed 44 new assets and 81 replacements. All 44 asset sizes matched. Both roots retained the password requirement and package rules. Eleven text readbacks matched ignoring terminal whitespace, including the homepage, editor, renderer, picker JS/CSS, catalogue JS and Gantt example. For the large catalogue HTML, the provider limited the readback; the first 99,775 characters, file size and ending matched. Anonymous HTTPS checks returned Basic authentication challenges on all 235 content and 165 editor file URLs excluding access rules. The purchase approval redirect retained its template ID. This is not an authenticated browser test or a byte-for-byte readback of every live file.
+
+### Desktop editing assistance · local only
+
+The noindex preview manifest `7d3210b4f17c32ee308bb500643f181597f76a5b284d23f9b937b6e4760aa0be` matched loopback. Enter carries indentation in both modes. Syntax highlighting opens the deferred editor with the current selection; Suggestions offers contextual snippets. Errors have plain-language guidance, optional line navigation and expandable parser text.
+
+- 714 unit tests, changed-file lint, build, metadata, independence, example and bundle checks and 330 file hashes passed. Chromium passed nine focused tests including startup, accessibility, reflow and both editors. Firefox and WebKit each passed four focused editing tests. No production-profile or full-suite claim.
+- All 20 operations tests passed in the Git checkout. The isolated copy without Git could not provide dashboard status. The simulated console UI passed in Chromium. Offline PHP health checks and the PHP 8.5 PDO SQLite aggregate collector checks passed. These checks do not certify authenticated hosting, monitoring freshness or live counts.
+
+### Desktop source keyboard follow-up · local only
+
+- Both source editors insert two spaces at the caret, indent selected lines and outdent with Shift+Tab. Escape then Tab or Shift+Tab leaves the field. A visible shortcut hint also describes both fields to assistive technology.
+- Noindex manifest `4c24235d8359abe502b2c2f2023230e190c34f3ceca164efbcdfd21e1ab41e3d` matched loopback. Build, changed-file lint, 711 unit tests, metadata, bundle budgets, independence and 330 artifact hashes passed. Native undo uses the browser's deprecated insertText command when available; the range-replacement fallback does not guarantee undo.
+- Both editing workflows, undo, bidirectional keyboard exit and automated editor accessibility checks passed in Chromium, Firefox and WebKit. The first concurrent WebKit run timed out before the default field appeared; all three WebKit checks passed on an isolated rerun. Chromium also passed startup JS, desktop target sizes and 320 px reflow. Desktop capture: `output/playwright/desktop-tab.png`. No deployment or manual screen-reader signoff.
+
+### Task search follow-up · local only
+
+On the prior build the matcher turned “three login attempts” into “tree login attempts”, sent “purchase order approval” to a timeline alternative, and missed “parallel tasks”. The [discovery tests](../tests/unit/templates/discovery.test.ts) exposed 14 failures before the change. Starter suggestions now use names, directives and aliases rather than incidental words in example prose. Sign-in and API attempts accept the supported one to five as digits or words and explain how to change the count. The search itself does not change the diagram. Unsupported limits and filtered-out recipes stay unmatched.
+
+- Default noindex manifest `865fe183dd33858230515c500d4ef0ea4c8f5ac36630684ba4b9db805f11d002` matched loopback. Working-tree hash `8bc889fa9e48be93734616db1045dba1f228e0b8d0a2fd1cc7397e9a1ad04b7e` (514 paths before this note). No deployment.
+- 708 unit tests, build, lint on the changed files, metadata, 66 examples, bundle budgets, independence and 329 artifact hashes passed. The catalogue interaction graph measured 16,745 raw and 6,899 gzip bytes.
+- 11 checks per desktop engine (Chromium, Firefox, WebKit) covered both search interfaces, syntax, filters, thumbnails, homepage handoff and all three pilot downloads reopened in fresh contexts. At 1366 × 768, searching from home kept the original phrase off the URL. Changing Maximum attempts to 3 produced “3 failures reached?” with denial and a recovery offer. Captures: `output/playwright/task-search-login-hint.png` and `task-search-login-three.png`. These are not participant trials.
+
+[Studio reports](PERFORMANCE_MEASUREMENT.md#templates-studio) on Chromium 149.0.7827.55, 1440 × 900, 4× CPU slowdown. Warm p95 ms over 50 actions each. The reference is the default noindex build `fc7d4668` in the picker record below, not the live private build. No other project builds or tests ran during each sample, but machine load varied.
+
+| Build     |       Entries | Catalogue | Finder | Picker | Report        |
+| --------- | ------------: | --------: | -----: | -----: | ------------- |
+| Reference | 200 simulated |     267.8 |   82.2 |  280.8 | 1798596634734 |
+| Reference | 200 simulated |      49.9 |   36.5 |   87.8 | 1798596652178 |
+| Reference | 200 simulated |     110.8 |   43.8 |   99.9 | 1798596670609 |
+| Candidate |            54 |     139.0 |   97.9 |  194.6 | 1798597187225 |
+| Reference |            54 |      99.2 |   66.7 |  158.5 | 1798597222788 |
+| Candidate |            54 |      99.5 |   43.6 |   63.6 | 1798597241619 |
+
+The candidate passed only on repeat. All runs passed ranking parity and decoded preview checks. On each real-size run one of 100 sampled leading images was not yet ready. Do not infer a speedup or expansion approval. Recheck the candidate under consistent load before promotion.
+
+### Desktop template picker · included in private testing
+
+At 1366 × 768 a deep scroll hid both search and Help me choose. After typing, the dialog title covered the query. The [regression](../tests/e2e/template-catalogue.spec.ts) failed on the prior Chromium build. A sticky-row attempt leaked text above search; the results now have their own scrolling area. On WebKit, resetting scroll during input after returning from a preview left the first match 2,800 px above the viewport. Resetting before the next paint restored it. Compare `output/playwright/picker-hidden-search.png`, `picker-results-scroll.png` and `webrank3.png`.
+
+The default noindex build passed 22 focused desktop checks (8 Chromium, 7 Firefox, 7 WebKit; axe ran only on Chromium). These included opening the last preview, returning to its thumbnail, changing and clearing a query, keyboard navigation, ranking parity, and decoding the 54 source-matched thumbnails. Working-tree hash before this note: `a538b06d1592e2b6e1e85c922932c4947d466f7076594e376a60c99c93aa7021` (514 paths). Default manifest: `fc7d4668534bc5e82266be618b4672336b2e7e19e88c4b75fe3804f147f4df97`.
+
+[Studio benchmark](PERFORMANCE_MEASUREMENT.md#templates-studio), Chromium, 1440 × 900, 4× CPU slowdown. Warm p95 in ms (catalogue / Finder / picker), 50 actions each:
+
+- 54 real entries: 51.8 / 34.1 / 61.2 (report 1798591908556).
+- 100 simulated: 48.4 / 33.9 / 68.1 (1798591925258).
+- 200 simulated: 93.8 / 64.2 / 209.4 (1798591954383). This run overlapped setup for private testing. The earlier build measured 68.4 / 36.4 / 87.1 (1798591531321). Retain the miss and repeat under controlled load before expansion. No synthetic entries shipped.
+
+### Earlier local checks included in this handoff
+
+The desktop split, control, thumbnail and collector changes below were local when tested. They are now included in the private package above. The older manifest and deployment notes describe their respective checkpoints.
+
+### Desktop split resizing · local only
+
+With the source set to 75% at 1920 × 1080, narrowing the window to 1024 × 720 left the separator reporting 75% for a 504 px source in 760 px of usable space. The first left arrow did not move it. The [resize regression](../tests/e2e/editor-layout.spec.ts) failed on the prior Chromium build (75 instead of 66). It now verifies the 34–66% range, restoration at full width, the first keyboard step, an off-centre grab and 80 px drag, and a fitted Gantt preview. The new check passed in desktop Chromium, Firefox and WebKit.
+
+At 1024 px the first arrow moved the source edge from 504 to 489 px and expanded the preview from 256 to 271 px. Local screenshot: `output/playwright/desktop-divider-laptop.png`. The build passed type checking, metadata, bundle budgets and independence checks. Working-tree snapshot `49fc5d32d8495736955ea34f3906e9cc1c463793e6497ec49235e5ad2b505700` (514 paths before this note); the noindex manifest `f94da66d0c94ecb8a51f7e2e6538d9d251803c6f3e49b5e34e82f5c9ac5c1106` matched loopback. No deployment.
+
+### Desktop controls and laptop split view · local only
+
+In the previous local build the editor toolbar was 36 px high, pane buttons were 32 px square, and some homepage heading and footer links measured 19–26 px high. At 1024 × 720 the library reduced the workspace to exactly the tab breakpoint, hiding the preview, despite the side-by-side layout at 992 px. The library now narrows as it docks. The editor keeps a 56 px header at the tested laptop widths from 1024 px up, with larger controls and less vertical padding. The brand mark stays visible when the wordmark yields space to the title.
+
+- [Desktop regression](../tests/e2e/static-and-accessibility.spec.ts): homepage links and controls, editor settings and document menus, header, library and pane actions. The editor checks 44 px minimum targets, title width, both keyboard divider extremes and toolbar containment at 769, 881, 992, 993, 1024, 1073, 1121 and 1366 CSS px. The draggable separator itself is not a 44 px button. Captures in `output/playwright/`: `desktop-targets-editor-small.png` (before sidebar adjustment) and `desktop-targets-laptop-final.png` (rendered flowchart, same 1024 × 720 viewport).
+- The first revision passed 41 focused checks across desktop Chromium, Firefox and WebKit with four engine-specific skips. A subsequent title-width assertion exposed 99 px in Firefox. After adjusting the wordmark breakpoint, all three engines passed the expanded test, keyboard resize with a Gantt diagram, light/dark settings and above-the-fold discovery (12 passes on the final build). These checks do not substitute for manual assistive technology or participant trials.
+- Working-tree snapshot `fd0b119717080b6ca651e09a3304bd4a8b0b2453c2aa2adfb6f6f4364fd5b6b8` (514 paths before this note). Default noindex manifest `a201d9531875ae450133de2e0d91613bd2ffefe5216e41e3f5e32c292407b0dd` matched loopback. Private and production hosts unchanged.
+
+### Desktop search thumbnail readiness · local only
+
+On “API retry” and “order items” a newly ranked first image could still be hidden at the second frame. The catalogue and picker now release a deferred top match immediately. Other cards retain the existing observer and native lazy loading. The [delayed observer regression](../tests/e2e/template-catalogue.spec.ts) failed on the previous build in Chromium (hidden order schema) and passed on the candidate. The [benchmark](PERFORMANCE_MEASUREMENT.md#templates-studio) now compares every ranked ID, checks the original order after each clear, and replays all ten query strings after timing to verify visible, decodable, source-matched leaders.
+
+Chromium 149.0.7827.55, 1440 × 900, 4× CPU slowdown. Times are warm p95 ms over 50 actions each. Ready counts are loaded, unhidden leading images at sampling time (catalogue / picker), **not** measured paint. Reports in `reports/v3-performance/`. Only 54 templates are real.
+
+| Build     | Entries | Catalogue | Finder | Picker | Ready   | Report        |
+| --------- | ------: | --------: | -----: | -----: | ------- | ------------- |
+| Before    |      54 |      74.4 |   36.1 |   73.1 | 48 / 48 | 1798590506399 |
+| Before    |     100 |      97.6 |   48.9 |  104.0 | 49 / 48 | 1798590532308 |
+| Before    |     200 |     111.8 |   49.1 |  118.1 | 47 / 47 | 1798590555204 |
+| Candidate |      54 |      65.7 |   66.4 |   75.2 | 50 / 50 | 1798590613252 |
+| Candidate |     100 |     134.7 |   86.1 |  105.9 | 50 / 50 | 1798590636938 |
+| Candidate |     200 |      66.5 |   36.1 |  117.8 | 50 / 50 | 1798590659063 |
+| Candidate |     200 |      77.4 |   49.2 |  101.3 | 50 / 50 | 1798590680568 |
+
+At each size, total picker image requests through search were unchanged (34, 50, 63). The actual catalogue met the 100 ms p95 gate; both expansion sizes missed it. No general speedup or expansion approval. An isolated experiment reducing “project timeline” slot moves from 109 to 14 did not improve overall p95 and was discarded. No manual DOM reordering or experimental grid CSS shipped.
+
+Manifest SHA-256 before: `10cf89f988584d80ecde3cbb8f7c1a66a95b8f7094cdf2e0e2bf7d64bfc38003`; candidate: `5cf1ecfd95b5eabef47c55223d962e637a04e116e925bf8c4247a813733387bc`. Candidate working-tree snapshot before this note: `c0cb0058bfe809ca982f1118d451f993a1b52b71647402c643b12c2dc97b6dc2` (514 paths). No hosting changes.
+
+Nine focused desktop checks passed in each of Chromium, Firefox and WebKit (27 passes). They include observer delay, restoring and decoding all 54 picker thumbnails, ranking parity, keyboard navigation, filters and single-result actions. Typecheck, scoped lint, metadata, independence, bundle budgets and 329 file hashes passed.
+
+### Desktop collector outage and portable navigation · local only
+
+V3-15, December 29. A portable build with only a canonical site URL sent Finder users to that URL's editor, leaving their preview's browser storage behind. Navigation now stays relative unless the editor has a separate origin. The homepage application metadata remains absolute. The [build check](../scripts/check-built-site.mjs) looks for all 54 direct and 20 guided catalogue destinations. Three ad-off builds passed metadata, bundle, independence and manifest checks:
+
+| Local build                               | Files | Manifest SHA-256                                                   |
+| ----------------------------------------- | ----: | ------------------------------------------------------------------ |
+| Portable, reporting off                   |   329 | `86f43b350228d88beaaec0e8718ddb6050bc2c9ec42eca4b981078da0c2302a9` |
+| Portable, aggregate enabled               |   337 | `8c84eb6a206a1189b8b91479313bc4dc058f18e967007f8f3f8e4941e46c25d9` |
+| Separate private hostnames, reporting off |   329 | `8bd084b7e6c71ce96e4f462f966477f7266ad51596db56300a58b74d8cb0f6eb` |
+
+The [desktop browser test](../tests/e2e/telemetry.spec.ts) passed on Chromium, Firefox and WebKit in both portable builds. A no-match homepage search led through Finder to a customized release, save, rename, source edit, reload and SVG download. The test denied unexpected requests, checked synthetic input against request URLs, headers, bodies, browser console, browser preferences and cookies, and checked that previewing left the library untouched. With reporting enabled the test opted in, refused both collector endpoints and verified a single queued event with the same ID on reload. Without reporting there were no collector requests.
+
+All three engines cleared an existing queue on Global Privacy Control and left sharing off in a fresh tab. Both collector requests reject redirects; the synthetic 307 browser check runs in Chromium only. WebKit could not fulfill a simulated redirect and Firefox did not emit the expected failure event, so the cross-engine privacy test uses a 503 instead. The separate-host build was inspected locally, not deployed. These checks do not establish real collector delivery, server log contents, participant results or release approval.
+
+### Desktop picker image loading · local only
+
+Working tree on `39ff371`, snapshot `c46708dd00b7f5413c2eca687e87292b45d945733fd638ae0de07f675e98d156` (514 paths before documentation). Node 24.18.0, pnpm 10.34.5, frozen offline install without scripts. Default manifest `b18e30ed4e0a6ef82e0f800fda4b95846466530052567882ceeffcc8381a7e91` matched the rebuilt loopback preview. No deployment.
+
+Native lazy loading fetched several rows beyond the picker. An initial observer experiment also released every thumbnail by the third query: filtered slots with zero area could still intersect the dialog. Keep those slots outside the observer margin. Observe the reserved boxes of later cards and release each thumbnail once near the scrollport. Native lazy loading remains the fallback.
+
+The earlier WebKit test tried to scroll a deferred descendant while the dialog stayed at the top. The [updated check](../tests/e2e/template-catalogue.spec.ts) scrolls each reserved slot and requires every image to enter the viewport, decode and match its template after filtering and clearing. It checks that most images stay deferred after a single match. Chromium passed eight focused checks, Firefox and WebKit six each, including search order, favorites, cancellation, focus and thumbnail restoration. Chromium also checked startup and axe in both themes. See `output/playwright/desktop-speed-onboarding.png`. Typecheck, scoped lint, independence, metadata, bundle budgets and 329 artifact hashes passed.
+
+Sequential [Studio measurements](PERFORMANCE_MEASUREMENT.md#templates-studio), Chromium 149.0.7827.55, 1440 × 900, 4× CPU slowdown, p95 milliseconds across 50 actions per column. Images are picker requests on open + during searches. Reports in `reports/v3-performance/`. The first diagnostic predates the additional request counter. Only 54 templates are real.
+
+| Build    | Entries | Catalogue | Finder | Picker | Images  | Report        |
+| -------- | ------: | --------: | -----: | -----: | ------- | ------------- |
+| b18e30ed |     200 |      88.3 |   46.0 |   92.0 | 12 + ?  | 1798589202621 |
+| addc2420 |     200 |      81.5 |   44.7 |  125.9 | 22 + 77 | 1798589304298 |
+| b18e30ed |      54 |      50.2 |   34.6 |   66.1 | 12 + 22 | 1798589318280 |
+| b18e30ed |     100 |      84.6 |   34.8 |   78.4 | 12 + 38 | 1798589333860 |
+| b18e30ed |     200 |      70.7 |   34.1 |   86.1 | 12 + 51 | 1798589349019 |
+| b18e30ed |     200 |      89.9 |   49.3 |  111.8 | 12 + 51 | 1798589365179 |
+| addc2420 |     200 |      61.9 |   43.7 |  142.5 | 22 + 77 | 1798589381981 |
+
+At 200 entries, picker opening transfer fell from 158,381 to 111,871 encoded bytes. Image requests fell from 99 to 63 across opening and filtering. The 111.8 ms repeat missed the 100 ms gate. Do not qualify expansion. A manual reorder experiment moved only four slots for “project timeline” but moved 160 on clear and was discarded. The final build retains the existing ranked ordering.
+
+### Desktop Finder comparison · local only
+
+Default build on `39ff371`, working-tree snapshot `be55847ef63fb7cb85b199336fb93c803ce8744f177332f60d018c69c01df827` (514 paths before this note). Node 24.18.0, pnpm 10.34.5, frozen offline install without scripts. Loopback manifest `addc2420850a341044edfbc741e6158a758639a5f1b20613c8863db89b02b4fb`. No hosted changes.
+
+At 1366 × 768, enlarging the last sign-in suggestion on `82fd3413` moved it below the viewport. Compare `output/playwright/desktop-finder-expanded-before.png` and `desktop-finder-enlarge-final.png`. The new view keeps the selected diagram beside its editor action and explanation. Escape restores the same thumbnail. The answer buttons revisit a step, retaining earlier choices and discarding later ones. See `desktop-finder-short-screen.png` at 1024 × 720.
+
+- Eight checks each passed in desktop Chromium, Firefox and WebKit. Coverage includes [changing an answer and returning to a search with no matches](../tests/e2e/template-catalogue.spec.ts), [editor comparison without creating a document](../tests/e2e/studio-recovery.spec.ts), deferred loading, failure fallback and [guided release handoff](../tests/e2e/studio-pilot.spec.ts). Axe found no serious or critical violations in the question, results, expanded preview and release form. No manual screen-reader or participant trial implied.
+- Typecheck, scoped lint, 690 unit tests, metadata for 81 pages, 66 current examples, independence, bundle budgets and 329 artifact hashes passed. Catalogue interaction code: 15,985 raw and 6,501 gzip bytes.
+
+Chromium 149.0.7827.55 at 1440 × 900, 4× CPU slowdown, 50 warm actions per column, p95 milliseconds. Cold Finder is one opening, in milliseconds. Reports in `reports/v3-performance/`; only 54 entries are real.
+
+| Build    | Entries | Catalogue | Finder | Picker | Cold Finder | Report        |
+| -------- | ------: | --------: | -----: | -----: | ----------: | ------------- |
+| addc2420 |      54 |      70.2 |   70.6 |   76.0 |        74.5 | 1798588869016 |
+| addc2420 |     200 |      83.1 |   41.4 |  131.1 |       112.1 | 1798588888343 |
+| 82fd3413 |     200 |      73.1 |   43.6 |  233.5 |        99.3 | 1798588910441 |
+| addc2420 |     200 |     175.4 |   80.1 |  160.2 |       267.0 | 1798588936567 |
+
+The current collection met the warm 100 ms target in this run. The simulated 200-entry collection did not. The picker missed on both builds, and the catalogue missed on the repeat. Picker CSS matched byte for byte. Picker JS matched after normalizing the deferred Finder filenames. The results do not isolate a cause. Profile the first searches and clears under controlled load before expansion.
+
+### Desktop export after guided editing · local only
+
+Default build on `39ff371`, working-tree snapshot `877b2310a405f9b36e8a1db3a63f65778238fa785133b0361a6ddfdd421c4efb` (514 paths before this note). Manifest `82fd3413775f847d62bf7202c1b49fcd0ad02fe93387bc3d94eb6fabea7536d3` matched the loopback preview. Hosting unchanged.
+
+On `5a9097d2`, reloading a saved diagram and opening Export left image actions disabled until the user closed the dialog and started the preview. Export now requests that preview and announces preparation, readiness or failure. Source download stays available. Changing the PNG background no longer invalidates the SVG.
+
+- [Editor checks](../tests/e2e/editor.spec.ts) hold the renderer request, check that image actions wait and verify that invalid source cannot export an older preview.
+- [Desktop handoff](../tests/e2e/interaction-export.spec.ts) at 1366 × 768: search for employee onboarding, change the equipment owner and duration, check the March 6 outcome, open the editor, zoom, pan, fit, edit, undo and reload. Check the task label in the downloaded SVG, decode the 2× PNG for size and background, verify the same preview remains mounted and reopen the snapshot in a clean context.
+- All three focused scenarios passed in Chromium, Firefox and WebKit. The first WebKit handoff timed out on the catalogue. The final test waits for the single matching result before clicking Customize. The broader Chromium run passed 31 checks across editor, interaction/export, trial files and performance; the mobile-only touch check was skipped.
+- Scoped lint and formatting, typecheck, 690 unit tests, metadata, bundle limits, 329 artifact hashes and independence passed. This is automated local evidence, not an unaided trial or a release decision.
+
+### Desktop editor picker · local only
+
+Default build on `39ff371`, Node 24.18.0, pnpm 10.34.5, frozen offline install with scripts disabled. Working-tree snapshot `733604bd4e0f5fbd80f14837c65368b95b87a9c22e80e0337f09b7463fc1c14f` (514 paths before this note). Manifest `5a9097d2db3982f19ba8ca0e46c56281b3d370ec2071eea9ff55087e81ed34bc`. Hosting unchanged.
+
+- A single editor result now pairs the diagram with the task question, limitations and editing actions. At 1366 × 768 compare `output/playwright/picker-desktop-api-before.png`, `picker-desktop-api-final.png` and `picker-desktop-restored.png`. Search receives focus on opening and reopening. Enter on a match focuses its preview. Escape from the preview returns to the same result.
+- Seven focused [picker, keyboard and image checks](../tests/e2e/template-catalogue.spec.ts) and related Studio workflows passed per desktop engine (Chromium, Firefox, WebKit). At 1024 × 720 the guided and direct actions fit beside the preview and the search width stayed stable. Filtered cards could not take focus; the tests scrolled to and decoded all 54 restored images. The [Chromium axe check](../tests/e2e/static-and-accessibility.spec.ts) found no serious or critical violations in the single-match picker under either theme. This is not a screen-reader trial.
+- Scoped TS/TSX lint, formatting, typecheck, metadata, independence, bundle limits and 329 artifact hashes passed. ESLint does not cover the stylesheet; Prettier and browser checks included it.
+
+Chromium 149.0.7827.55, 1440 × 900, 4× slowdown. Warm p95 milliseconds over 50 actions per column. Only 54 templates are real. Reports in `reports/v3-performance/` include the earlier misses.
+
+| Build    | Entries | Catalogue | Finder | Picker | Report        |
+| -------- | ------: | --------: | -----: | -----: | ------------- |
+| 182a38c9 |      54 |      86.8 |   50.0 |   93.8 | 1798587642493 |
+| 182a38c9 |     100 |      89.2 |   57.9 |  107.3 | 1798587659116 |
+| 182a38c9 |     200 |     116.3 |   35.3 |  101.7 | 1798587676798 |
+| 5a9097d2 |      54 |      52.8 |   33.8 |   45.5 | 1798587841415 |
+| 5a9097d2 |     100 |      36.5 |   33.7 |   64.0 | 1798587853501 |
+| 5a9097d2 |     200 |      78.1 |   51.7 |   69.3 | 1798587867848 |
+| 5a9097d2 |     100 |      44.3 |   39.6 |   52.1 | 1798587879813 |
+
+The second build lets supporting browsers retain the layout of filtered cards outside the grid. All four runs met the 100 ms p95 limit. All 20 picker clears took under 70 ms, and initial picker image requests stayed at 22. The public catalogue also varied without code changes. These measurements do not establish a causal speedup or qualify expansion, field performance or release.
+
+### Desktop single-match catalogue · local only
+
+Default build on `39ff371`, Node 24.18.0, pnpm 10.34.5, frozen offline install with scripts disabled. Working-tree snapshot `dfad335832c85bd8f598ecffe6657767cd39a985d5dfafae2dabb5ae6d7abec9` (514 paths before these notes). Manifest `4cbe4958dad6f9f45a855d0469cbfbe1ac9c84caf1dbe53859247d7d3f428d5b`. No hosting changes.
+
+At 1366 × 768 a search for employee onboarding left one narrow card in a four-column row. A single match now pairs a larger thumbnail with its existing example description and links. Multiple results retain the grid, even with one card in a subgroup. Compare `output/playwright/desktop-home-onboarding.png` and `desktop-home-onboarding-after.png`. At 1024 × 720 the preview and both editing actions for API retry stayed in view. Enter in catalogue search focuses the first preview without launching a document. With no matches, focus stays on search.
+
+- Chromium passed 54 catalogue, static/accessibility and trial-file checks. Firefox and WebKit passed three focused checks each for homepage handoff, single-match layout and keyboard controls, and typo correction with preview. In an additional [history regression](../tests/e2e/template-catalogue.spec.ts), all three desktop browsers restored the sorted list after filtering, going Back and switching to dark mode. Each scrolled through and decoded all 54 images and checked their URLs.
+- Typecheck, metadata, integrity (329 records), independence and bundle budgets passed. Catalogue interaction: 15,907 bytes raw, 6,475 gzip. The new layout reuses the same image and description as the existing card and preview.
+- [Desktop review packet](V3_TASK_REGISTER.md#desktop-review-packet): 22 Chromium checks passed. Local file `reports/v3-review/studio-4cbe4958dad6f9f4-jn8Qvb.html` (SHA-256 `dc46b803cd00933babfb42294f9cb34f99a9d071fe69ba6a63251a970aec3a9a`). Verified four sets of five links, 40 source blocks, 80 embedded images and a counterexample per task. Inspected the index and release comparison at 1366 × 768. Captures: `output/playwright/desktop-review-four-batches.png` and `desktop-review-release-check.png`. These are preflight checks, not reviewer decisions, participant trials or release approval.
+
+Chromium 149.0.7827.55, 1440 × 900 at 4× slowdown. Warm p95 milliseconds for 50 actions per column. Retain all reports in `reports/v3-performance/`. Only 54 entries are actual content.
+
+| Build    | Entries | Catalogue | Finder | Picker | Report        |
+| -------- | ------: | --------: | -----: | -----: | ------------- |
+| 4cbe4958 |      54 |      36.1 |   35.2 |   70.0 | 1798587227744 |
+| 4cbe4958 |     100 |      69.7 |   50.5 |  115.1 | 1798587243835 |
+| 4cbe4958 |     200 |      63.3 |   36.3 |   73.9 | 1798587259023 |
+| f08369b4 |     100 |      85.9 |   37.7 |  110.5 | 1798587299009 |
+| 4cbe4958 |     100 |      55.6 |   35.4 |   90.2 | 1798587313380 |
+| 4cbe4958 |     100 |      83.3 |   34.6 |   85.9 | 1798587328549 |
+| f08369b4 |     100 |      94.2 |   48.8 |   61.2 | 1798587343735 |
+
+The initial 100-entry picker run missed the 100 ms limit. Four of seven slow queries were clears. Sequential reference/candidate/candidate/reference repeats also showed a miss on the reference. The editor picker JS, CSS, catalogue module and benchmark script had identical SHA-256 hashes across builds. This does not isolate a cause or qualify expansion. Recheck the cost of restoring the full list on a controlled host.
+
+### Desktop picker search · local only
+
+Default build on `39ff371`, working-tree snapshot `1c52ff4f5b66ba1afa1e9442857e58c297816d3669ab1f3ca71512a18b7ee401` before these notes. Manifest `f08369b44b2d19ebd6b1b3be3022929c8ae4abbd7b488569b71b11877502600c`. Hosting unchanged.
+
+The editor keeps cards mounted while filtering, puts matches in keyboard order and holds the chooser steady as the result count changes. A visibility-observer experiment left some thumbnails hidden in WebKit. The final picker uses native lazy loading. The [browser regression](../tests/e2e/template-catalogue.spec.ts) filters to one match, checks Tab order, clears the search and scrolls through every restored thumbnail to check its decoded image and URL. Desktop capture: `output/playwright/desktop-picker-native.png`.
+
+The [expanded benchmark](PERFORMANCE_MEASUREMENT.md#templates-studio) checks 50 warm interactions per column, including first-result and count comparisons. Local reports in `reports/v3-performance/`, Chromium 149.0.7827.55 at 1440 × 900, 4× CPU slowdown. Values are p95 milliseconds. Only 54 entries are real.
+
+| Build    | Entries | Catalogue | Finder | Picker | Report        |
+| -------- | ------: | --------: | -----: | -----: | ------------- |
+| 88fff01f |      54 |      34.9 |   34.0 |  140.4 | 1798586094271 |
+| 88fff01f |     200 |      59.6 |   34.0 |  198.6 | 1798586073036 |
+| f08369b4 |      54 |      35.3 |   33.8 |   47.9 | 1798586776831 |
+| f08369b4 |     100 |      41.3 |   34.3 |   76.7 | 1798586809924 |
+| f08369b4 |     200 |      71.2 |   34.4 |   72.4 | 1798586790258 |
+
+The earlier picker exceeded 100 ms at both sizes tested. Intermediate `5a2618f0` missed at 100 and 200 (137.6 and 110.5 ms). Keep these reports. The final runs passed the three p95 thresholds, not every individual interaction. These single runs are sensitive to host load; they are not field timings or approval to expand the catalogue.
+
+Verification: lint, typecheck, 690 unit tests, metadata, bundle budgets, 329 artifact hashes and independence passed. Chromium passed 50 catalogue, Studio, recovery and performance checks. Firefox and WebKit each passed six focused picker and comparison checks. The first WebKit run lost the loopback server; the complete rerun used the same manifest after restart. No full release matrix or human trial was run for this snapshot.
+
+### Desktop task search and guided fields · local only
+
+Working-tree snapshot `2ebcc8ac13a71f93a8d88a185f8009a329e5b93e6f8745386ab0f070d6f15549` on `39ff371` (514 paths before these notes). Node 24.18.0 and pnpm 10.34.5. Default manifest `88fff01fbabef1363562000d8beba59099ac06a10ff4c86f5d6183c60debb56e`. No hosting changes.
+
+- The [guided form regressions](../tests/e2e/studio-pilot.spec.ts) initially failed on `3e17cf1d…`: expanding Generated source left less than 1% of the text area visible at 1366 × 768 and the third milestone required scrolling. Source disclosure now reveals the code without moving focus. Related inputs share rows when space permits. The final test checks all nine milestone inputs at 1280 × 720.
+- All 12 new [task search cases](../tests/unit/templates/discovery.test.ts) initially failed. The same local matcher handles the catalogue and picker. Literal matches take priority, then common request wording can be removed. An explicit flowchart request must still match a flowchart; active filters still apply.
+- Before the final scroll change, `c5a2d033…` passed 690 unit tests and 51 Chromium catalogue, pilot and guided workflow tests. Initial attempts exhausted temporary filesystem inodes; reruns used a separate temporary directory on disk. WebKit once stayed on the catalogue after clicking Customize visually; two isolated repeats passed. A separate first-frame test found that controls still had 172 px to move in Chromium. This shows a positioning problem, not proof of the cause of the WebKit failure.
+- Entry now places the controls immediately. The final build passed type, metadata, 66 static example, bundle, integrity and independence checks. The [homepage handoff and catalogue parity](../tests/e2e/template-catalogue.spec.ts) plus the two guided regressions passed on Chromium, Firefox and WebKit (12 passes). The catalogue interaction graph is 15,794 bytes raw, 6,444 gzip. Bulk test results above apply only to the earlier build.
+
+Studio reports under `reports/v3-performance/`, Chromium 149.0.7827.55, 1440 × 900, 4× CPU slowdown, 50 warm searches and 50 Finder actions per report. The existing benchmark uses fixed queries; the new sentence cases were checked for correctness, not individually timed. Only the 54-entry run uses the real catalogue.
+
+| Entries       | Search p95 | Finder p95 | Cold Finder | Picker open | Report ID     |
+| ------------- | ---------: | ---------: | ----------: | ----------: | ------------- |
+| 54 actual     |    69.2 ms |    42.3 ms |    124.3 ms |    675.7 ms | 1798585732095 |
+| 100 simulated |    50.6 ms |    33.9 ms |     65.6 ms |    491.2 ms | 1798585832151 |
+| 200 simulated |   114.0 ms |    44.1 ms |     88.9 ms |    906.8 ms | 1798585749155 |
+| 200 repeat 1  |    88.6 ms |    46.4 ms |    111.7 ms |    943.6 ms | 1798585795274 |
+| 200 repeat 2  |    50.1 ms |    34.0 ms |     61.9 ms |    710.9 ms | 1798585817904 |
+
+The first 200-entry search missed the 100 ms gate. In the two alternating runs, the previous `3e17cf1d…` build also varied (91.7 and 56.5 ms; reports 1798585779348 and 1798585806885). These runs do not isolate a cause or qualify expansion. Keep the failed sample. Recheck under controlled load before expansion.
+
+### Shared guided input checks · local only
+
+Working-tree snapshot `a75eecb0948d93014bb3d22a253e5ed00737723a65b120d8198122c02ef4eab9` on `39ff371` (514 paths before these notes), default manifest `3e17cf1dac4091f889641267d210683390e81ee4829521c0565bb17d99fbd7da`. No advertising or reporting. No repackage or deployment of this change.
+
+The release planner accepted an object that inherited every input from its prototype. The new regression failed before the fix. All 20 generators now use the [same exact field check](../src/lib/templates/fields.ts); the release regression also covers unexpected non-enumerable and symbol fields. Template unit suite: 428 passed. The build, scoped lint and formatting, static examples, metadata, bundle budgets, independence and integrity passed. Chromium: 36 passed covering deferred loading, guided customization, download, save and trial-file import. WebKit: all four form-group loading checks passed. These targeted checks do not transfer the earlier full browser results or hosting receipts to this artifact.
+
+### Desktop release rehearsal · local only
+
+Separate working-tree copy based on `39ff371`, Node 24.18.0 and pnpm 10.34.5. Source snapshot `f6e0d0e7a50535c14e89d91ea2e52251687277d3009ba4645764d508e6916e71`, 513 paths before the test change. Default manifest `73fd0cf21e02601510afd8f88fcd364626ecbead938c0eb9196a00d4dfd73e5a`. Compared to the default manifest `ee462ec8…` below, only the generated editor island UID differed. Do not substitute one inventory for the other.
+
+- Frozen offline install without lifecycle scripts, `pnpm check` (677 tests), 66 examples, metadata, budgets, independence and artifact verification passed. Separate artifact failure contract, CI configuration, three measurement tests, 20 operations tests and PHP health checks passed. `pnpm test:deployment:browser` verified the manifest in the hardened container and exercised the editor and sandbox behind Caddy. Local image ID `sha256:52d9f16f532f3c33f540f42245f262d096bcc1d1e958d3886b1b191dd526738b`; the verification script cleans up its temporary tag.
+- License checks passed for 1,175 package versions (130 production). CycloneDX 1.7 generation and validation passed with 1,284 components. The generator reported a low-severity warning about an inherited environment variable. Both reports are archived with the browser evidence.
+- Full Chromium run: 238 passed, 23 skipped, one failure. The old launch test expected two links even on pages with the new enlarged preview. Updated the [launch contract](../tests/e2e/launch-contract.spec.ts) to verify the header and source links individually, plus each template's enlarged image and editor destination. That test then passed separately on the unchanged artifact for all 54 templates and 12 guides. This was not a second full run.
+- Full desktop Firefox: 148 passed and 114 skipped. Desktop WebKit: 147 passed, 114 skipped, one failure waiting for the release customization dialog. After five seconds the page still showed the initial workspace loading message. Repeating that check alone three times on the same artifact with one worker and unchanged timeouts passed three times. This does not explain the initial timeout or establish a clean full run. Initial browser reports and the manifest are archived locally in `reports/v3-review/desktop-73fd0cf21e026015/`.
+
+### Keyboard preview and matching split builds · local only
+
+Working tree on `39ff371`, 513 paths, snapshot `79866f21b9e18db41b1ed7fd014c690a59829d8d057052cd2f21e7e615e9cf4c` before these notes. Node 24.18.0, pnpm 10.34.5, frozen offline installs without lifecycle scripts. Default manifest `ee462ec84c27e99498fcda3f33a71427b55384dd7afb0d4aec2ceaddb9f77658`. Separate from the earlier Lighthouse run below.
+
+- In the earlier enlarged Gantt view, pressing Tab three times reached the source behind the overlay. The native modal now focuses Close preview, keeps the background inert and returns focus to Enlarge diagram on Escape or explicit close. Screenshot: `output/playwright/om-modal-release.png`. Three focused checks each passed on Chromium, Firefox and WebKit. The [browser regression](../tests/e2e/static-and-accessibility.spec.ts) also verifies the enlarged view opens the correct template.
+- Chromium static/accessibility, pilot and trial-file selection: 42 passed. Desktop Firefox and WebKit pilot and trial-file selections: 11 passed and one Chromium-only skip each. All three engines reopened edited files for the three trial tasks in clean profiles. No participant timings or manual accessibility approval are implied.
+- Default and all three [split profiles](HOSTINGER.md#local-qualification) passed build, metadata, static examples, budgets, independence and manifest checks. Private `pnpm test:build-reproducibility` reproduced all 329 file hashes. Every split profile passed packaging and rejection tests, Apache HTTP/HTTPS and Chromium loopback. These now include both the enlarged preview launch and homepage guided shortcut. The aggregate profile passed the PHP 8.5 CLI SQLite harness separately. Counting was unavailable during the split browser checks; advertising was off.
+
+Local archives under `reports/`, verified before and after copying. Inventory hashes use the rule in the private handoff above:
+
+- Private: `staging/811fd55879e5aa4702817e8b66d4024871196ff2358ac66d7eab55d541f17e28`
+  - Manifest: `22ea804c04fed94442f18809f56c5575c0376b3c6f9852b59dc2e3e94cde15ba`
+  - test.openmermaid.org (237 files): `82d9988eb137e431852823f445c3f551e0f58771d172b09eec03da415b0e12d8`
+  - app-test.openmermaid.org (169 files): `68a245f6882250e8715504218744314ef366202c55df13405b307890e0f98454`
+- Static rollback: `hostinger/327430336643428d18e81f9421828b002d9325dfddf54c5709b2d6e49af47d7f`
+  - Manifest: `2139db5959d6ed823eb0310cced2cc820fa1f7d1c0abb5a81e93f89f52715f53`
+  - openmermaid.org (237 files): `d383751f5b21a0b05fd53d5bd233d23de079f5691b7541b3a60d0cf223649c7a`
+  - app.openmermaid.org (169 files): `24da6b377d08a3d5a3454cbb4514db3b671b288c9ed33cb865af6398bb0ec5b1`
+- Aggregate and homepage ownership: `hostinger/7d93f810b7388b3c61867124171a06a663c13419eaad87f527bd433636aaa921`
+  - Manifest: `6ec760784c5dd7d86b82a22cec218b4d725248d7558d1ec0b3724f80424693ff`
+  - openmermaid.org (246 files): `852e8e49f2f978fa0f8f63b2d94c9e45a47a8150d39922af45cc8cd51c87c169`
+  - app.openmermaid.org (179 files): `7f15fa2629150986455e611bcd659965b2b00a44268a8883a9c0f35730b1032b`
+
+Update and rollback rehearsals retained 37 old and 37 new assets for the private transition from `1602f3f2dc5ebf56735759237dfec3f6fcac31bac33d43b619fadc48ca22c848`, 89 and 228 for the production rehearsal from receipt `7668359839319dc54caa92fc6a9dd10db8076cc1cde812ed4949d756cbae7be0`, and 22 and 39 from the new static fallback to aggregate. Each exercised the old, updated, restored and re-updated clients, checking deferred picker, Finder, guided form, draft and palette. No files were published. Full release CI, human review, trial evidence and release authorization remain separate gates.
+
+### Desktop discovery and template pages · local only
+
+Default manifest `8b2be28d494362d9bde2d8ae74b2fbe69b64bdd5e59d6223e0b6a9ff10153d43` (working tree on `39ff371`, Node 24.18.0, pnpm 10.34.5, frozen offline install, 81 pages, 329 records). This is a loopback preview. It is not the hosted pair or a deployment package. Ads and aggregate reporting are off.
+
+- At 1440 × 900 the previous homepage left one word on a headline line and hid the featured diagram names below the fold. The new heading balances across two lines, the first section links to the 20 guided templates, and featured cards put names above the source-matched images. At 1024 × 720, 1366 × 768 and 1440 × 900 the search box, Finder, guided shortcut and all three names were in view before scrolling.
+- The template question, actions and example now share the first row on desktop. Chromium checked all 54 details at 1280 × 720: all images decoded, no horizontal overflow, and both the image URL and direct editor URL matched between the page and enlarged view. The lowest edges of the primary action, diagram and enlarge button were 521, 436 and 576 px respectively. Local captures in `output/playwright/`: `omux-detail-test.png` (before), `omux-side-test.png` and `omux-expanded.png` (after).
+- Chromium passed 48 catalogue and static/accessibility checks. Desktop Chromium, Firefox and WebKit each passed the three focused checks for discovery, Finder load failure and enlarged preview. The keyboard check opens with Enter, closes with Escape, verifies focus returns and launches the expected release document from the enlarged view. An early run used an ambiguous filter selector and lacked WebKit runtime libraries; the final runs target the checkbox specifically and use the local WebKit libraries. Metadata, artifact hashes, bundle budgets, independence, scoped lint and type checking passed.
+- Separate opt-in build **before** these presentation changes: `83847372f0e120a89b04e42fb187e74b4d4bc192e894f67be368a3d4c16e1b5d`. All 32 telemetry unit checks and three Chromium cases passed with a simulated collector, including failed saves, retry identity, opt-out and Global Privacy Control. No hosted collector or real user data was involved.
+
+Desktop Lighthouse: all 15 samples (three per route) scored 100 in Performance, Accessibility, Best Practices and SEO with zero CLS. Median LCP: homepage 289 ms, catalogue 422 ms, release Gantt 329 ms, release dependencies guide 313 ms, editor 389 ms. The operations reader classified all 15 as local desktop results. The preview excludes crawlability and robots audits. These are lab scores, not live Core Web Vitals, indexing evidence or a promotion decision.
+
+Local Lighthouse archive: `reports/v3-review/lighthouse-8b2be28d494362d9/`. Studio JSON in `reports/v3-performance/` uses the full manifest hash and report IDs below. Chromium at 1440 × 900, 4× CPU slowdown, 50 warm actions per interaction. All p95 values met the 100 ms gate. The 100- and 200-entry workloads repeat existing examples, not additional published templates.
+
+| Entries       | Search p95 | Finder p95 | Cold Finder | Picker open | Report ID     |
+| ------------- | ---------: | ---------: | ----------: | ----------: | ------------- |
+| 54 actual     |    61.9 ms |    50.0 ms |     82.6 ms |    406.9 ms | 1798583638767 |
+| 100 simulated |    47.1 ms |    33.7 ms |     65.4 ms |    361.1 ms | 1798583649209 |
+| 200 simulated |    49.6 ms |    34.5 ms |     66.8 ms |    537.8 ms | 1798583660110 |
+
+### Desktop guided review · local only
+
+The prior default manifest `e16ee6e4bbd1752acb052f43dfc938cb221b1e42143474925c6340a450b9627e` passed the full Chromium project (236 passed, 23 skipped). A 1366 × 768 walkthrough found that the purchase-approval chart left ample space on both sides but had very small labels. On wide screens the guided workspace now moves preview controls beside the canvas and places the result beside the actions. The same fitted chart grew from approximately 434 to 544 px tall at that viewport. At 1024 × 720 the release result and actions remained visible. The editor for direct source editing is unchanged.
+
+Updated default manifest: `af9ee0ae2a3389447c1ddd78254f4e64c6316fe7d9cbdf09059e79fd03c69137` (working tree on `39ff371`, Node 24.18.0, pnpm 10.34.5, 329 records, ads and reporting off). Not the packaged or deployed versions below.
+
+- [Review packet](V3_TASK_REGISTER.md#desktop-review-packet): `pnpm review:studio` passed 22 Chromium checks, including the longer release title and the changed notes dependency. All 20 recipes showed the expected changed source, downloaded a matching file and reloaded from a new saved document. Local HTML `reports/v3-review/studio-af9ee0ae2a338944-sIFulj.html` (SHA-256 `cc52b628484bc911d5211f1c333f4442a8477814dc007bdb00ea64b59f4d6ab7`). Checked 20 linked sections with 40 source blocks, 40 live diagrams and 40 light/dark catalogue cards. All images decoded. The release comparison showed the milestone shifting from March 6 to March 8. This does not establish human acceptance of the collection.
+- Chromium examples, pilot, recovery and trial-file suites: 39 passed. At 1280 × 800 all 20 guided previews had at least 600 px of height, controls outside the canvas, a visible result and the primary action in view. Separate metadata, artifact, budget and independence checks passed.
+
+- Operations, business, pilot and trial-file selection: desktop WebKit 21 passed, one Chromium-only skip. Firefox 20 passed, one skip, one width assertion failed (43.99999809265137 via browser protocol); rerunning the failed test with the DOM rectangle's width and height passed at the unchanged 44 px minimum. These checks use synthetic data, not timed participant trials.
+
+### Palette rollback and split packages · local only
+
+Snapshot `32113b941f9d1179fb0cb21400bc3e8374d9870d21c088b2c265c3673c69c5b4` (512 paths before the notes below, same digest recipe as the desktop checks). Working tree on `39ff371`, Node 24.18.0, pnpm 10.34.5, frozen offline installs without lifecycle scripts. Not a clean commit or a deployment.
+
+The prior rollback test covered only a built-in theme. Saving Ocean blue with the initial aggregate candidate `14f468f18068383ba22c3adf69f8ebfd7fa147e1331f6e17643fd9b5ec70627a` and restoring production receipt `7668359839319dc54caa92fc6a9dd10db8076cc1cde812ed4949d756cbae7be0` opened the starter instead of the saved draft. Do **not** use that candidate. The [storage adapter](ARCHITECTURE.md#local-document-service) and [rollback checks](HOSTINGER.md#rehearse-an-update-and-rollback) now cover fallback rendering on the old client and exact color recovery on re-upgrade without an intervening old-client edit.
+
+New local archives under `reports/`, with the SHA-256 of each host inventory computed as above. Verified all files with the dashboard verifier before and after copying. No ad serving.
+
+- Private: `staging/51b4fce78f5087666a4c51175b2c2a810b95de438decd57436f85f0ebcbfb72a`
+  - Manifest: `c2120f8e74f62429be0509bc46a2dab711c6b32d310bb2c53e85212d048ff6b2`
+  - test.openmermaid.org (237 files): `331f3d408805c9aedc8ebcbb56de21cf708943226b9b827c08ca61d74c63b851`
+  - app-test.openmermaid.org (169 files): `0fbfb9f61cdaa37e1480206af589ee516a0ba7a6f642fb36c21465ac7a3b2c6c`
+- Static fallback: `hostinger/5395eaa726c0bf0e117fb1704ff663c87d26d7cabd70253b7f57926ec1d56e96`
+  - Manifest: `febeb65ac71afb453ecaa779af0141da185b11fc82f85cd1ef0e70b6eede0ad9`
+  - openmermaid.org (237 files): `3c4814e5154300314c38cfe318d3c3eaae1b1286be90ad9a50e5af385002a702`
+  - app.openmermaid.org (169 files): `9df1c4858c839a27ddeda093a941a94e2f5581c9b1c0917ad16ad0c17dc3b0ad`
+- Aggregate with homepage ownership: `hostinger/282346f45da961436141e99b25886a81e707ad43097e1d436084c725bbebd0e7`
+  - Manifest: `b6529b53f896f43cb8d1987fef412ac562a00f1b5b6970771b15b214cc34b134`
+  - openmermaid.org (246 files): `f29656436a497c566bea18a830ab75006d8857a2828fa4b8f9511e836963c411`
+  - app.openmermaid.org (179 files): `8fc9531867ab24574eee075392a2aced910200011cd0f9d7972666f29ce81fd8`
+
+All three profiles passed the [runbook](HOSTINGER.md) build, metadata, bundle budgets, independence, artifact checks, packaging, rejection tests, and the Apache and Chromium HTTP/HTTPS rehearsal. The opt-in counts profile passed the PHP 8.5 CLI SQLite harness separately. Browser checks used loopback only; the aggregate count GET was deliberately unavailable.
+
+- Production receipt `7668359839319dc54caa92fc6a9dd10db8076cc1cde812ed4949d756cbae7be0` to aggregate: 89 old assets retained on update, 228 new assets on rollback.
+- Private pair `1602f3f2dc5ebf56735759237dfec3f6fcac31bac33d43b619fadc48ca22c848` to new private: 35 retained each way.
+- New static fallback to aggregate: 22 retained on update, 39 on rollback.
+
+Each transition verified fresh HTML, deferred picker, Finder, guided form, source and palette through rollback and re-upgrade. The default artifact `e16ee6e4bbd1752acb052f43dfc938cb221b1e42143474925c6340a450b9627e` passed metadata, independence, budgets, 33 Chromium checks (editor, launches, recovery and workspace) and four focused checks each in desktop Firefox and WebKit. 677 unit tests and the coverage gate passed. Lighthouse results below predate this storage change. Full release CI, human review, provider behavior and owner approval are not established by these local tests.
+
+### Desktop release checks · local only
+
+Working tree based on `39ff371`, Node 24.18.0, pnpm 10.34.5. Default noindex build, ads and optional reporting off. Installed from the frozen lockfile offline with scripts disabled. Manifest SHA-256: `7f2ef52f7175b07898e63943393f07d9427e6d32b292a3ddbf9ca3516e9794ca` (81 HTML pages, 329 file records). Snapshot before this verification note: 511 files, SHA-256 `bbd80763c0e2893d0d13c597f6d651f56f13647e4e12c926b4bb8409aad58a77` over sorted present tracked and nonignored paths, each followed by NUL, lowercase SHA-256 hex of the file and LF. This is not a clean release commit.
+
+- A second checkout could silently test an older site already listening on port 4321. The new preview check rejected that mismatch before browser tests and accepted the matching build on 4385. It compares the exact manifest and three HTML entry points. Full local artifact verification is separate.
+- The dashboard tests need Git metadata. They failed in a source-only copy and passed after providing a separate local clone's Git metadata and HEAD index, without changing the dashboard assertions.
+- Build, formatting, lint, type checks, 669 unit tests, 20 operations tests, CI config, examples, metadata, budgets, independence, artifact integrity, license checks and SBOM generation passed. Selected Chromium checks: 72 passed, including all 66 example launches, source-matched thumbnails, the editor, accessibility and the operations console. Ten focused checks each passed on desktop Firefox and WebKit. No new physical device testing.
+- The first desktop audit showed a homepage shift of 0.048 in one of three samples. The search form now renders with the initial HTML; the no-script fallback hides it and retains navigation. All three initial editor audits found a visible/accessible button label mismatch despite an accessibility score of 100. The new standalone assertion failed against those saved reports. The corrected picker uses “Templates” for both names. The rollback rehearsal still recognizes the earlier name.
+
+- `pnpm lighthouse:desktop` passed. Each of the 15 samples scored 100 in Performance, Accessibility, Best Practices and SEO with zero CLS. Median LCP: homepage 273 ms, catalogue 382 ms, release Gantt 311 ms, release dependencies guide 313 ms, editor 376 ms. The operations reader imported all 15 as local desktop measurements from `reports/lighthouse-desktop/`. These are lab runs with indexing audits excluded, not production speed or ranking evidence.
+
+Not a release sign-off. Other Lighthouse matrices, full browser CI, manual reviews and split-host deployment rehearsals on the exact release revision remain separate. Neither hosted origin was updated.
+
+### Desktop search and thumbnail qualification · local only
+
+The earlier local manifest was `668584c89ed5f595045932abf2cb83e73417ddcfa74b953fc3b894d597b2ec08` (working tree on `39ff371`, 81 pages, 329 records). No Hostinger deployment. This supersedes the local search stress finding below for this build only.
+
+Chromium 149.0.7827.55, 1440 × 900, 4× CPU slowdown, same [50 queries and 50 Finder actions per run](PERFORMANCE_MEASUREMENT.md#templates-studio). No other project tests or builds ran during these measurements. The actual workload serves the unmodified build. Larger workloads repeat existing tasks with distinct asset URLs. The gate remains 100 ms at p95, including both animation frames. Local JSON filenames in `reports/v3-performance/` start with the manifest and end with the report ID.
+
+| Entries       | Search p95 | Finder p95 | Cold Finder | Picker open | Report ID     |
+| ------------- | ---------: | ---------: | ----------: | ----------: | ------------- |
+| 54 actual     |    53.4 ms |    38.8 ms |     66.3 ms |    580.3 ms | 1798580729221 |
+| 100 simulated |    56.1 ms |    35.6 ms |     66.0 ms |    498.9 ms | 1798580757287 |
+| 200 simulated |    69.5 ms |    40.7 ms |     65.9 ms |    593.9 ms | 1798580716902 |
+| 200 simulated |    83.3 ms |    36.3 ms |     83.0 ms |    701.6 ms | 1798580745140 |
+| 200 simulated |    55.2 ms |    37.6 ms |     62.1 ms |    607.0 ms | 1798580769381 |
+
+One individual search (“workflow”, 110.6 ms) exceeded 100 ms. All five p95 checks passed. The actual catalogue HTML measured 22,489 bytes gzip, the deferred picker index 12,695 bytes gzip and the eager catalogue interaction graph 6,292 bytes gzip. These are local lab results, not field INP, independent trials, expansion approval or a release decision.
+
+Earlier local attempts did not settle the issue. Shortening the index and removing the redundant card container query alone (`3a90333b`) still produced 200-entry search p95 of 118.8, 129.4 and 106.3 ms in the instrumented series. Reusing the first grid (`45507b5d`) yielded 126.2, 121.9 and 102.3 ms. A diagnostic first pass observed 15 new requests during “workflow”. The final version also keeps the first eight cards on native loading and limits later image reveals to the viewport plus 360 px when supported. Initial image requests still measured 20; do not attribute a fixed speedup to a single change.
+
+Build, lint, 669 unit tests, static examples, metadata, budgets and independence passed. Desktop catalogue and trial-file selections: Chromium/Firefox 39 passed, one skipped; WebKit 19 passed, one skipped. Chromium and Firefox were run separately after a WebKit-only executable path prevented those two engines from launching. The Chromium static/accessibility selection passed 29 checks. Scrolling the actual catalogue loaded all 54 matching previews. The DSL, EBNF and PEG railroad starters describe the same share syntax using different source dialects; the three matching SVGs rasterize to identical WebP bytes, so there are 52 distinct thumbnail files.
+
+### Earlier desktop layout follow-up · local only
+
+The December 29 desktop changes have **not** replaced the private pair above. The layout build manifest SHA-256 was `e22d35be1375c2d8e5a2a77fb29fbb3eaecdd4d662e3f4f726a07043423ee645` (81 pages, 329 records).
+
+- With “project timeline” in the catalogue, Chromium showed the entire first row of primary editor actions without horizontal scrolling. The buttons ended at 693 CSS px for 1024 × 768 (three columns), 1280 × 720 and 1366 × 768 (four columns), and at 743 px for 1440 × 900 and 1920 × 1080. After adjusting the disclosure, search, Filters and Clear all kept their bounds on expansion at 1280 × 720.
+- The Gantt starter used automatic half-day ticks with date-only labels. For new copies only, the deliberate correction is one daily tick. The source-matched SVG, WebP and live 1280 × 720 preview showed July 1–6 once each. The frozen V2 reference remains unchanged; the contract test checks that the interval is the only source difference and checks the six rendered labels.
+- Catalogue, static accessibility and trial selections across Chromium and Firefox: 94 passed, four skipped before the Gantt correction. Desktop WebKit catalogue and trial selections: 19 passed, one skipped. Final build: 668 unit tests and 17 Chromium editor layout and performance checks passed, plus metadata, example integrity, bundle budgets and independence checks. These are local checks, not field measurements, human review or production sign-off.
+- **Search stress target still open.** `pnpm performance:studio` at 1440 × 900, 4× CPU slowdown, 200 simulated entries and 50 trials returned search/Finder p95 of 168.4/62.2 ms, then 78.8/46.9 ms on the same final manifest. The first run missed the unchanged 100 ms search gate. Search event dispatch alone was 21.8 then 10.7 ms p95. Inspect the time between dispatch and paint on an isolated runner before qualifying expansion beyond the actual 54 templates. Local reports end in `1798580124704.json` and `1798580143083.json` under `reports/v3-performance/`.
+
+### Earlier local baseline at `1769116`
+
+This table summarizes the earlier build only. Do not attribute these passes to the private build above.
 
 | Items    | Evidence                                                                                                          | Remaining decision                                                                                                             |
 | -------- | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
@@ -290,3 +692,23 @@ Pooled results hide individual slowdowns. Phone cold Gantt, guide and import liv
 Three editor and three diagnostics runs passed the interactive assertions with scores of 100 in all four categories. Maximum LCP was 1,551 ms on the editor and 1,373 ms on diagnostics. CLS was zero throughout. These noindex lab scores skip robots and crawlability and do not measure live rendering, production indexing or field vitals.
 
 All 39 static runs (13 routes × three) also scored 100 across performance, accessibility, best practices and SEO. CLS was zero. Maximum LCP was 1,610 ms on the catalogue, where the flowchart thumbnail was the LCP element and was lazy-loaded. Evaluate prioritizing just the first visible thumbnail in a separate A/B test. Retain lazy loading offscreen and check the request count on filtered URLs before changing the current behavior.
+
+### Protected test rehearsal at `39ff371` (2026-12-29)
+
+The [private Hostinger profile](HOSTINGER.md#local-qualification) passed the build,
+metadata, independence, package rejection, Apache and Chromium checks. Advertising,
+telemetry and indexing were off. The two target roots are separate from production.
+
+- Build manifest: `8fb8b4bfe88a343d73e9760f1f933fed2b7389845315080e915a3984ce712df5`
+- Package inventory: `79ca04e4b6cc3e70741bca05f5fdbd5396e1767f3ba1d884ab382b6bb17b54ec`
+- Content: 234 files. Editor: 168 files. Each transfer archive excluded only its
+  root `.htaccess` so extracting it cannot replace the provider's password rules.
+
+On loopback, extract each archive into its own empty Apache root. Combine a
+synthetic Basic authentication block with that host's packaged root rules. Check
+each URL in the inventory except the six `.htaccess` files, using HTTPS and a
+loopback address override. All 396 anonymous requests returned 401. After sign-in
+all 396 response bodies matched the inventory SHA-256 values. Chromium navigated
+from the Gantt starter to the separate editor, saved locally and rendered the chart
+in the sandboxed frame. This rehearsal does not establish live DNS, certificates,
+Hostinger access control, transfer or acceptance by participants.

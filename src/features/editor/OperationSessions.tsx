@@ -20,8 +20,8 @@ export const ReleaseSession = defineForm({
   controls: {
     title: { kind: 'text', label: 'Release title', maxLength: 24 },
     freeze: { kind: 'date', label: 'Freeze date', min: '1900-01-01', max: '2099-12-31' },
-    tests: { kind: 'number', label: 'Testing (days)', min: 1, max: 30 },
-    notes: { kind: 'number', label: 'Release notes (days)', min: 1, max: 30 },
+    tests: { kind: 'number', label: 'Testing (days)', min: 1, max: 30, half: true },
+    notes: { kind: 'number', label: 'Release notes (days)', min: 1, max: 30, half: true },
     weekdays: { kind: 'checkbox', label: 'Exclude weekends' },
   },
 });

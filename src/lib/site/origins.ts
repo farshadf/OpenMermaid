@@ -6,12 +6,17 @@ function configuredOrigin(value: string | undefined): string | undefined {
 export const publicSiteOrigin = configuredOrigin(import.meta.env.PUBLIC_SITE_URL);
 export const editorSiteOrigin =
   configuredOrigin(import.meta.env.PUBLIC_EDITOR_ORIGIN) ?? publicSiteOrigin;
+// A canonical site URL alone must not move a portable preview to a different
+// browser storage origin. Only split deployments need absolute navigation.
+const splitOrigins = editorSiteOrigin !== publicSiteOrigin;
 
 export function publicHref(path = '/'): string {
-  return publicSiteOrigin === undefined ? path : new URL(path, publicSiteOrigin).toString();
+  return splitOrigins && publicSiteOrigin ? new URL(path, publicSiteOrigin).toString() : path;
 }
 
 export function editorHref(search = ''): string {
   const relative = `/editor/${search}`;
-  return editorSiteOrigin === undefined ? relative : new URL(relative, editorSiteOrigin).toString();
+  return splitOrigins && editorSiteOrigin
+    ? new URL(relative, editorSiteOrigin).toString()
+    : relative;
 }

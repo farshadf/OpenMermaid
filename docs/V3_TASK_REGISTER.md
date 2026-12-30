@@ -22,7 +22,7 @@ The authoring records in [template tasks](../src/data/template-tasks.ts) and [te
 
 | Task                   | Reader question and distinction                                                                                   | Guide                         | Example and counterexample                                                                                                        |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------- | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `oauth-code-recipe`    | Which participant exchanges the code? A sign-in decision tree cannot show who sends the token.                    | Sequence diagrams             | The web app exchanges the code. A denial returns without an exchange. The current source covers success only.                     |
+| `oauth-code-recipe`    | Which participant exchanges the code? A sign-in decision tree cannot show who sends the token.                    | Sequence diagrams             | The default shows success. Enable denial: the web app exchanges the code only on approval. Denial returns without an exchange.    |
 | `sign-in-sequence`     | In what order does each participant respond? Unlike OAuth, this shows the user challenge.                         | Sign-in messages or decisions | The second factor precedes session creation. A rejected challenge ends without a session.                                         |
 | `sign-in-decisions`    | When should the user retry or recover? Unlike a sequence, this traces a policy.                                   | Sign-in messages or decisions | With two attempts, the first failure permits retry. The second failure leads to recovery, never access.                           |
 | `sign-in-architecture` | Which components communicate across the trust boundary? The message sequence does not define component placement. | Choosing a diagram            | Place the external provider outside the application boundary. The layout must not imply that the provider is part of the gateway. |
@@ -47,6 +47,12 @@ The authoring records in [template tasks](../src/data/template-tasks.ts) and [te
 | `data-import`         | Where do rejected records go? An ER diagram describes stored relationships, not routing.                          | Flowcharts                 | Valid rows reach the destination. An invalid row enters review with no direct path to accepted output. |
 | `team-structure`      | Who reports to whom? A swimlane describes work rather than reporting lines.                                       | Choosing a diagram         | Two people can share one manager. A manager cannot report through either person back to themselves.    |
 | `project-milestones`  | Which events happen on these dates? Unlike a dependency schedule, dates stand independently.                      | Milestones or dependencies | Sort events by date. Moving one event must not shift unrelated dates.                                  |
+
+## Desktop review packet
+
+Run `pnpm build` with advertising and telemetry off, then `pnpm review:studio` using the pinned Playwright Chromium. If port 4321 serves an older build, use a free `OM_PREVIEW_PORT` as described in the README. The script checks the manifest before and after the run, verifies the local preview, and writes one self-contained HTML file under `reports/v3-review/`. Open that file locally. Do not publish the captures, trial notes or review packet to the website.
+
+The packet follows the batches in this register. Each guided slug needs one four-column task row under a batch heading. Missing, duplicate or extra tasks stop generation. For each task, compare the two live diagrams, their source and the changed outcome. Expand the light/dark catalogue cards. Check the highlighted counterexample separately: the test edit need not exercise that exact branch. Review arrows, reading order, labels and clipping. Record the manifest, slug, reviewer, date, finding and decision below. A browser test and a review packet are not human sign-off.
 
 ## Review decisions
 

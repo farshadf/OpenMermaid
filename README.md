@@ -107,6 +107,8 @@ pnpm performance:crux   # optional aggregate production field report
 
 Run the broad local release gate with `pnpm test:all`. Browser installation for Playwright is environment-specific; CI installs the pinned browsers and additionally runs Lighthouse and the online production-dependency audit.
 
+Local browser checks compare the preview manifest, homepage, catalogue, and editor shell against this checkout’s `dist/` before testing. If another preview occupies port 4321, leave it running and use a free port, for example `OM_PREVIEW_PORT=4384 pnpm exec playwright test --project=chromium`. Run `pnpm test:artifact` separately for full file integrity. Renderer experiments use a separate server with deliberate overrides.
+
 ## Architecture at a glance
 
 ```text

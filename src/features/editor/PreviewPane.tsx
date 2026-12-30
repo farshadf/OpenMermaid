@@ -1,10 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 import { RendererFrameClient, RendererOperationError } from '@lib/rendering/client';
+import type { DiagramTheme } from '@lib/documents';
+import { palettes } from '../../lib/rendering/palettes';
 import type { SanitizedSvg } from '@lib/rendering/sanitize';
 
 import { en } from '../../i18n/en';
 import { Icon } from './Icon';
+import { SourceError } from './source-errors';
 
 interface PreviewPaneProps {
   readonly idPrefix?: string;
@@ -15,7 +18,7 @@ interface PreviewPaneProps {
   readonly exampleDigest: string | undefined;
   readonly source: string;
   readonly revision: number;
-  readonly theme: 'default' | 'neutral' | 'dark' | 'forest';
+  readonly theme: DiagramTheme;
   readonly mobileHidden: boolean;
   readonly canFullscreen: boolean;
   readonly onSvgChange: (svg: SanitizedSvg | undefined, revision: number) => void;
@@ -24,14 +27,6 @@ interface PreviewPaneProps {
 }
 
 type RenderStatus = 'waiting' | 'rendering' | 'ready' | 'error';
-
-function explainFailure(source: string, error: Error) {
-  const labels = en.editor.previewPane;
-  if (/^\s*(?:```|~~~)/mu.test(source)) return labels.wrappedSource;
-  if (/no diagram type|unknown diagram/iu.test(error.message)) return labels.unknownType;
-  if (/parse error on line/iu.test(error.message)) return labels.checkSyntax;
-  return labels.renderFailure;
-}
 
 export function PreviewPane({
   idPrefix = '',
@@ -133,7 +128,7 @@ export function PreviewPane({
             reason instanceof Error ? reason : new Error(en.editor.previewPane.renderFailure);
           const error =
             cause instanceof RendererOperationError
-              ? new Error(explainFailure(source, cause) + ' ' + cause.message)
+              ? new SourceError(source, cause.message)
               : cause;
           onSvgChange(undefined, revision);
           onError(error, revision);
@@ -259,7 +254,7 @@ export function PreviewPane({
           </button>
         </div>
       </div>
-      <div class="preview-stage">
+      <div class="preview-stage" style={{ backgroundColor: palettes[theme].canvas }}>
         <iframe
           ref={iframeRef}
           class="preview-frame"

@@ -1,12 +1,17 @@
-import { autocompletion, closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete';
-import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
 import {
-  bracketMatching,
-  defaultHighlightStyle,
-  foldGutter,
-  indentOnInput,
-  syntaxHighlighting,
-} from '@codemirror/language';
+  autocompletion,
+  closeBrackets,
+  closeBracketsKeymap,
+  startCompletion,
+} from '@codemirror/autocomplete';
+import {
+  defaultKeymap,
+  history,
+  historyKeymap,
+  indentMore,
+  indentLess,
+} from '@codemirror/commands';
+import { bracketMatching, foldGutter, indentOnInput } from '@codemirror/language';
 import { lintGutter, setDiagnostics, type Diagnostic } from '@codemirror/lint';
 import { highlightSelectionMatches, searchKeymap } from '@codemirror/search';
 import { EditorSelection, EditorState, Transaction } from '@codemirror/state';
@@ -29,9 +34,11 @@ import { mermaidLanguage, mermaidSyntaxHighlighting } from '@lib/mermaid-languag
 import { MAX_DOCUMENT_SOURCE_LENGTH } from '@lib/documents';
 
 import { en } from '../../i18n/en';
+import { INDENT, nextIndent } from './indentation';
 
 export interface EditorDiagnostic {
   readonly message: string;
+  readonly details?: string;
   readonly line?: number;
   readonly column?: number;
 }
@@ -49,6 +56,9 @@ export interface CodeEditorProps {
   readonly onPasteLimit: () => void;
   readonly onTransformationApplied: (announcement: string) => void;
   readonly normalizeRequest: number;
+  readonly initialSelection?: { anchor: number; head: number } | undefined;
+  readonly suggestRequest: number;
+  readonly jumpRequest: number;
   readonly diagnostic?: EditorDiagnostic | undefined;
   readonly ariaLabel: string;
   readonly restoreFocus?: boolean;
@@ -93,10 +103,22 @@ const editorTheme = EditorView.theme({
     boxShadow: 'var(--shadow-lg)',
     overflow: 'hidden',
   },
-  '.cm-tooltip-autocomplete > ul > li[aria-selected]': {
-    backgroundColor: 'var(--accent-soft)',
-    color: 'var(--text)',
+  '.cm-tooltip-autocomplete > ul > li': {
+    padding: '0.35rem 0.6rem',
+    lineHeight: '1.4',
   },
+  '.cm-completionDetail': {
+    fontFamily: 'var(--font-ui)',
+    fontSize: '0.8rem',
+    fontStyle: 'normal',
+    color: 'var(--text-muted)',
+    marginInlineStart: '0.75rem',
+  },
+  '.cm-tooltip-autocomplete > ul > li[aria-selected=true], .cm-tooltip-autocomplete > ul > li:hover':
+    {
+      backgroundColor: 'var(--accent-soft)',
+      color: 'var(--text)',
+    },
 });
 
 function diagnosticRange(
@@ -120,6 +142,9 @@ export function CodeEditor({
   onPasteLimit,
   onTransformationApplied,
   normalizeRequest,
+  initialSelection,
+  suggestRequest,
+  jumpRequest,
   diagnostic,
   ariaLabel,
   restoreFocus,
@@ -132,6 +157,8 @@ export function CodeEditor({
   const onPasteLimitRef = useRef(onPasteLimit);
   const onTransformationAppliedRef = useRef(onTransformationApplied);
   const handledNormalizeRequestRef = useRef(normalizeRequest);
+  const handledSuggest = useRef(suggestRequest);
+  const handledJump = useRef(jumpRequest);
   const applyingExternalValueRef = useRef(false);
 
   onChangeRef.current = onChange;
@@ -147,6 +174,7 @@ export function CodeEditor({
       parent: mountRef.current,
       state: EditorState.create({
         doc: value,
+        ...(initialSelection ? { selection: initialSelection } : {}),
         extensions: [
           lineNumbers(),
           highlightActiveLineGutter(),
@@ -156,14 +184,19 @@ export function CodeEditor({
           drawSelection(),
           dropCursor(),
           EditorState.allowMultipleSelections.of(true),
+          EditorState.tabSize.of(INDENT.length),
           EditorState.transactionFilter.of((transaction) =>
             transaction.newDoc.length <= MAX_DOCUMENT_SOURCE_LENGTH ? transaction : [],
           ),
           indentOnInput(),
-          syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
           bracketMatching(),
           closeBrackets(),
-          autocompletion({ override: [mermaidCompletionSource], activateOnTyping: true }),
+          autocompletion({
+            icons: false,
+            override: [mermaidCompletionSource],
+            activateOnTyping: true,
+            selectOnOpen: false,
+          }),
           rectangularSelection(),
           crosshairCursor(),
           highlightActiveLine(),
@@ -172,15 +205,62 @@ export function CodeEditor({
           mermaidLanguage,
           mermaidSyntaxHighlighting,
           editorTheme,
+          // Arm keyboard navigation even when Escape also dismisses a completion or selection.
+          EditorView.domEventObservers({
+            keydown(event, editor) {
+              if (event.key === 'Escape' && !event.isComposing) editor.setTabFocusMode(2000);
+            },
+            blur(_event, editor) {
+              editor.setTabFocusMode(false);
+            },
+          }),
           keymap.of([
             ...closeBracketsKeymap,
+            {
+              key: 'Enter',
+              run(view) {
+                const { state } = view;
+                const edit = state.changeByRange(({ from, to }) => {
+                  const line = state.doc.lineAt(from);
+                  const insert =
+                    '\n' +
+                    nextIndent(
+                      line.text.slice(0, from - line.from),
+                      state.doc.lineAt(to).to === to,
+                    );
+                  return {
+                    changes: { from, to, insert },
+                    range: EditorSelection.cursor(from + insert.length),
+                  };
+                });
+                if (edit.changes.newLength > MAX_DOCUMENT_SOURCE_LENGTH) {
+                  onPasteLimitRef.current();
+                  return true;
+                }
+                view.dispatch(edit, { userEvent: 'input.type', scrollIntoView: true });
+                return true;
+              },
+            },
             ...defaultKeymap,
             ...searchKeymap,
             ...historyKeymap,
-            indentWithTab,
+            {
+              key: 'Tab',
+              run(view) {
+                if (view.state.selection.ranges.some((range) => !range.empty))
+                  return indentMore(view);
+                view.dispatch(view.state.replaceSelection(INDENT), {
+                  userEvent: 'input.indent',
+                  scrollIntoView: true,
+                });
+                return true;
+              },
+              shift: indentLess,
+            },
           ]),
           EditorView.contentAttributes.of({
             'aria-label': ariaLabel,
+            'aria-describedby': 'source-shortcuts',
             'aria-multiline': 'true',
             spellcheck: 'false',
             autocapitalize: 'off',
@@ -226,6 +306,7 @@ export function CodeEditor({
     });
 
     viewRef.current = view;
+    if (initialSelection) view.dispatch({ scrollIntoView: true });
     if (restoreFocus) view.focus();
     return () => {
       view.destroy();
@@ -250,6 +331,23 @@ export function CodeEditor({
       applyingExternalValueRef.current = false;
     }
   }, [value]);
+
+  useEffect(() => {
+    const view = viewRef.current;
+    if (!view || handledSuggest.current === suggestRequest) return;
+    handledSuggest.current = suggestRequest;
+    view.focus();
+    startCompletion(view);
+  }, [suggestRequest]);
+
+  useEffect(() => {
+    const view = viewRef.current;
+    if (!view || handledJump.current === jumpRequest || !diagnostic) return;
+    handledJump.current = jumpRequest;
+    const { from } = diagnosticRange(view, diagnostic);
+    view.dispatch({ selection: { anchor: from }, scrollIntoView: true });
+    view.focus();
+  }, [jumpRequest, diagnostic]);
 
   useEffect(() => {
     if (handledNormalizeRequestRef.current === normalizeRequest) return;

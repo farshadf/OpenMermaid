@@ -1,4 +1,24 @@
+/* Filtering should not recenter the dialog or blur the entire editor again. */
+.dialog--wide[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  block-size: min(48rem, calc(100dvh - 2rem));
+  overflow: hidden;
+  padding: 0;
+}
+
+.dialog--wide .dialog-body {
+  overflow: auto;
+}
+
+.dialog--wide::backdrop {
+  backdrop-filter: none;
+}
+
 .template-picker {
+  display: flex;
+  flex-direction: column;
+  block-size: 100%;
   container-type: inline-size;
   overflow-wrap: anywhere;
   font-size: 0.875rem;
@@ -9,6 +29,28 @@
   align-items: center;
   gap: 0.5rem;
   flex-wrap: wrap;
+}
+
+/* Only results scroll. Keep the search field and Finder out of the scrollport
+   so neither can obscure a focused template or preview. */
+.template-picker .picker-browser:not([hidden]) {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-block-size: 12rem;
+  flex: 1;
+}
+
+.template-picker .picker-tools {
+  padding-block-end: 0.625rem;
+  border-block-end: 1px solid var(--border-subtle);
+}
+
+.template-picker .picker-results {
+  overflow: auto;
+  scrollbar-gutter: stable;
+  margin-inline: -1rem;
+  margin-block-end: -1rem;
+  padding: 0 1rem 1rem;
 }
 
 .template-picker .template-search {
@@ -57,9 +99,35 @@
   font-size: 0.8125rem;
 }
 
-.template-picker .template-card {
+.template-picker .picker-slot {
   content-visibility: auto;
   contain-intrinsic-block-size: auto 22rem;
+  min-inline-size: 0;
+}
+
+/* Let the browser retain card layout across searches. Remove nonmatches from
+   the grid and focus order even when their outer box stays mounted. */
+@supports (content-visibility: hidden) {
+  .template-picker .picker-slot[hidden] {
+    display: block;
+    position: absolute;
+    /* Zero-area boxes can still intersect the scrollport. Keep them above
+       the observer margin so showing a match creates a real intersection. */
+    inset-block-end: calc(100% + 100vh);
+    visibility: hidden;
+    content-visibility: hidden;
+    inline-size: 0;
+    block-size: 0;
+    overflow: hidden;
+  }
+}
+
+.template-picker .picker-tradeoff {
+  display: none;
+}
+
+.template-picker .template-card {
+  block-size: 100%;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto auto auto 1fr;
   padding: 0.65rem;
@@ -93,6 +161,8 @@
 }
 
 .template-picker .picker-thumbnail {
+  aspect-ratio: 16 / 9;
+  inline-size: 100%;
   grid-row: 1;
   min-inline-size: 0;
   position: relative;
@@ -101,11 +171,12 @@
   overflow: hidden;
 }
 
-.template-picker .picker-thumbnail img {
+.template-picker .picker-thumbnail img:not([hidden]) {
   display: block;
+  position: absolute;
+  inset: 0;
   width: 100%;
-  height: auto;
-  aspect-ratio: 16 / 9;
+  height: 100%;
   object-fit: contain;
   padding: 0.5rem;
 }
@@ -151,10 +222,46 @@
   margin-block-start: 0.35rem;
 }
 
+@container (min-width: 42rem) {
+  .template-grid[data-single] .picker-slot {
+    grid-column: 1 / -1;
+  }
+
+  .template-grid[data-single] .template-card {
+    grid-template-columns: 46% minmax(0, 1fr);
+    column-gap: 1.5rem;
+    padding: 1.25rem;
+  }
+
+  .template-grid[data-single] .picker-thumbnail {
+    grid-area: 1 / 1 / 7 / 2;
+    min-block-size: 17rem;
+    aspect-ratio: auto;
+  }
+
+  .template-grid[data-single] :is(.picker-title, .picker-star) {
+    grid-area: 1 / 2;
+  }
+
+  .template-grid[data-single] .picker-title {
+    font-size: 1.2rem;
+  }
+
+  .template-grid[data-single] .template-card__description {
+    margin-block-start: 0.6rem;
+    color: var(--text);
+    font-size: 1rem;
+  }
+
+  .template-grid[data-single] .picker-tradeoff {
+    display: block;
+    color: var(--text-muted);
+    margin: 0 0 0.75rem;
+    line-height: 1.45;
+  }
+}
+
 .template-picker > [role='alert'] {
-  position: sticky;
-  inset-block-start: 4.5rem;
-  z-index: 1;
   background: var(--danger-soft);
   color: var(--danger);
   padding: 0.75rem;

@@ -11,86 +11,73 @@ const breadcrumbs = [
 
 <BaseLayout
   title="About Open Mermaid"
-  description="Open Mermaid is a standalone, local-first browser workspace for creating Mermaid diagrams without an account or backend."
+  description="Find out how to create a diagram from text, choose an example, keep an editable copy and share your work with Open Mermaid."
   canonicalPath="/about/"
   breadcrumbs={breadcrumbs}
 >
   <div class="shell">
     <Breadcrumbs items={breadcrumbs} />
-    <header class="page-hero page-hero--compact measure">
-      <p class="eyebrow">Independent and standalone</p>
+    <header class="page-hero page-hero--compact">
       <h1>About Open Mermaid</h1>
       <p class="lede">
-        A focused Mermaid workspace that stays useful even when every optional platform connection
-        is absent.
+        Open Mermaid is a free tool for turning text into diagrams. Use it to show a teammate how a
+        process works, explain a system to a client, or plan your next project.
       </p>
     </header>
 
     <div class="article-layout">
       <article class="article-content">
         <section>
-          <h2>Why it exists</h2>
+          <h2>Change a few words to update the picture</h2>
           <p>
-            Text-based diagrams are portable, reviewable, and easy to keep with the work they
-            explain. Open Mermaid gives that source a modern browser workspace without turning basic
-            editing into a hosted service. It is designed for beginners who want guided starts and
-            developers who want direct control of valid Mermaid syntax.
+            Mermaid is a way to describe a diagram in text. For example, in a flowchart,{' '}
+            <code>Request --&gt; Review</code> draws an arrow from Request to Review. Change “Review”
+            to “Manager approval” and the picture updates as you type. You don’t have to move boxes or
+            redraw arrows.
           </p>
         </section>
         <section>
-          <h2>What standalone means</h2>
+          <h2>Start with a question</h2>
           <p>
-            Version 1 is a static application. It needs a network connection to load its site
-            assets, then processes diagrams and keeps its document library locally in the browser.
-            There is no account system, document backend, AI API, ChatGPT dependency, service
-            worker, or runtime content-delivery network. Some deployments may offer optional
-            aggregate template-use reporting; it is off until you opt in and never includes diagram
-            content.
+            Suppose you’re introducing someone to your team. To show who reports to whom, try the{
+              ' '
+            }
+            <a href="/templates/team-structure/">team chart</a>. To show what happens in their first
+            week, try the <a href="/templates/employee-onboarding/">onboarding schedule</a>.
           </p>
           <p>
-            A future ChatGPT App, AI generator, cloud sync service, or collaboration service may
-            consume the same validated document contract. Those capabilities must remain separately
-            deployed and optional; the core web application cannot depend on them.
-          </p>
-        </section>
-        <section>
-          <h2>Available without a paid key</h2>
-          <p>
-            The standalone editor requires no account or paid API key. Its core editing, rendering,
-            local-library, sharing, and export workflows run directly in the browser without a
-            separately hosted application service.
+            Choose <strong>Open in editor</strong> to make your own copy. On guided templates,{' '}
+            <strong>Customize visually</strong> lets you fill in details like names and dates without
+            learning the notation first.
           </p>
         </section>
         <section>
-          <h2>A measured roadmap</h2>
+          <h2>Where will I find my diagrams?</h2>
           <p>
-            Version 1 focuses on local authoring, sharing, and export. Accounts, cloud sync,
-            collaboration, AI, PDF and JPEG export, and offline support can be evaluated separately
-            without weakening the privacy promise, performance budget, or security boundary. Future
-            work must earn its place with a clear user benefit and explicit data-flow disclosure.
+            Return to the editor in the same browser on the same device. Your diagrams are saved
+            there, without an account. Clearing site data or closing a private window can erase
+            them. Download a copy of the source (.mmd) to keep a backup or move to another device.
           </p>
         </section>
         <section>
-          <h2>Name and affiliation</h2>
+          <h2>Share a picture or an editable copy</h2>
           <p>
-            Open Mermaid is an independent project. It is not affiliated with, endorsed by, or
-            sponsored by the Mermaid project or OpenAI. Project maintainers must complete name,
-            domain, and trademark clearance before a public launch; this website does not claim that
-            clearance has occurred.
+            Export a PNG for slides or an SVG that stays sharp when enlarged. To let someone make
+            their own changes, share a snapshot link. Anyone with the link can read that version.
+            Later edits won’t change what you sent.
+          </p>
+          <p>
+            Open Mermaid is run by Wise Media LLC and is independent of the Mermaid project. For
+            questions or feedback, <a href="mailto:info@wise-media.info">email us</a>.
           </p>
         </section>
       </article>
       <aside class="article-aside">
-        <h2>Project principles</h2>
-        <ul>
-          <li>Standalone first</li>
-          <li>Local processing by default</li>
-          <li>Accessible authoring guidance</li>
-          <li>Strict security boundaries</li>
-          <li>Portable static deployment</li>
-          <li>Truthful discoverability</li>
-        </ul>
+        <h2>Make your first diagram</h2>
+        <p><a class="button" href="/templates/#finder">Help me choose</a></p>
+        <p><a href="/templates/">Browse templates</a></p>
         <p><a href={editorHref()}>Open the editor</a></p>
+        <p><a href="/guides/mermaid-basics/">Learn the basics</a></p>
       </aside>
     </div>
   </div>

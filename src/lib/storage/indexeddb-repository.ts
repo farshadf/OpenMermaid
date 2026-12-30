@@ -2,7 +2,6 @@ import { type DBSchema, type IDBPDatabase, openDB } from 'idb';
 
 import {
   MERMAID_VERSION,
-  migrateDiagramDocument,
   validateDiagramDocument,
   validateDocumentId,
   type DiagramDocumentV1,
@@ -15,6 +14,7 @@ import {
   type DocumentChangeNotification,
 } from './change-channel';
 import { normalizeStorageError, RevisionConflictError } from './errors';
+import { fromStoredRecord, toStoredRecord } from './palette-record';
 
 const DATABASE_VERSION = 1;
 const DEFAULT_DATABASE_NAME = 'openmermaid';
@@ -23,7 +23,7 @@ const DEFAULT_CHANNEL_NAME = 'openmermaid-documents';
 interface OpenMermaidDatabase extends DBSchema {
   documents: {
     key: string;
-    value: DiagramDocumentV1;
+    value: ReturnType<typeof toStoredRecord>;
     indexes: { 'by-updated-at': string };
   };
 }
@@ -127,11 +127,7 @@ export class IndexedDbDiagramRepository implements DiagramRepository {
       return records
         .flatMap((record) => {
           try {
-            return [
-              migrateDiagramDocument(record, {
-                fallbackMermaidVersion: this.#fallbackMermaidVersion,
-              }),
-            ];
+            return [fromStoredRecord(record, this.#fallbackMermaidVersion)];
           } catch {
             this.#lastSkippedRecordCount += 1;
             return [];
@@ -164,9 +160,7 @@ export class IndexedDbDiagramRepository implements DiagramRepository {
       const database = await this.#getDatabase();
       const record = (await database.get('documents', validId)) as unknown;
       if (record === undefined) return undefined;
-      return migrateDiagramDocument(record, {
-        fallbackMermaidVersion: this.#fallbackMermaidVersion,
-      });
+      return fromStoredRecord(record, this.#fallbackMermaidVersion);
     } catch (error) {
       throw normalizeStorageError(error);
     }
@@ -180,14 +174,12 @@ export class IndexedDbDiagramRepository implements DiagramRepository {
       const transaction = database.transaction('documents', 'readwrite');
       const storedValue = (await transaction.store.get(incoming.id)) as unknown;
       if (storedValue !== undefined) {
-        const stored = migrateDiagramDocument(storedValue, {
-          fallbackMermaidVersion: this.#fallbackMermaidVersion,
-        });
+        const stored = fromStoredRecord(storedValue, this.#fallbackMermaidVersion);
         if (incoming.revision !== stored.revision + 1) {
           throw new RevisionConflictError(incoming, stored);
         }
       }
-      await transaction.store.put(incoming);
+      await transaction.store.put(toStoredRecord(incoming));
       await transaction.done;
       this.#publish({ kind: 'put', id: incoming.id, revision: incoming.revision });
     } catch (error) {

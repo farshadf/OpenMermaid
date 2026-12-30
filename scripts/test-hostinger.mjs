@@ -20,7 +20,7 @@ const aggregate = !staging && process.env.PUBLIC_TELEMETRY_MODE === 'aggregate';
 const previous = process.env.OM_PREVIOUS_PACKAGE;
 if (previous !== undefined) {
   assert.match(previous, /^[a-f0-9]{64}$/u);
-  assert(!staging && process.argv.includes('--apache') && process.argv.includes('--browser'));
+  assert(process.argv.includes('--apache') && process.argv.includes('--browser'));
 }
 const scratch = await mkdtemp(join(tmpdir(), 'om-hostinger-'));
 const source = join(scratch, 'dist');
@@ -309,7 +309,20 @@ async function checkBrowser(tls, result) {
     };
     const page = await isolatedPage();
     await page.goto(site + '/templates/gantt-starter/');
-    await page.locator('a[href*="?template=gantt-starter"]').first().click();
+    const target = editor + '/editor/?template=gantt-starter';
+    await expect(
+      page.locator('main header').getByRole('link', { name: 'Open in editor' }),
+    ).toHaveAttribute('href', target);
+    const enlarge = page.getByRole('button', { name: 'Enlarge diagram' });
+    await enlarge.press('Enter');
+    const preview = page.getByRole('dialog', { name: 'Gantt chart' });
+    await preview.getByRole('img').evaluate((img) => img.decode());
+    const direct = preview.getByRole('link', { name: 'Open in editor' });
+    await expect(direct).toHaveAttribute('href', target);
+    await page.keyboard.press('Escape');
+    await expect(enlarge).toBeFocused();
+    await enlarge.click();
+    await direct.click();
     await expect(page).toHaveURL(editor + '/editor/');
     await expect(page.locator('.render-state')).toHaveAttribute('data-state', 'ready', {
       timeout: 20000,
@@ -359,7 +372,9 @@ async function checkBrowser(tls, result) {
       recipient.frameLocator('iframe.preview-frame').locator('[data-renderer-scene] svg'),
     ).toContainText('Review on loopback', { timeout: 20000 });
     const pilot = await isolatedPage();
-    await pilot.goto(site + '/templates/');
+    await pilot.goto(site + '/');
+    await pilot.getByRole('link', { name: /guided templates/iu }).click();
+    await expect(pilot.getByRole('checkbox', { name: 'Guided only' })).toBeChecked();
     await pilot.getByLabel('Search the catalogue').fill('relese schedule');
     await expect(pilot.locator('[data-correction]')).toContainText('release schedule');
     await pilot.locator('[data-slug="release-gantt-recipe"] [data-preview]').click();
@@ -373,7 +388,7 @@ async function checkBrowser(tls, result) {
     await expect(pilot).toHaveURL(editor + '/editor/');
     await expect(pilot.getByLabel('Mermaid diagram source')).toHaveValue(/after tests notes, 0d/u);
     if (previous) {
-      const transition = await prepareTransition(scratch, result, previous);
+      const transition = await prepareTransition(scratch, result, previous, staging);
       await exerciseTransition(transition, isolatedPage, expect, site, editor);
     }
     assert.deepEqual(errors, []);

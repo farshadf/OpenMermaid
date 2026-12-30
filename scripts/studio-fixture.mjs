@@ -9,7 +9,7 @@ const size = (bytes) => ({ raw: Buffer.byteLength(bytes), gzip: gzipSync(bytes).
 
 // Give repeated examples different URLs so caching cannot hide initial image work.
 // The fixtures and picker override exist only in the benchmark server's memory.
-export async function studioFixture(manifest, entries) {
+export async function studioFixture(manifest, requestedEntries) {
   const htmlPath = 'templates/index.html';
   const chunks = manifest.files.filter(({ path }) =>
     /^_assets\/template-catalog\.[\w-]+\.js$/u.test(path),
@@ -23,6 +23,7 @@ export async function studioFixture(manifest, entries) {
   assert.match(binding, /^[a-zA-Z_$][\w$]*$/u);
   const items = [...pickerItems];
   const originals = items.length;
+  const entries = requestedEntries ?? originals;
   const source = await readFile('dist/' + htmlPath, 'utf8');
   const dom = new JSDOM(source);
   const cards = [...dom.window.document.querySelectorAll('[data-template-card]')];
@@ -57,11 +58,16 @@ export async function studioFixture(manifest, entries) {
     original.parentElement.append(card);
     items.push({ ...row, slug, image, thumbnail: thumb, recommendedRank: i + 1 });
   }
-  const html = dom.serialize();
+  const html = entries === originals ? source : dom.serialize();
   dom.window.close();
-  const picker = 'export const ' + binding + '={pickerItems:' + JSON.stringify(items) + '};';
-  experiments.set('/templates/', html);
-  experiments.set('/' + chunk.path, picker);
+  const picker =
+    entries === originals
+      ? await readFile('dist/' + chunk.path)
+      : 'export const ' + binding + '={pickerItems:' + JSON.stringify(items) + '};';
+  if (entries !== originals) {
+    experiments.set('/templates/', html);
+    experiments.set('/' + chunk.path, picker);
+  }
 
   const counts = Object.fromEntries(items.map(({ slug }) => [slug, 1_000_000_000]));
   assert.equal(Object.keys(counts).length, entries);
@@ -83,7 +89,9 @@ export async function studioFixture(manifest, entries) {
     pickerIndex.raw +
     imageBytes;
   return {
+    entries,
     originals,
+    thumbnails: new Map(items.map((item) => [item.slug, item.thumbnail])),
     experiments,
     sizes: {
       actualArtifactBytes: manifest.totalBytes,

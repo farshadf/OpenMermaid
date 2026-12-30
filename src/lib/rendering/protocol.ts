@@ -142,7 +142,7 @@ export function isRendererRevision(value: unknown): value is number {
 }
 
 export function isMermaidTheme(value: unknown): value is MermaidTheme {
-  return typeof value === 'string' && (ALLOWED_MERMAID_THEMES as readonly string[]).includes(value);
+  return ALLOWED_MERMAID_THEMES.some((theme) => theme === value);
 }
 
 export function parseRendererRequest(

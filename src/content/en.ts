@@ -2,7 +2,7 @@ export const english = {
   siteName: 'Open Mermaid',
   siteTagline: 'Private, fast Mermaid diagrams in your browser',
   siteDescription:
-    'Create, validate, share, and export Mermaid diagrams in a private local workspace. No account, application backend, or API key required.',
+    'Search Mermaid templates by task, find a diagram with guided questions, or edit your own text. Share a link or export SVG and PNG for free.',
   navigation: {
     home: 'Home',
     editor: 'Editor',
@@ -21,9 +21,9 @@ export const english = {
   footer: {
     project: 'Project',
     legal: 'Privacy and security',
-    sourceNotice: 'Standalone Mermaid editing with local processing by default.',
+    sourceNotice: 'Free to use. No account needed.',
     independence:
-      'Open Mermaid is an independent project and is not affiliated with the Mermaid project or OpenAI.',
+      'Open Mermaid is an independent project and is not affiliated with the Mermaid project.',
   },
 } as const;
 

@@ -31,6 +31,75 @@ async function codeMirrorValue(code: Locator): Promise<string> {
 
 test.beforeEach(async ({ page }) => openEditor(page));
 
+for (const advanced of [false, true]) {
+  test(`Enter keeps indentation and jumps to a source error in the ${advanced ? 'advanced' : 'default'} editor`, async ({
+    page,
+  }, testInfo) => {
+    test.skip(testInfo.project.name.startsWith('mobile'), 'Desktop keyboard workflow');
+    const plain = page.getByLabel('Mermaid diagram source');
+    await plain.fill('flowchart LR');
+    await plain.press('End');
+    if (advanced) await page.getByRole('button', { name: /Syntax highlighting/ }).click();
+    const field = advanced ? page.locator('.cm-content') : plain;
+    await expect(field).toBeFocused();
+    const read = () => (advanced ? codeMirrorValue(field) : plain.inputValue());
+    await page.keyboard.press('Enter');
+    await page.keyboard.insertText('A[Start');
+    await expect.poll(read).toBe('flowchart LR\n  A[Start');
+    await expect(page.locator('.source-status')).toContainText('missing ]', { timeout: 30000 });
+    await page.getByRole('button', { name: 'Go to line 2' }).click();
+    await expect(field).toBeFocused();
+    await page.keyboard.press('End');
+    await page.keyboard.insertText(']');
+    await expect(page.locator('.render-state')).toHaveAttribute('data-state', 'ready', {
+      timeout: 30000,
+    });
+    if (advanced) {
+      await page.getByRole('button', { name: /Suggestions \(/ }).click();
+      await page.getByRole('option', { name: /decision/ }).click();
+      await expect
+        .poll(read)
+        .toBe('flowchart LR\n  A[Start]\n  A{Ready?} -->|Yes| B\n  A -->|No| C');
+    }
+  });
+
+  test(`Tab edits source and Escape releases focus in the ${advanced ? 'advanced' : 'default'} editor`, async ({
+    page,
+  }, testInfo) => {
+    test.skip(testInfo.project.name.startsWith('mobile'), 'Desktop keyboard workflow');
+    const plain = page.getByLabel('Mermaid diagram source');
+    const original = 'flowchart LR\nA --> B';
+    await plain.fill(original);
+    if (advanced) await page.getByRole('button', { name: 'Enable advanced editor' }).click();
+    const field = advanced ? page.locator('.cm-content') : plain;
+    const read = () => (advanced ? codeMirrorValue(field) : plain.inputValue());
+    await field.focus();
+    await page.keyboard.press('ControlOrMeta+End');
+    await page.keyboard.press('Tab');
+    await expect(field).toBeFocused();
+    await expect.poll(read).toBe(original + '  ');
+    await page.keyboard.press('ControlOrMeta+Z');
+    await expect.poll(read).toBe(original);
+    await page.keyboard.press('ControlOrMeta+A');
+    await page.keyboard.press('Tab');
+    await expect.poll(read).toBe('  flowchart LR\n  A --> B');
+    await page.keyboard.press('Shift+Tab');
+    await expect.poll(read).toBe(original);
+    await expect(field).toBeFocused();
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Tab');
+    await expect(
+      page.getByRole('separator', { name: 'Resize source and preview panes' }),
+    ).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await expect(field).toBeFocused();
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Shift+Tab');
+    await expect(page.getByRole('button', { name: 'Copy source' })).toBeFocused();
+    await expect.poll(read).toBe(original);
+  });
+}
+
 test('the preview explains fenced input and recovers after keyboard cleanup', async ({ page }) => {
   const source = page.getByLabel('Mermaid diagram source');
   await source.fill(simpleFencedSource);

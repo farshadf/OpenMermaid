@@ -4,6 +4,20 @@ import { testGuidedScenarios } from './fixtures/guided-scenario';
 // Keep these outcomes independent of the form generators.
 testGuidedScenarios([
   {
+    slug: 'release-gantt-recipe',
+    async change(form) {
+      await form.getByLabel('Release title').fill('Spring readiness review');
+      await form.getByLabel('Release notes (days)').fill('6');
+    },
+    outcome: 'March 8, 2027',
+    rendered: 'Spring readiness review',
+    check(source) {
+      expect(source).toContain('Tests :tests, after freeze, 4d');
+      expect(source).toContain('Notes :notes, after freeze, 6d');
+      expect(source).toContain('Launch :milestone, launch, after tests notes, 0d');
+    },
+  },
+  {
     slug: 'release-gate-recipe',
     async change(form) {
       await form.locator('#guided-gate').selectOption('tests');

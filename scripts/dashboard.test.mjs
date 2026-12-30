@@ -7,16 +7,24 @@ import { basename, dirname, join } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
 import { test } from 'node:test';
 import { pathToFileURL } from 'node:url';
-import { dashboard, packageEnvironment, probe, releaseJob, snapshot } from './dashboard.mjs';
+import {
+  artifactEnvironment,
+  dashboard,
+  packageEnvironment,
+  probe,
+  releaseJob,
+  snapshot,
+} from './dashboard.mjs';
 
-test('test and release packages pin separate origin pairs and strip provider settings', () => {
-  for (const action of ['staging', 'build']) {
+test('private and static fallback packages pin separate origins and strip provider settings', () => {
+  for (const action of ['staging', 'fallback']) {
     const testBuild = action === 'staging';
     assert.deepEqual(
       packageEnvironment(action, {
         PUBLIC_INDEX_SITE: String(testBuild),
         PUBLIC_AD_PROVIDER: 'unexpected',
         PUBLIC_ADSENSE_CLIENT: 'unexpected',
+        PUBLIC_ADSENSE_VERIFICATION: 'ca-pub-1234567890123456',
         PUBLIC_TELEMETRY_MODE: 'aggregate',
       }),
       {
@@ -31,6 +39,53 @@ test('test and release packages pin separate origin pairs and strip provider set
     );
   }
   assert.throws(() => packageEnvironment('unknown'));
+});
+
+test('production preserves verification and opt-in counts but never serving settings', () => {
+  for (const value of [undefined, '', 'invalid', 'ca-pub-1234']) {
+    assert.throws(
+      () => packageEnvironment('build', { PUBLIC_ADSENSE_VERIFICATION: value }),
+      /PUBLIC_ADSENSE_VERIFICATION/u,
+    );
+  }
+  const ownership = 'ca-pub-1234567890123456';
+  assert.deepEqual(
+    packageEnvironment('build', {
+      PUBLIC_ADSENSE_VERIFICATION: ownership,
+      PUBLIC_TELEMETRY_MODE: 'off',
+      PUBLIC_AD_MODE: 'agency',
+      PUBLIC_AD_PROVIDER: 'unexpected',
+      PUBLIC_ADSENSE_SLOT: 'unexpected',
+      PUBLIC_ADSENSE_CLIENT: 'unexpected',
+      PUBLIC_SITE_URL: 'https://example.invalid',
+    }),
+    {
+      PUBLIC_SITE_URL: 'https://openmermaid.org',
+      PUBLIC_EDITOR_ORIGIN: 'https://app.openmermaid.org',
+      PUBLIC_AD_MODE: 'off',
+      PUBLIC_INDEX_SITE: 'true',
+      PUBLIC_TELEMETRY_MODE: 'aggregate',
+      PUBLIC_ADSENSE_VERIFICATION: ownership,
+    },
+  );
+});
+
+test('local verification uses the artifact reporting mode, not an inherited override', () => {
+  for (const telemetryMode of ['off', 'aggregate']) {
+    const env = artifactEnvironment(
+      { adMode: 'off', telemetryMode },
+      { PUBLIC_TELEMETRY_MODE: 'invalid' },
+    );
+    assert.equal(env.PUBLIC_TELEMETRY_MODE, telemetryMode);
+    assert.equal(env.PUBLIC_AD_MODE, 'off');
+  }
+  for (const profile of [
+    null,
+    { adMode: 'agency', telemetryMode: 'off' },
+    { adMode: 'off', telemetryMode: 'unknown' },
+  ]) {
+    assert.throws(() => artifactEnvironment(profile));
+  }
 });
 
 test('operator jobs require an exact origin, token and known action', async (t) => {
@@ -93,7 +148,7 @@ async function makePackage(t, mutate, legacy = false, images = []) {
       : policy + 'Sitemap: https://openmermaid.org/sitemap-index.xml\n';
   }
   const inventory = {
-    profile: packageEnvironment('build', {}),
+    profile: packageEnvironment('fallback', {}),
     manifestSha256: digest('source'),
     files: paths.map((path) => ({
       host: path.split('/')[0],
@@ -112,6 +167,24 @@ async function makePackage(t, mutate, legacy = false, images = []) {
   await writeFile(join(base, 'package.json'), raw);
   return { reports, packageId, base };
 }
+
+test('aggregate handoffs require both PHP handlers and identify their profile', async (t) => {
+  const configure = (data) => {
+    data.profile.PUBLIC_TELEMETRY_MODE = 'aggregate';
+  };
+  const handlers = ['openmermaid.org/usage.php', 'app.openmermaid.org/usage.php'];
+  const good = await makePackage(t, configure, false, handlers);
+  const receipt = await releaseJob('stage-update', good.packageId, good.reports);
+  assert.equal(receipt.profile.PUBLIC_TELEMETRY_MODE, 'aggregate');
+  assert.equal(receipt.profile.PUBLIC_AD_MODE, 'off');
+  for (const path of handlers) {
+    const bad = await makePackage(t, configure, false, [path]);
+    await assert.rejects(
+      releaseJob('stage-update', bad.packageId, bad.reports),
+      /Incomplete release pair/u,
+    );
+  }
+});
 
 test('authenticated local jobs stage independent verified pairs, retaining earlier handoffs', async (t) => {
   const { reports, packageId } = await makePackage(t);

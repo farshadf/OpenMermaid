@@ -152,6 +152,41 @@ test.describe('desktop editor canvas', () => {
     await expect(resize).toBeFocused();
   });
 
+  test('the divider follows available space and responds to the first key or drag after resizing', async ({
+    page,
+  }) => {
+    const source = await openEditor(page);
+    await source.fill(GANTT_DIAGRAM);
+    await waitForDiagram(page, /gantt preview ready/iu);
+    const divider = page.getByRole('separator');
+    const sourceWidth = () =>
+      page.locator('.source-pane').evaluate((pane) => pane.getBoundingClientRect().width);
+    await divider.press('End');
+    await expect(divider).toHaveAttribute('aria-valuenow', '75');
+    await page.setViewportSize({ width: 1024, height: 720 });
+    await expect(divider).toHaveAttribute('aria-valuenow', '66');
+    await expect(divider).toHaveAttribute('aria-valuemin', '34');
+    await expect(divider).toHaveAttribute('aria-valuemax', '66');
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await expect(divider).toHaveAttribute('aria-valuenow', '75');
+    await page.setViewportSize({ width: 1024, height: 720 });
+    await expect(divider).toHaveAttribute('aria-valuenow', '66');
+    const before = await sourceWidth();
+    await divider.press('ArrowLeft');
+    await expect(divider).toHaveAttribute('aria-valuenow', '64');
+    await expect.poll(sourceWidth).toBeCloseTo(before - 15.2, 0);
+    const box = await divider.boundingBox();
+    if (box === null) throw new Error('Missing split divider');
+    const x = box.x + box.width - 1;
+    const y = box.y + box.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x - 80, y);
+    await page.mouse.up();
+    await expect.poll(sourceWidth).toBeCloseTo(before - 95.2, 0);
+    await expect.poll(async () => (await measureAutomaticFit(page)).clipped).toBe(false);
+  });
+
   test('uses the available viewport and automatically fits a first Gantt preview', async ({
     page,
   }) => {

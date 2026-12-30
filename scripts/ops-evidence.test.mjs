@@ -4,7 +4,14 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { fieldRows, labRow, registryData, releasesFrom, scanRow } from './ops-evidence.mjs';
+import {
+  fieldRows,
+  labRow,
+  measurements,
+  registryData,
+  releasesFrom,
+  scanRow,
+} from './ops-evidence.mjs';
 
 const at = '2026-12-29T00:00:00.000Z';
 
@@ -30,6 +37,7 @@ test('lab metrics omit report internals and reject unexpected hosts, routes and 
     at,
     route: '/editor/',
     source: 'live',
+    device: 'unknown',
     performance: 95,
     accessibility: 100,
     seo: 92,
@@ -50,6 +58,47 @@ test('lab metrics omit report internals and reject unexpected hosts, routes and 
   assert.equal(labRow(sample, 'local'), null);
   assert.equal(labRow({ ...sample, runtimeError: {} }, 'live'), null);
   assert.equal(labRow({ ...sample, requestedUrl: url + '#private' }, 'live'), null);
+});
+
+test('Lighthouse history reads current and archived runs without mixing devices or raw reports', async (t) => {
+  const reports = await mkdtemp(join(tmpdir(), 'om-labs-'));
+  t.after(() => rm(reports, { recursive: true, force: true }));
+  for (const [folder, route, formFactor] of [
+    ['lighthouse-desktop', '/templates/release-gantt-recipe/', 'desktop'],
+    ['lighthouse-static', '/templates/release-gantt-recipe/', 'mobile'],
+    ['v2-rc1/lighthouse-static', '/templates/release-gantt-recipe/', 'mobile'],
+    ['lighthouse-editor', '/editor/', 'unexpected'],
+    ['lighthouse-desktop', '/guides/release-dependencies/', 'desktop'],
+    ['lighthouse-desktop', '/editor/#private', 'desktop'],
+  ]) {
+    const url = 'http://localhost:4321' + route;
+    const sample = {
+      requestedUrl: url,
+      finalUrl: url,
+      fetchTime: at,
+      configSettings: { formFactor },
+      categories: Object.fromEntries(
+        ['performance', 'accessibility', 'best-practices', 'seo'].map((name) => [
+          name,
+          { score: 1 },
+        ]),
+      ),
+      raw: 'private',
+    };
+    await mkdir(join(reports, folder), { recursive: true });
+    await writeFile(
+      join(reports, folder, encodeURIComponent(route) + '.json'),
+      JSON.stringify(sample),
+    );
+  }
+  const { lighthouse } = await measurements(reports);
+  assert.deepEqual(lighthouse.map((x) => x.route + x.device).sort(), [
+    '/editor/unknown',
+    '/guides/release-dependencies/desktop',
+    '/templates/release-gantt-recipe/desktop',
+    '/templates/release-gantt-recipe/mobile',
+  ]);
+  assert.doesNotMatch(JSON.stringify(lighthouse), /private|unexpected/u);
 });
 
 test('field rows preserve missing p75 and differentiate origins from page URLs', () => {

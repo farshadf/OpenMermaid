@@ -46,6 +46,14 @@ describe('release plan', () => {
     expect(result.source).toContain('title Prêt à livrer 東京\n');
     expect(result.source).toContain('after tests notes');
   });
+  it('requires exactly the declared fields on the supplied object', () => {
+    const inherited: unknown = Object.create(releaseDefaults);
+    const hidden = Object.defineProperty({ ...releaseDefaults }, 'extra', { value: true });
+    const symbol = { ...releaseDefaults, [Symbol('extra')]: true };
+    for (const fields of [inherited, hidden, symbol]) {
+      expect(generateRelease(fields).kind).toBe('invalid');
+    }
+  });
   it.each([
     null,
     {},

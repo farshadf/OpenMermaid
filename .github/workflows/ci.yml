@@ -141,7 +141,7 @@ jobs:
         with:
           chrome-version: stable
 
-      - name: Run static and interactive Lighthouse gates
+      - name: Run desktop, static and interactive Lighthouse gates
         run: pnpm lighthouse
         env:
           CHROME_PATH: ${{ steps.setup-chrome.outputs.chrome-path }}
@@ -152,6 +152,7 @@ jobs:
         with:
           name: lighthouse-${{ github.sha }}
           path: |
+            reports/lighthouse-desktop/
             reports/lighthouse-static/
             reports/lighthouse-editor/
           if-no-files-found: warn
@@ -235,11 +236,14 @@ jobs:
         if: matrix.project == 'chromium'
         run: pnpm performance:editor --smoke
 
-      - name: Measure Studio search and Finder at 100 and 200 entries
+      - name: Measure Studio search and Finder on the built catalogue and at 100 and 200 entries
         if: matrix.project == 'chromium'
         run: |
-          pnpm performance:studio --entries=100
-          pnpm performance:studio --entries=200
+          failed=0
+          for size in actual 100 200; do
+            pnpm performance:studio --entries="$size" || failed=1
+          done
+          exit "$failed"
 
       - name: Archive browser benchmark samples
         if: always() && matrix.project == 'chromium'

@@ -1,6 +1,6 @@
 import type { DiagramTemplate } from '../../data/templates.ts';
 import type { FinderItem } from './finder';
-import type { SearchItem } from './search';
+import { normalizeCatalogueText, type SearchItem } from './search.ts';
 
 const directives: Readonly<Record<string, readonly string[]>> = {
   flowchart: ['graph', 'flowchart-elk'],
@@ -15,7 +15,6 @@ const directives: Readonly<Record<string, readonly string[]>> = {
 
 export type DiscoveryItem = SearchItem &
   Omit<FinderItem, 'image'> & {
-    familyId: string;
     industryIds: readonly string[];
     collectionIds: readonly string[];
     publishedOn?: string;
@@ -41,6 +40,20 @@ export function describeTemplate(template: DiagramTemplate): DiscoveryItem {
   } = template;
   const directive = template.source.trimStart().split(/\s/u, 1)[0] ?? '';
   const aliases = [...new Set([...template.aliases, ...(directives[familyId] ?? [])])];
+  // Only the name, directive and aliases can match a whole phrase. Ship the
+  // remaining words once, in first-seen order for stable spelling suggestions.
+  const known = new Set(normalizeCatalogueText([name, directive, ...aliases].join(' ')).split(' '));
+  const extra = normalizeCatalogueText(
+    [
+      template.diagramType,
+      template.summary,
+      question,
+      ...template.keywords,
+      maturity,
+      template.kind,
+    ].join(' '),
+  );
+  const words = new Set(extra.split(' '));
   return {
     slug,
     name,
@@ -59,14 +72,6 @@ export function describeTemplate(template: DiagramTemplate): DiscoveryItem {
     aliases,
     guided: template.customizerId !== undefined,
     ...(publishedOn ? { publishedOn } : {}),
-    // The index already includes the name, directive and aliases separately.
-    searchText: [
-      template.diagramType,
-      template.summary,
-      question,
-      ...template.keywords,
-      maturity,
-      template.kind,
-    ].join(' '),
+    searchText: [...words].filter((word) => !known.has(word)).join(' '),
   };
 }

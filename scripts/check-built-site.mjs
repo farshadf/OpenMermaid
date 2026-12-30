@@ -369,6 +369,23 @@ try {
 
 try {
   const catalogue = await readFile(new URL('templates/index.html', dist), 'utf8');
+  const editorOrigin = process.env.PUBLIC_EDITOR_ORIGIN;
+  const editorBase =
+    editorOrigin &&
+    new URL(editorOrigin).origin !==
+      new URL(process.env.PUBLIC_SITE_URL ?? 'https://openmermaid.example').origin
+      ? new URL('/editor/', editorOrigin).href
+      : '/editor/';
+  const destinations = new Set(
+    [...catalogue.matchAll(/\bhref="([^"]+)"/gu)].map((match) => match[1]),
+  );
+  for (const template of diagramTemplates) {
+    const actions = template.customizerId ? ['template', 'customize'] : ['template'];
+    for (const action of actions) {
+      const expected = editorBase + '?' + action + '=' + template.slug;
+      if (!destinations.has(expected)) errors.push('Missing catalogue destination: ' + expected);
+    }
+  }
   const catalogueBlocks = [
     ...catalogue.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/gu),
   ];

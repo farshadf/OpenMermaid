@@ -9,5 +9,5 @@ const { maturity } = Astro.props;
 ---
 
 <span class:list={['maturity-badge', `maturity-badge--${maturity}`]}>
-  {maturity === 'stable' ? 'Stable' : `Upstream ${maturity}`}
+  {maturity === 'stable' ? 'Stable' : maturity === 'beta' ? 'Beta' : 'Experimental'}
 </span>

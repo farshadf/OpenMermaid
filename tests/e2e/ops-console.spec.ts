@@ -60,7 +60,16 @@ test('isolated operations console: navigation, failures, reports and narrow layo
                 scenarios: 14,
               }
             : null,
-          lighthouse: [],
+          lighthouse: [
+            {
+              route: '/templates/',
+              device: 'desktop',
+              source: 'local',
+              at: '2026-12-29T00:00:00Z',
+              performance: 99,
+            },
+            { route: '/templates/', source: 'local', at: '2026-12-28T00:00:00Z', performance: 98 },
+          ],
           crux: [],
           registry: {},
           images: [],
@@ -84,6 +93,10 @@ test('isolated operations console: navigation, failures, reports and narrow layo
   });
   await page.goto(origin);
   await expect(page.locator('#notice')).toContainText('Review alerts');
+  await page.getByRole('link', { name: 'Performance', exact: true }).click();
+  await expect(page.getByRole('columnheader', { name: 'Device' })).toBeVisible();
+  await expect(page.getByRole('cell', { name: 'desktop', exact: true })).toBeVisible();
+  await expect(page.getByRole('cell', { name: 'unknown', exact: true })).toBeVisible();
   await page.setViewportSize({ width: 320, height: 720 });
   for (const name of ['Performance', 'Usage', 'Advertising', 'Releases', 'Security', 'Overview']) {
     await page.getByRole('link', { name, exact: true }).click();

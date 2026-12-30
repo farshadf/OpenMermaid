@@ -5,6 +5,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { lstat, mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
+import { artifactEnvironment } from './dashboard.mjs';
 import {
   approvedDetailPaths,
   ADVERTISING_POLICY_VERSION,
@@ -29,7 +30,9 @@ const routes = new Set([
   '/editor/',
   '/guides/',
   '/guides/flowcharts/',
+  '/guides/release-dependencies/',
   '/templates/gantt-starter/',
+  '/templates/release-gantt-recipe/',
   '/templates/architecture-starter/',
   '/performance/',
   '/privacy/',
@@ -64,11 +67,13 @@ export function labRow(data, source) {
   });
   if (scores.includes(null)) return null;
   const [performance, accessibility, bestPractices, seo] = scores;
+  const device = data.configSettings?.formFactor;
   const value = (name) => metric(data.audits?.[name]?.numericValue);
   return {
     at,
     route,
     source,
+    device: device === 'desktop' || device === 'mobile' ? device : 'unknown',
     performance,
     accessibility,
     bestPractices,
@@ -121,13 +126,16 @@ async function entries(path) {
   }
 }
 
-async function measurements(reports) {
+export async function measurements(reports) {
   const lighthouse = [],
     crux = fieldRows(await json(join(reports, 'crux-history.json')));
-  const folders = ['lighthouse-editor', 'lighthouse-static'].map((name) => [
-    join(reports, 'v2-rc1', name),
-    'local',
-  ]);
+  const folders = [
+    [join(reports, 'lighthouse-desktop'), 'local'],
+    [join(reports, 'lighthouse-editor'), 'local'],
+    [join(reports, 'lighthouse-static'), 'local'],
+    [join(reports, 'v2-rc1', 'lighthouse-editor'), 'local'],
+    [join(reports, 'v2-rc1', 'lighthouse-static'), 'local'],
+  ];
   for (const entry of await entries(reports)) {
     if (entry.isDirectory() && /^live-[a-z0-9_-]+$/iu.test(entry.name))
       folders.push([join(reports, entry.name), 'live']);
@@ -415,8 +423,12 @@ export async function collectEvidence(registryEnabled = false) {
   const alerts = [];
   let manifest = null;
   try {
-    await exec(process.execPath, ['scripts/dist-manifest.mjs', 'verify'], { cwd: root });
-    manifest = digest(await readFile(join(root, 'dist/openmermaid-artifact-manifest.json')));
+    const path = join(root, 'dist/openmermaid-artifact-manifest.json');
+    const raw = await readFile(path);
+    const env = artifactEnvironment(JSON.parse(raw).buildProfile);
+    await exec(process.execPath, ['scripts/dist-manifest.mjs', 'verify'], { cwd: root, env });
+    if (!raw.equals(await readFile(path))) throw Error('Artifact changed during verification');
+    manifest = digest(raw);
   } catch {
     alerts.push('Local build missing or failed manifest verification.');
   }

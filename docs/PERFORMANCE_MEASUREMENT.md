@@ -6,9 +6,25 @@ Open Mermaid measures performance in three layers. Each layer answers a differen
 
 ### Templates Studio
 
-Run `pnpm performance:studio` after building the default noindex profile. The harness verifies the manifest and serves the built application on loopback. It repeats existing cards with distinct test IDs to simulate 200 entries, preserving the browser cache. This exercises layout and matching cost, not the editorial quality or download weight of 200 distinct diagrams. It does not modify the built site.
+After building the default noindex profile, run the following sequentially with other builds and tests stopped:
 
-Chromium runs at 1440 × 900 and 4× CPU slowdown. The script replays 50 queries, including corrections and clearing the search, then cycles through 50 first-question answers, returning to the start between choices. Two animation frames approximate the next paint. The command fails if either warm p95 exceeds 100 ms. It reports cold Finder opening separately. The release measurement waits for the live renderer and the expected date after each of four edits. It does not count a cached example image as a render.
+```sh
+pnpm performance:studio --entries=actual
+pnpm performance:studio --entries=100
+pnpm performance:studio --entries=200
+```
+
+The harness verifies the manifest and serves the build on loopback. The actual run uses the unmodified HTML, picker chunk and images. The other runs repeat existing cards with distinct test IDs and image URLs, preserving the browser cache. These exercise layout and matching cost, not the editorial quality or download weight of distinct new diagrams. No run modifies the built site. The default is still 200 entries. Do not substitute a smaller run for the expansion test.
+
+Compare reports with the same manifest, browser, slowdown and entry count. Each report records how many results each search produced, checks that clearing restores the full inventory, and lists searches exceeding 100 ms with dispatch and total time. Their difference includes browser scheduling and rendering, not just layout. Retain failed runs alongside passing repeats.
+
+Chromium runs at 1440 × 900 and 4× CPU slowdown. The script replays the same 50 queries, including corrections and clears, in the public catalogue and the editor picker in separate browser contexts. Nonempty queries must agree on the full ordered list of template IDs. Clearing must restore each surface's own default order. The script also cycles through 50 first-question Finder answers, returning to the start between choices. Two animation frames approximate the next paint. Each warm p95 (catalogue search, picker search and Finder answers) must stay at or below 100 ms. Cold Finder and picker opening times are separate. The release measurement waits for the live renderer and the expected date after each of four edits. It does not count a cached example image as a render.
+
+`samples.leaderReady` and `editorSearch.leaderReady` record whether the leading image was unhidden, loaded and had positive natural width just after each timing sample. This does not establish when pixels appeared. After timing and network collection, the harness replays the ten query strings on each surface, waits for the leading image to decode, checks its viewport position and compares its selected URL with the fixture's thumbnail for that template. See `checked` for the verified leaders. This replay tests correctness, not cold loading or speed.
+
+Picker samples are in `editorSearch`; see `slowPickerSearches` for outliers. Synchronous dispatch can end before Preact updates the picker. Use the full `p95Ms.pickerSearch` to assess responsiveness. Reports without this field did not measure picker search.
+
+`picker.images` counts image requests through the initial picker sample. `picker.searchImages` counts additional thumbnail and preview requests observed by the loopback server between that sample and completion of the 50 searches, including late initial loads. Sum the two to compare opening and searching together. Neither number counts decoded images or unique templates. Do not interpret an absent field in older reports as zero. Verify the visible images separately by running the “picker reuses thumbnails” browser test, which scrolls through the restored collection and checks each image against its template.
 
 Run on an otherwise idle machine. Review raw milliseconds, browser, workload and artifact hash in `reports/v3-performance/`. Pair each `searchDispatch` or `answerDispatch` sample with the same index in `search` or `answers`. Dispatch measures the synchronous event work. The remaining time includes queued work, browser layout and frame scheduling, not just paint. Use `dispatchP95Ms` for diagnosis only. Keep the 100 ms gate on `p95Ms` and do not subtract percentiles. Do not substitute this synthetic test for field INP, task completion trials, or a release benchmark of the actual expanded catalogue.
 
@@ -30,6 +46,16 @@ the digest, settings and interrupted prefix and replaces the **entire** slow pro
 Keep both revisions and reports. Do not use this to replace failures or select faster runs.
 
 ### Lighthouse
+
+Run `pnpm lighthouse:desktop` to check the homepage, catalogue, release Gantt,
+release dependencies guide and editor with the desktop preset. The gate uses
+three samples per route, median category scores, and a median CLS ceiling of 0.1.
+Visible control labels must also match their accessible names. This audit is
+checked separately because it can fail even with an accessibility score of 100.
+`pnpm lighthouse` runs this first and retains both existing matrices. The desktop
+reports are separate in `reports/lighthouse-desktop/`; inspect the actual
+`configSettings.formFactor` before comparing runs. Test the exact manifest you
+plan to ship. A local score is not a live measurement.
 
 Lighthouse CI runs repeated controlled builds for representative static routes, the editor, and the
 interactive diagnostics page. Static content routes retain a hard performance floor of 98 with 100

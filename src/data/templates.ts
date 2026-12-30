@@ -235,6 +235,7 @@ const templateContent = [
   title Documentation release
   dateFormat YYYY-MM-DD
   axisFormat %b %d
+  tickInterval 1day
   section Prepare
   Draft content :done, draft, 2026-07-01, 3d
   Review :active, review, after draft, 2d

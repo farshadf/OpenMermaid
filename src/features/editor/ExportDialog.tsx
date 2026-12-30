@@ -7,7 +7,7 @@ import { Modal } from './Modal';
 
 interface ExportDialogProps {
   readonly open: boolean;
-  readonly svgReady: boolean;
+  readonly imageState: 'preparing' | 'ready' | 'error';
   readonly pngScale: PngScale;
   readonly background: DiagramBackground;
   readonly busy: boolean;
@@ -22,7 +22,7 @@ interface ExportDialogProps {
 
 export function ExportDialog({
   open,
-  svgReady,
+  imageState,
   pngScale,
   background,
   busy,
@@ -34,9 +34,12 @@ export function ExportDialog({
   onCopySvg,
   onDownloadPng,
 }: ExportDialogProps) {
+  const svgReady = imageState === 'ready';
   return (
     <Modal title={en.editor.exportDialog.title} open={open} onClose={onClose}>
-      <p class="dialog-copy">{en.editor.exportDialog.description}</p>
+      <p class="dialog-copy" role="status">
+        {en.editor.exportDialog[imageState]}
+      </p>
       <div class="export-grid">
         <button class="export-option" type="button" onClick={onDownloadSource}>
           <Icon name="download" size={24} />

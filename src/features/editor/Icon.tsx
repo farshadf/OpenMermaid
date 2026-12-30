@@ -15,12 +15,16 @@ interface IconProps {
     | 'import'
     | 'library'
     | 'menu'
+    | 'light'
+    | 'dark'
+    | 'system'
     | 'minus'
     | 'more'
     | 'normalize'
     | 'plus'
     | 'reset'
     | 'search'
+    | 'settings'
     | 'share'
     | 'template'
     | 'warning';
@@ -92,12 +96,25 @@ const paths: Record<IconProps['name'], preact.JSX.Element> = {
     </>
   ),
   menu: <path d="M4 7h16M4 12h16M4 17h16" />,
+  light: (
+    <>
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" />
+    </>
+  ),
+  dark: <path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z" />,
+  system: (
+    <>
+      <rect x="2" y="4" width="20" height="14" rx="2" />
+      <path d="M12 18v3m-4 0h8" />
+    </>
+  ),
   minus: <path d="M5 12h14" />,
   more: (
     <>
-      <circle cx="5" cy="12" r="1" fill="currentColor" stroke="none" />
-      <circle cx="12" cy="12" r="1" fill="currentColor" stroke="none" />
-      <circle cx="19" cy="12" r="1" fill="currentColor" stroke="none" />
+      <circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none" />
+      <circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none" />
+      <circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none" />
     </>
   ),
   normalize: (
@@ -119,6 +136,12 @@ const paths: Record<IconProps['name'], preact.JSX.Element> = {
     <>
       <circle cx="11" cy="11" r="7" />
       <path d="m20 20-4-4" />
+    </>
+  ),
+  settings: (
+    <>
+      <path d="M10 2h4l.7 2.5 2.1 1.2 2.5-.6 2 3.5-1.8 1.9v3l1.8 1.9-2 3.5-2.5-.6-2.1 1.2L14 22h-4l-.7-2.5-2.1-1.2-2.5.6-2-3.5 1.8-1.9v-3L2.7 8.6l2-3.5 2.5.6 2.1-1.2Z" />
+      <circle cx="12" cy="12" r="3.5" />
     </>
   ),
   share: (

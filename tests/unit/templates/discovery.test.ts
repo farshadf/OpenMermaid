@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { expect, it, afterEach, vi } from 'vitest';
 import { editorExamples, pickerItems } from '../../../src/lib/site/editor-examples';
+import { diagramTemplates } from '../../../src/data/templates';
 import type { customizerVersions } from '../../../src/data/template-taxonomy';
 import reference from '../../fixtures/v2-examples.json';
 import { normalizeCatalogueText, searchTemplates } from '../../../src/lib/templates/search';
@@ -30,6 +31,26 @@ it('projects only the discovery fields and binds each picker thumbnail to the ex
     expect(item.image).toEqual('/editor-examples/' + String(example?.digest) + '.svg');
     expect(item).not.toHaveProperty('source');
     expect(item).not.toHaveProperty('useWhen');
+  }
+});
+
+it('keeps every search word in first-seen order without reshipping title or alias words', () => {
+  for (const template of diagramTemplates) {
+    const item = pickerItems.find(({ slug }) => slug === template.slug);
+    if (!item) throw Error('Missing search item: ' + template.slug);
+    const phrases = [item.name, item.directive, ...item.aliases];
+    const keywords = [
+      template.diagramType,
+      template.summary,
+      template.question,
+      ...template.keywords,
+      template.maturity,
+      template.kind,
+    ];
+    const original = normalizeCatalogueText([...phrases, ...keywords].join(' ')).split(' ');
+    const indexed = new Set(normalizeCatalogueText(phrases.join(' ')).split(' '));
+    const extra = item.searchText ? item.searchText.split(' ') : [];
+    expect([...indexed, ...extra], template.slug).toEqual([...new Set(original)]);
   }
 });
 
@@ -101,6 +122,90 @@ it('distinguishes an unsupported search from a starter suggestion', () => {
     'flowchart-starter',
   );
   expect(searchTemplates(pickerItems, 'chess tournament')).toEqual({ matches: [] });
+  // "order" in chronological order and "place" in a description are not shopping tasks.
+  expect(searchTemplates(pickerItems, 'place an order')).toEqual({ matches: [] });
+});
+
+it.each([
+  ['purchase order approval', 'purchase-approval'],
+  ['approval chain', 'purchase-approval'],
+  ['release deadline', 'release-gantt-recipe'],
+  ['release timeline', 'release-gantt-recipe'],
+  ['parallel tasks', 'release-gantt-recipe'],
+  ['invalid password', 'sign-in-decisions'],
+  ['login rejection', 'sign-in-decisions'],
+  ['three login attempts', 'sign-in-decisions'],
+  ['3 failed login attempts', 'sign-in-decisions'],
+  ['sign in with two tries', 'sign-in-decisions'],
+  ['5 API attempts', 'api-retry-recipe'],
+  ['one API attempt', 'api-retry-recipe'],
+])('recognizes %s without a spurious correction', (query, slug) => {
+  const result = searchTemplates(pickerItems, query);
+  expect(result.correction).toBeUndefined();
+  expect(result.matches[0]?.slug).toBe(slug);
+});
+
+it.each([
+  ['one', 1],
+  ['two', 2],
+  ['three', 3],
+  ['four', 4],
+  ['five', 5],
+] as const)('keeps %s as an editable attempt count', (word, count) => {
+  for (const limit of [word, String(count)]) {
+    const result = searchTemplates(pickerItems, limit + ' login attempts');
+    expect(result.attempts).toBe(count);
+    expect(result.matches.map((item) => item.slug)).toEqual(['sign-in-decisions']);
+  }
+});
+
+it('does not discard unsupported limits, filters or subjects to make a match', () => {
+  expect(searchTemplates(pickerItems, 'API retry').attempts).toBeUndefined();
+  for (const query of [
+    '6 login attempts',
+    '0 API attempts',
+    'three chess attempts',
+    'login 3',
+    'three login',
+  ]) {
+    const result = searchTemplates(pickerItems, query);
+    expect(result.matches, query).toEqual([]);
+    expect(result.correction, query).toBeUndefined();
+  }
+  const starters = pickerItems.filter((item) => item.slug.endsWith('-starter'));
+  expect(searchTemplates(starters, 'three login attempts').matches).toEqual([]);
+});
+
+it.each([
+  ['How do I plan a release?', 'release-gantt-recipe'],
+  ['Show me how a user signs in', 'sign-in-sequence'],
+  ['I need a diagram for employee onboarding', 'employee-onboarding'],
+  ['Create an org chart', 'team-structure'],
+  ['How can I show a login failure?', 'sign-in-decisions'],
+  ['Make a flowchart for purchase approval', 'purchase-approval'],
+  ['I want to map an API retry', 'api-retry-recipe'],
+  ['API request retries', 'api-retry-recipe'],
+  ['Approval process', 'purchase-approval'],
+  ['Software release plan', 'release-gantt-recipe'],
+  ['Draw an ER diagram', 'er-starter'],
+])('understands a task described as a request: %s', (query, slug) => {
+  expect(searchTemplates(pickerItems, query).matches[0]?.slug).toBe(slug);
+});
+
+it('keeps task constraints, spelling guidance and filters when matching a request', () => {
+  const result = searchTemplates(pickerItems, 'Show me a relese schedule');
+  expect(result.matches[0]?.slug).toBe('release-gantt-recipe');
+  expect(result.correction).toBe('release schedule');
+  const starters = pickerItems.filter((item) => item.slug.endsWith('-starter'));
+  expect(searchTemplates(starters, 'Create an org chart').matches).toEqual([]);
+  for (const query of [
+    'I need a diagram for chess tournaments',
+    'Show me a flowchart for employee onboarding',
+    'Make a diagram for archaeological workflow',
+    'Create a diagram for',
+  ]) {
+    expect(searchTemplates(pickerItems, query).matches, query).toEqual([]);
+  }
 });
 
 afterEach(() => {

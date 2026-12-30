@@ -1,6 +1,17 @@
 export const DIAGRAM_DOCUMENT_SCHEMA_VERSION = 1 as const;
 
-export const DIAGRAM_THEMES = ['default', 'neutral', 'dark', 'forest'] as const;
+export const DIAGRAM_THEMES = [
+  'default',
+  'neutral',
+  'ocean',
+  'forest',
+  'amber',
+  'rose',
+  'violet',
+  'teal',
+  'dark',
+  'midnight',
+] as const;
 export const DIAGRAM_BACKGROUNDS = ['transparent', 'light', 'dark'] as const;
 
 export type DiagramTheme = (typeof DIAGRAM_THEMES)[number];

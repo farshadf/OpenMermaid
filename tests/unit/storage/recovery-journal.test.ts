@@ -43,4 +43,23 @@ describe('pending draft recovery journal', () => {
     expect(readRecoveryJournal()).toBeUndefined();
     expect(localStorage.getItem(RECOVERY_JOURNAL_KEY)).toBeNull();
   });
+
+  it('keeps a readable V1 draft alongside the extended recovery palette', () => {
+    const pending = createDiagramDocument({
+      source: 'graph LR\n Journal --> Reopen',
+      appearance: { theme: 'midnight', background: 'transparent' },
+    });
+    expect(writeRecoveryJournal(pending, 2)).toBe(true);
+    const legacy = { ...pending, appearance: { ...pending.appearance, theme: 'dark' } };
+    expect(JSON.parse(localStorage.getItem(RECOVERY_JOURNAL_KEY) ?? 'null')).toEqual({
+      document: legacy,
+      palette: 'midnight',
+      expectedRevision: 2,
+    });
+    expect(readRecoveryJournal()?.document).toEqual(pending);
+    for (const palette of ['ocean', '<script>', null]) {
+      localStorage.setItem(RECOVERY_JOURNAL_KEY, JSON.stringify({ document: legacy, palette }));
+      expect(readRecoveryJournal()?.document).toEqual(legacy);
+    }
+  });
 });

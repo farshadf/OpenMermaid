@@ -13,7 +13,6 @@ import {
   type DiagramBackground,
   type DiagramDocumentV1,
   type DiagramRepository,
-  type DiagramTheme,
   type EditorHostBridge,
 } from '@lib/documents';
 import {
@@ -29,6 +28,7 @@ import type { PngScale } from '@lib/rendering/constants';
 import type { SanitizedSvg } from '@lib/rendering/sanitize';
 import { MAX_SHARE_URL_LENGTH } from '@lib/share/constants';
 import { ShareCodecError } from '@lib/share/errors';
+import { SourceError } from './source-errors';
 import {
   AutosaveCoordinator,
   DeleteUndoManager,
@@ -53,7 +53,7 @@ import { ShareDialog } from './ShareDialog';
 import { SourcePane } from './SourcePane';
 import { TemplateUsagePreference } from './TemplateUsagePreference';
 import { VolatileDiagramRepository } from './VolatileDiagramRepository';
-import { useColorScheme } from './useColorScheme';
+import { InterfaceMode, ThemeButton, ThemeDialog } from './ThemeControls';
 import { usePaneResize } from './usePaneResize';
 import { parseLaunch, consumedLaunch, resolveExample, type EditorTool } from './launch';
 
@@ -76,7 +76,7 @@ function recordCreation(slug: string, durable: boolean) {
 
 type MobilePane = 'source' | 'preview';
 type StorageMode = 'indexeddb' | 'volatile';
-type DialogName = 'templates' | 'share' | 'export' | 'clear' | 'vitals' | undefined;
+type DialogName = 'theme' | 'templates' | 'share' | 'export' | 'clear' | 'vitals' | undefined;
 
 interface ToastState {
   readonly id: number;
@@ -144,12 +144,7 @@ function titleWithSuffix(title: string, suffix: string): string {
 
 function diagnosticFromError(error: Error | undefined) {
   if (error === undefined) return undefined;
-  const lineMatch = /(?:line|at)\s+(\d+)(?::(\d+))?/iu.exec(error.message);
-  return {
-    message: error.message,
-    ...(lineMatch?.[1] === undefined ? {} : { line: Number(lineMatch[1]) }),
-    ...(lineMatch?.[2] === undefined ? {} : { column: Math.max(0, Number(lineMatch[2]) - 1) }),
-  };
+  return error instanceof SourceError ? error.diagnostic : { message: error.message };
 }
 
 export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps) {
@@ -203,9 +198,30 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
   const libraryButtonRef = useRef<HTMLButtonElement>(null);
   const libraryWasOpenRef = useRef(false);
   const templateCatalogPromiseRef = useRef<Promise<readonly PickerItem[]>>();
-  const splitRef = useRef<HTMLDivElement>(null);
-  const { sourcePercent, dragging, separatorProps } = usePaneResize(splitRef);
-  const { preference: colorScheme, setPreference: setColorScheme } = useColorScheme();
+  const { sourcePercent, dragging, separatorProps } = usePaneResize();
+  const settingsRef = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    const dismiss = (event: Event) => {
+      const menu = settingsRef.current;
+      if (menu?.open && event.target instanceof Node && !menu.contains(event.target))
+        menu.open = false;
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      const menu = settingsRef.current;
+      if (event.key === 'Escape' && menu?.open) {
+        menu.open = false;
+        menu.querySelector('summary')?.focus();
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('pointerdown', dismiss);
+    document.addEventListener('focusin', dismiss);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('pointerdown', dismiss);
+      document.removeEventListener('focusin', dismiss);
+    };
+  }, []);
 
   const loadTemplateCatalog = useCallback((): Promise<readonly PickerItem[]> => {
     if (templateCatalogPromiseRef.current !== undefined) {
@@ -681,7 +697,8 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
         writeRecoveryJournal(next, savedRevisionsRef.current.get(next.id));
       }
       autosaveRef.current?.schedule(next);
-      if (patch.source !== undefined || patch.appearance !== undefined) {
+      // PNG background is applied to the canvas, never to the rendered SVG.
+      if (patch.source !== undefined || next.appearance.theme !== current.appearance.theme) {
         invalidateRenderedOutput(patch.source !== undefined);
       }
     },
@@ -1300,11 +1317,11 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
           )}
         </div>
         <nav class="toolbar" aria-label={en.editor.shell.actions}>
-          <div class="toolbar-group toolbar-group--secondary">
+          <div class="toolbar-group" role="group" aria-label={en.editor.shell.startDiagram}>
             <button
               class="button"
               type="button"
-              aria-label={en.editor.shell.chooseTemplate}
+              aria-label={en.editor.templates}
               onClick={() => {
                 setDialog('templates');
                 void loadTemplateCatalog().catch(() => undefined);
@@ -1326,90 +1343,68 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
             ) : null}
           </div>
           <div class="toolbar-group">
+            <ThemeButton theme={draft.appearance.theme} onOpen={() => setDialog('theme')} />
+          </div>
+          <div class="toolbar-group" role="group" aria-label={en.editor.shell.output}>
             <button
-              class="icon-button icon-button--quiet"
+              class="button"
               type="button"
               onClick={() => void openShareDialog()}
               aria-label={en.editor.shell.shareSnapshot}
               title={en.editor.shell.shareSnapshot}
             >
-              <Icon name="share" />
+              <Icon name="share" size={16} />
+              <span class="button__label">{en.editor.share}</span>
             </button>
             <button
               class="button button--primary"
               type="button"
               aria-label={en.editor.shell.exportDiagram}
-              onClick={() => setDialog('export')}
+              onClick={() => {
+                setRendererActive(true);
+                setDialog('export');
+              }}
             >
               <Icon name="export" size={16} />
               <span class="button__label">{en.editor.export}</span>
             </button>
           </div>
-          <details class="header-menu">
-            <summary class="icon-button icon-button--quiet" aria-label={en.editor.shell.settings}>
-              <Icon name="more" />
-            </summary>
-            <div class="header-menu__popover">
-              {import.meta.env.PUBLIC_TELEMETRY_MODE === 'aggregate' ? (
-                <TemplateUsagePreference />
-              ) : null}
-              <label>
-                {en.editor.theme}
-                <select
-                  class="select-control"
-                  value={draft.appearance.theme}
-                  onChange={(event) =>
-                    mutateDraft({
-                      appearance: {
-                        ...draft.appearance,
-                        theme: event.currentTarget.value as DiagramTheme,
-                      },
-                    })
-                  }
-                >
-                  <option value="default">{en.editor.shell.defaultTheme}</option>
-                  <option value="neutral">{en.editor.shell.neutralTheme}</option>
-                  <option value="dark">{en.editor.shell.darkTheme}</option>
-                  <option value="forest">{en.editor.shell.forestTheme}</option>
-                </select>
-              </label>
-              <label>
-                {en.editor.shell.interfaceTheme}
-                <select
-                  class="select-control"
-                  value={colorScheme}
-                  onChange={(event) =>
-                    setColorScheme(event.currentTarget.value as typeof colorScheme)
-                  }
-                >
-                  <option value="system">{en.editor.shell.systemTheme}</option>
-                  <option value="light">{en.editor.shell.lightTheme}</option>
-                  <option value="dark">{en.editor.shell.darkTheme}</option>
-                </select>
-              </label>
-              <button
-                type="button"
-                onClick={() => {
-                  setDialog('vitals');
-                  void import('./EditorVitals')
-                    .then(({ EditorVitals }) => setVitals(() => EditorVitals))
-                    .catch(() => {
-                      setDialog((current) => (current === 'vitals' ? undefined : current));
-                      showToast(en.editor.vitals.failure, { tone: 'error' });
-                    });
-                }}
-              >
-                {en.editor.vitals.title}
-              </button>
-              {hostBridge.capabilities.externalNavigation ? (
-                <>
-                  <a href={publicHref('/guides/')}>{en.editor.shell.guides}</a>
-                  <a href={publicHref('/privacy/')}>{en.editor.shell.privacy}</a>
-                </>
-              ) : null}
-            </div>
-          </details>
         </nav>
+        <details class="header-menu" ref={settingsRef}>
+          <summary
+            class="icon-button icon-button--quiet"
+            aria-label={en.editor.shell.settings}
+            title={en.editor.shell.settings}
+          >
+            <Icon name="settings" />
+          </summary>
+          <div class="header-menu__popover">
+            {import.meta.env.PUBLIC_TELEMETRY_MODE === 'aggregate' ? (
+              <TemplateUsagePreference />
+            ) : null}
+            <InterfaceMode />
+            <button
+              type="button"
+              onClick={() => {
+                setDialog('vitals');
+                void import('./EditorVitals')
+                  .then(({ EditorVitals }) => setVitals(() => EditorVitals))
+                  .catch(() => {
+                    setDialog((current) => (current === 'vitals' ? undefined : current));
+                    showToast(en.editor.vitals.failure, { tone: 'error' });
+                  });
+              }}
+            >
+              {en.editor.vitals.title}
+            </button>
+            {hostBridge.capabilities.externalNavigation ? (
+              <>
+                <a href={publicHref('/guides/')}>{en.editor.shell.guides}</a>
+                <a href={publicHref('/privacy/')}>{en.editor.shell.privacy}</a>
+              </>
+            ) : null}
+          </div>
+        </details>
         <input
           ref={fileInputRef}
           class="sr-only"
@@ -1492,9 +1487,11 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
           </div>
           <div
             key="split"
-            ref={splitRef}
             class="split-workspace"
-            style={{ '--source-width': `${String(sourcePercent)}%` }}
+            style={{
+              '--source-width': `${String(sourcePercent)}fr`,
+              '--preview-width': `${String(100 - sourcePercent)}fr`,
+            }}
           >
             <SourcePane
               documentId={draft.id}
@@ -1603,6 +1600,19 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
           </Modal>
         )
       )}
+      <ThemeDialog
+        open={dialog === 'theme'}
+        theme={draft.appearance.theme}
+        onClose={() => setDialog(undefined)}
+        onSelect={(theme) => {
+          if (theme !== draft.appearance.theme) {
+            mutateDraft({ appearance: { ...draft.appearance, theme } });
+          }
+          setRendererActive(true);
+          setMobilePane('preview');
+          setDialog(undefined);
+        }}
+      />
       <ShareDialog
         open={dialog === 'share'}
         shareUrl={shareUrl}
@@ -1618,7 +1628,7 @@ export function EditorApp({ hostBridge = standaloneHostBridge }: EditorAppProps)
       />
       <ExportDialog
         open={dialog === 'export'}
-        svgReady={sanitizedSvg !== undefined}
+        imageState={renderError ? 'error' : sanitizedSvg ? 'ready' : 'preparing'}
         pngScale={pngScale}
         background={draft.appearance.background}
         busy={exportBusy}

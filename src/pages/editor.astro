@@ -1,4 +1,5 @@
 ---
+import InterfacePreference from '../components/InterfacePreference.astro';
 import { EditorApp } from '../features/editor/EditorApp';
 import VitalsBootstrap from '../components/performance/VitalsBootstrap.astro';
 import TelemetryBootstrap from '../components/telemetry/TelemetryBootstrap.astro';
@@ -32,7 +33,7 @@ const structuredData = JSON.stringify({
 ---
 
 <!doctype html>
-<html lang="en" dir="ltr" data-performance-page-kind="editor">
+<html lang="en" dir="ltr" data-theme="light" data-performance-page-kind="editor">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -40,8 +41,7 @@ const structuredData = JSON.stringify({
     <meta name="robots" content={robots} />
     <meta name="referrer" content="no-referrer" />
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f8f7fb" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#17151d" />
+    <InterfacePreference />
     <link rel="canonical" href={canonical} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <meta property="og:type" content="website" />

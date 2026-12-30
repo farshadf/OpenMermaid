@@ -44,6 +44,7 @@ Automation does not replace manual review.
 ## Manual release matrix
 
 1. Keyboard-only operation in each supported browser engine.
+   In both source editors, press Tab within a line to insert two spaces. Select several lines and use Tab and Shift+Tab to indent and outdent. Undo the edit. Press Escape then Tab to move forward out of the source, or Escape then Shift+Tab to move back. Verify the shortcut hint is visible and announced on focus.
 2. Screen-reader smoke test of navigation, document library, CodeMirror label/instructions, diagnostics, source/preview mode, export controls, share warning, storage error, conflict dialog, and delete undo.
 3. Browser zoom to 400% and text-spacing override without lost content or two-dimensional page scrolling except the diagram/editor regions that require it.
 4. 320px CSS viewport and current iOS Safari touch operation.

@@ -1,6 +1,6 @@
 import { zlibSync } from 'fflate';
 
-import { type ShareEnvelopeV1 } from '@lib/documents';
+import { DIAGRAM_THEMES, type ShareEnvelopeV1 } from '@lib/documents';
 import {
   MAX_SHARE_DECOMPRESSED_BYTES,
   MAX_SHARE_HASH_LENGTH,
@@ -38,6 +38,14 @@ const envelope: ShareEnvelopeV1 = {
 };
 
 describe('share URL codec', () => {
+  it.each(DIAGRAM_THEMES)(
+    'preserves the %s diagram palette independently of PNG background',
+    (theme) => {
+      const snapshot = { ...envelope, appearance: { ...envelope.appearance, theme } };
+      expect(decodeShareHash(encodeShareHash(snapshot))).toEqual(snapshot);
+    },
+  );
+
   it('round-trips Unicode and accepts a complete URL', () => {
     const hash = encodeShareHash(envelope);
     expect(hash).toMatch(/^#v1:[A-Za-z0-9_-]+$/u);

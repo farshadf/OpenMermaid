@@ -36,8 +36,15 @@ const actions = new Map([
   [
     'build',
     [
-      'Prepare release package',
-      'Replace local dist/ with an indexed .org build. No upload or deployment.',
+      'Prepare production package',
+      'Replace local dist/ with the indexed .org sites, opt-in counts and homepage ownership tag. No ads or upload.',
+    ],
+  ],
+  [
+    'fallback',
+    [
+      'Prepare static fallback',
+      'Replace local dist/ with indexed .org sites without counts or the ownership tag. Emergency use only. No upload.',
     ],
   ],
   [
@@ -191,7 +198,7 @@ function render(data) {
     card.querySelector('small').textContent = check.at ? formatDate(check.at) : 'No recorded run';
     card.querySelector('details').hidden = !check.detail;
     card.querySelector('pre').textContent = check.detail;
-    if (release && check.detail) {
+    if ((release || ['build', 'staging', 'fallback'].includes(check.id)) && check.detail) {
       card.querySelector('details').open = true;
       card.querySelector('summary').textContent = 'Last job result';
     }

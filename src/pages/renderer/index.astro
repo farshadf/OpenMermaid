@@ -48,6 +48,10 @@ export const prerender = true;
         user-select: none;
       }
 
+      :fullscreen {
+        background-color: var(--diagram-canvas, white);
+      }
+
       .renderer-surface:focus-visible {
         outline: 3px solid CanvasText;
         outline-offset: -3px;

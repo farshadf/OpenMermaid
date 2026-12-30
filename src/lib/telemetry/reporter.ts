@@ -166,6 +166,7 @@ export class TemplateUsageReporter {
           },
           body: JSON.stringify(batch),
           credentials: 'omit',
+          redirect: 'error',
           referrerPolicy: 'no-referrer',
           keepalive: true,
           signal: this.#timeoutSignal(),

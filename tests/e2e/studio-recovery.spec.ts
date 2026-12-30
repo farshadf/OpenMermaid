@@ -10,7 +10,7 @@ test('comparison, backtracking and dismissal preserve search, focus and the libr
   await page.goto('/editor/');
   await expect(studioSource(page)).toBeVisible();
   const before = await readLibrary(page);
-  await page.getByRole('button', { name: 'Choose a Mermaid template' }).click();
+  await page.getByRole('button', { name: 'Templates', exact: true }).click();
   const query = page.getByLabel('Search templates');
   await query.fill('API retry');
   const open = page.getByRole('button', { name: 'Help me choose' });
@@ -28,6 +28,10 @@ test('comparison, backtracking and dismissal preserve search, focus and the libr
     'aria-expanded',
     'true',
   );
+  await expect(panel.getByRole('article')).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await expect(enlarge).toBeFocused();
+  await expect(titles).toHaveText([names[0] ?? '', names[2] ?? '']);
   await panel.getByRole('button', { name: 'Show all suggestions' }).click();
   await panel.getByRole('button', { name: 'Back', exact: true }).click();
   await expect(panel.getByRole('heading').first()).toContainText('Question 1');
@@ -88,7 +92,7 @@ for (const [entry, chunk] of [
     } else {
       await page.goto('/editor/');
       await studioSource(page).fill('flowchart LR\n  Existing --> Draft');
-      await page.getByRole('button', { name: 'Choose a Mermaid template' }).click();
+      await page.getByRole('button', { name: 'Templates', exact: true }).click();
       await page.getByLabel('Search templates').fill('release schedule');
       await page.getByRole('button', { name: 'Customize visually' }).first().click();
     }

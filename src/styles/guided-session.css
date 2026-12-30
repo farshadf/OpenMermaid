@@ -66,13 +66,14 @@
 }
 
 .guided-form {
+  container-type: inline-size;
   overflow: auto;
   border-inline-end: 1px solid var(--border);
-  padding: clamp(1rem, 2.5vw, 2rem);
+  padding: clamp(1rem, 1.5vw, 1.5rem);
 }
 
 .guided-form legend {
-  margin-block-end: 1.25rem;
+  margin-block-end: 0;
   padding: 0;
   color: var(--text);
   font-size: 1.25rem;
@@ -98,8 +99,21 @@
   min-inline-size: 0;
 }
 
-.guided-form fieldset > .guided-field + .guided-field {
-  margin-block-start: 1rem;
+.guided-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem 0.75rem;
+  margin-block-end: 0.5rem;
+}
+
+@container (min-width: 21rem) {
+  .guided-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .guided-field:not([data-half]) {
+    grid-column: 1 / -1;
+  }
 }
 
 .guided-form label {
@@ -121,15 +135,7 @@
   color: var(--danger);
 }
 
-.guided-checks {
-  display: grid;
-  grid-template-columns: 1fr 1.25fr;
-  align-items: baseline;
-  gap: 0.75rem;
-}
-
 .guided-calendar {
-  margin-block-start: 0.5rem;
   cursor: pointer;
 }
 
@@ -203,6 +209,61 @@
   background: #0f35b5;
 }
 
+/* Use the spare width beside a tall diagram for controls, not extra rows. */
+@media (min-width: 64rem) {
+  .guided[open] {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto minmax(18rem, 1fr) auto;
+  }
+  .guided-header,
+  .guided-workspace {
+    grid-column: 1 / -1;
+  }
+  .guided .preview-pane {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .guided .pane-header {
+    grid-column: 2;
+    grid-row: 1 / -1;
+    border-inline-start: 1px solid var(--border-subtle);
+    border-block-end: 0;
+    padding-inline: 0.4rem;
+  }
+  .guided .pane-actions {
+    flex-direction: column;
+  }
+  .guided .pane-actions .icon-button {
+    inline-size: 44px;
+  }
+  .guided .pane-heading {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .guided .pane-status:not(.pane-status--error) {
+    min-block-size: 0;
+    padding-block: 0.2rem;
+  }
+  .guided-result {
+    align-content: center;
+    border-block-start: 1px solid var(--border);
+    padding-block: 0.6rem;
+  }
+  .guided-footer {
+    grid-row: 4;
+    grid-column: 2;
+    max-inline-size: 34rem;
+    background: var(--accent-soft);
+  }
+  .guided-footer span {
+    flex: 1 1 10rem;
+    font-size: 0.8rem;
+  }
+}
+
 @media (max-width: 48rem) {
   .guided .mobile-tabs {
     display: flex;
@@ -250,8 +311,5 @@
   .guided .pane-actions {
     flex: 1;
     justify-content: space-evenly;
-  }
-  .guided-checks {
-    grid-template-columns: 1fr;
   }
 }

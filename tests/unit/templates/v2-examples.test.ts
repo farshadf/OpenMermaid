@@ -32,8 +32,23 @@ it.each(inventory)('keeps the V2 example and launch contract for $slug', (row) =
     row.slug === 'api-retry-recipe'
       ? '1040e91458380d7dae5aadb8607a1bcf4730ea3256da407e31da6de2162b2262'
       : row.digest;
-  expect(createHash('sha256').update(original.source).digest('hex')).toBe(sourceDigest);
   const svg = readFileSync(`public/examples/${kind}s/${row.slug}.svg`);
+  // Only the daily tick interval may differ from the frozen Gantt source.
+  // Automatic half-day ticks repeated each date and overlapped in the preview.
+  let baselineSource = original.source;
+  if (row.slug === 'gantt-starter') {
+    expect(original.source).toContain('  axisFormat %b %d\n  tickInterval 1day\n');
+    baselineSource = original.source.replace('  tickInterval 1day\n', '');
+    expect(svg.toString().match(/Jul \d{2}/gu)).toEqual([
+      'Jul 01',
+      'Jul 02',
+      'Jul 03',
+      'Jul 04',
+      'Jul 05',
+      'Jul 06',
+    ]);
+  }
+  expect(createHash('sha256').update(baselineSource).digest('hex')).toBe(sourceDigest);
   const imageDigest = createHash('sha256').update(svg).digest('hex');
   expect(row.launch).toBe('/editor/?' + kind + '=' + row.slug);
   if (row.kind === 'starter') expect(row.legacy).toBe(row.launch.replace(/-starter$/u, ''));

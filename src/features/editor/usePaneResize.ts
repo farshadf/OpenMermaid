@@ -1,13 +1,19 @@
-import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
+import { useCallback, useRef, useState } from 'preact/hooks';
 
 import { en } from '../../i18n/en';
 
-const MIN_PANE_PIXELS = 256;
+interface Grab {
+  id: number;
+  offset: number;
+}
 
 export interface PaneResizeController {
   readonly sourcePercent: number;
   readonly dragging: boolean;
   readonly separatorProps: {
+    readonly ref: (divider: HTMLDivElement | null) => void;
+    readonly onPointerMove: (event: PointerEvent) => void;
+    readonly onLostPointerCapture: (event: PointerEvent) => void;
     readonly role: 'separator';
     readonly tabIndex: 0;
     readonly 'aria-label': string;
@@ -20,59 +26,63 @@ export interface PaneResizeController {
   };
 }
 
-export function usePaneResize(containerRef: preact.RefObject<HTMLElement>): PaneResizeController {
-  const [sourcePercent, setSourcePercent] = useState(50);
+export function usePaneResize(): PaneResizeController {
+  const [preferred, setPreferred] = useState(50);
+  const [minimum, setMinimum] = useState(0);
   const [dragging, setDragging] = useState(false);
-  const activePointer = useRef<number>();
+  const activePointer = useRef<Grab>();
+  const observer = useRef<ResizeObserver>();
 
-  const clampPercent = useCallback(
-    (percent: number) => {
-      const width = containerRef.current?.getBoundingClientRect().width ?? 0;
-      if (width <= MIN_PANE_PIXELS * 2) return 50;
-      const minimum = (MIN_PANE_PIXELS / width) * 100;
-      return Math.min(100 - minimum, Math.max(minimum, percent));
-    },
-    [containerRef],
-  );
+  // Keep the user's preferred split when a smaller window temporarily constrains it.
+  const clampPercent = (value: number) => Math.min(100 - minimum, Math.max(minimum, value));
+  const sourcePercent = clampPercent(preferred);
 
-  const moveFromClientX = useCallback(
-    (clientX: number) => {
-      const bounds = containerRef.current?.getBoundingClientRect();
-      if (bounds === undefined || bounds.width === 0) return;
-      const logicalX = document.dir === 'rtl' ? bounds.right - clientX : clientX - bounds.left;
-      setSourcePercent(clampPercent((logicalX / bounds.width) * 100));
-    },
-    [clampPercent, containerRef],
-  );
-
-  useEffect(() => {
-    const handlePointerMove = (event: PointerEvent) => {
-      if (activePointer.current !== event.pointerId) return;
-      moveFromClientX(event.clientX);
+  const observeDivider = useCallback((divider: HTMLDivElement | null) => {
+    observer.current?.disconnect();
+    const container = divider?.parentElement;
+    const source = divider?.previousElementSibling;
+    if (!divider || !container || !source) return;
+    const measure = () => {
+      const handle = divider.getBoundingClientRect().width;
+      const available = container.getBoundingClientRect().width - handle;
+      if (!handle || available <= 0) return;
+      const minWidth = Number.parseFloat(getComputedStyle(source).minInlineSize);
+      setMinimum(Math.min(50, (minWidth / available) * 100));
     };
-    const handlePointerEnd = (event: PointerEvent) => {
-      if (activePointer.current !== event.pointerId) return;
-      activePointer.current = undefined;
-      setDragging(false);
-    };
-
-    window.addEventListener('pointermove', handlePointerMove);
-    window.addEventListener('pointerup', handlePointerEnd);
-    window.addEventListener('pointercancel', handlePointerEnd);
-    return () => {
-      window.removeEventListener('pointermove', handlePointerMove);
-      window.removeEventListener('pointerup', handlePointerEnd);
-      window.removeEventListener('pointercancel', handlePointerEnd);
-    };
-  }, [moveFromClientX]);
+    observer.current = new ResizeObserver(measure);
+    observer.current.observe(container);
+    observer.current.observe(divider);
+    measure();
+  }, []);
 
   const onPointerDown = (event: PointerEvent) => {
-    activePointer.current = event.pointerId;
-    if (event.currentTarget instanceof HTMLElement) {
-      event.currentTarget.setPointerCapture(event.pointerId);
-    }
+    const divider = event.currentTarget;
+    if (!(divider instanceof HTMLElement) || event.button !== 0 || activePointer.current) return;
+    const bounds = divider.getBoundingClientRect();
+    const offset =
+      document.dir === 'rtl' ? bounds.right - event.clientX : event.clientX - bounds.left;
+    divider.setPointerCapture(event.pointerId);
+    activePointer.current = { id: event.pointerId, offset };
     setDragging(true);
-    moveFromClientX(event.clientX);
+  };
+
+  const onPointerMove = (event: PointerEvent) => {
+    const grab = activePointer.current;
+    const divider = event.currentTarget;
+    if (grab?.id !== event.pointerId || !(divider instanceof HTMLElement)) return;
+    const bounds = divider.parentElement?.getBoundingClientRect();
+    if (!bounds) return;
+    const available = bounds.width - divider.getBoundingClientRect().width;
+    if (available <= 0) return;
+    const logicalX =
+      document.dir === 'rtl' ? bounds.right - event.clientX : event.clientX - bounds.left;
+    setPreferred(clampPercent(((logicalX - grab.offset) / available) * 100));
+  };
+
+  const onLostPointerCapture = (event: PointerEvent) => {
+    if (activePointer.current?.id !== event.pointerId) return;
+    activePointer.current = undefined;
+    setDragging(false);
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
@@ -95,19 +105,22 @@ export function usePaneResize(containerRef: preact.RefObject<HTMLElement>): Pane
         return;
     }
     event.preventDefault();
-    setSourcePercent(clampPercent(next));
+    setPreferred(clampPercent(next));
   };
 
   return {
     sourcePercent,
     dragging,
     separatorProps: {
+      ref: observeDivider,
+      onPointerMove,
+      onLostPointerCapture,
       role: 'separator',
       tabIndex: 0,
       'aria-label': en.editor.shell.resizePanes,
       'aria-orientation': 'vertical',
-      'aria-valuemin': 0,
-      'aria-valuemax': 100,
+      'aria-valuemin': Math.round(minimum),
+      'aria-valuemax': Math.round(100 - minimum),
       'aria-valuenow': Math.round(sourcePercent),
       onPointerDown,
       onKeyDown,

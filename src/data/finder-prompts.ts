@@ -36,6 +36,12 @@ export const signInLabels = new Map([
 export const finderCopy = {
   title: 'Diagram Finder',
   step: (n: number) => `Question ${String(n)}`,
+  answers: 'Your answers',
+  skipped: 'Skipped',
+  edit: (step: number, answer: string) => `Change answer ${String(step)}: ${answer}`,
+  count: (n: number) => `${String(n)} ${n === 1 ? 'suggestion' : 'suggestions'}`,
+  comparison: 'Compare diagrams',
+  preview: 'Template preview',
   unsure: "I'm not sure",
   skip: 'Skip',
   matches: 'Show matches',

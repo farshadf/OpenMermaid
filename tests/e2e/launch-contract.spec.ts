@@ -36,9 +36,20 @@ test('every public example links to its exact source and static preview', async 
       await test.step(slug, async () => {
         const editorPath = '/editor/?' + kind + '=' + slug;
         await page.goto('/' + kind + 's/' + slug + '/');
-        const links = page.locator('a[href$="' + editorPath + '"]');
-        await expect(links).toHaveCount(2);
-        const primary = links.first();
+        const primary = page.locator('main header a.button');
+        await expect(primary).toHaveAttribute('href', editorPath);
+        await expect(page.locator('main article .button-row a.button')).toHaveAttribute(
+          'href',
+          editorPath,
+        );
+        if (kind === 'template') {
+          const preview = page.locator('#expanded-example');
+          await expect(preview.locator('a.button')).toHaveAttribute('href', editorPath);
+          await expect(preview.locator('img')).toHaveAttribute(
+            'src',
+            '/examples/templates/' + slug + '.svg',
+          );
+        }
         for (const width of [1440, 390]) {
           await page.setViewportSize({ width, height: 844 });
           await expect(primary).toBeVisible();
@@ -62,6 +73,35 @@ test('every public example links to its exact source and static preview', async 
   }
 });
 
+test('all ten diagram themes change the live SVG without editing the source', async ({ page }) => {
+  await page.goto('/editor/');
+  test.setTimeout(90000);
+  const trigger = page.getByRole('button', { name: 'Diagram theme' });
+  const source = await input(page).inputValue();
+  const shapes = page
+    .frameLocator('iframe.preview-frame')
+    .locator('[data-renderer-scene] svg .node rect')
+    .first();
+  const fills = new Set<string>();
+  for (let i = 0; i < 10; i++) {
+    await trigger.click();
+    const options = page.getByRole('dialog', { name: 'Diagram theme' }).locator('.palette');
+    await expect(options).toHaveCount(10);
+    await options.nth(i).click();
+    await expect
+      .poll(async () => !fills.has(await shapes.evaluate((el) => getComputedStyle(el).fill)), {
+        timeout: 15000,
+      })
+      .toBe(true);
+    fills.add(await shapes.evaluate((el) => getComputedStyle(el).fill));
+  }
+  expect(fills.size).toBe(10);
+  await expect(page.locator('.save-state')).toHaveAttribute('data-state', 'saved');
+  await page.reload();
+  await expect(input(page)).toHaveValue(source);
+  await expect(trigger).toHaveAttribute('title', /Midnight blue/);
+});
+
 test('theme and document changes invalidate a pending example image', async ({ page }) => {
   await page.route('**/renderer/**', (route) =>
     route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Waiting</title>' }),
@@ -69,8 +109,8 @@ test('theme and document changes invalidate a pending example image', async ({ p
   const image = page.locator('.example-preview');
   await page.goto('/editor/?template=gantt');
   await expect(image).toBeVisible();
-  await page.getByLabel('Editor settings').click();
-  await page.getByLabel('Diagram theme').selectOption('forest');
+  await page.getByRole('button', { name: 'Diagram theme' }).click();
+  await page.getByRole('button', { name: /Forest/ }).click();
   await expect(image).toHaveCount(0);
   await expect(page.locator('.save-state')).toHaveAttribute('data-state', 'saved');
   await page.goto('/editor/?template=sequence-starter');

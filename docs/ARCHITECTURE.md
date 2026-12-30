@@ -156,6 +156,8 @@ This layer cannot import framework UI, ChatGPT, MCP, OpenAI, AI-provider, ad-pro
 
 An IndexedDB implementation of `DiagramRepository` stores versioned documents and revisions. UI services add autosave, search/sort, duplicate/rename, delete undo, quota recovery, and multi-tab conflict detection. A document write compares the expected revision to the stored revision; conflicts are surfaced rather than silently overwritten. While a draft is waiting for its debounced IndexedDB write, one validated active-draft recovery record is mirrored synchronously in same-origin browser storage. This journal closes the browser-unload data-loss window and is removed as soon as matching content is durable in IndexedDB.
 
+**Rollback-compatible colors.** The archived four-theme editor rejects unknown V1 fields and themes. The local [storage adapter](../src/lib/storage/palette-record.ts) keeps the four built-ins as unchanged V1 records. For an extended palette it uses a single atomic IndexedDB record with `storageVersion: 1`, a V1-readable fallback appearance and the exact `palette`. This deliberately targets the previous reader's pre-schema migration path. The current reader validates the version and fields before applying a matching allowed palette. It also accepts directly saved ten-theme V1 documents from earlier private builds. No database upgrade, second write, source annotation or change to the public document contract is needed. The journal keeps a strict V1 document and the optional palette beside it in the envelope. Neither adapter changes snapshot links.
+
 ### Editor island
 
 Preact owns application state and coordinates CodeMirror, the local document service, import/export, template selection, URL snapshots, the renderer client, responsive source/preview modes, and host capabilities. It does not parse or render Mermaid in the parent document.
@@ -165,6 +167,8 @@ Preact owns application state and coordinates CodeMirror, the local document ser
 The preview iframe is application-owned and uses `sandbox="allow-scripts"` without same-origin privileges. It validates every message, serializes Mermaid work, pins strict secure configuration, suppresses Mermaid’s built-in error insertion, sanitizes SVG, and returns only revision-associated results.
 
 The parent validates `event.source`, message shape, protocol version, request ID, and revision; discards stale results; keeps the last valid iframe preview; and replaces the renderer after a bounded timeout. The parent never inserts the returned SVG into its own DOM. Sanitized SVG crosses the boundary only for explicit copy/export paths.
+
+The editor and catalogue start in light mode. Light, Dark and System are explicit browser preferences scoped to each origin. They do not change document colors. The diagram theme is a per-document ID validated on storage, sharing and renderer boundaries. Built-in themes preserve existing IDs; additional palettes use Mermaid's base theme with application-owned color variables. The preview canvas follows the diagram, not the interface. PNG background remains an independent export choice. Source downloads contain the original Mermaid text.
 
 ## Core interfaces
 
@@ -176,7 +180,7 @@ interface DiagramDocumentV1 {
   source: string;
   createdWithMermaid: string;
   appearance: {
-    theme: 'default' | 'neutral' | 'dark' | 'forest';
+    theme: DiagramTheme; // DIAGRAM_THEMES in src/lib/documents/contracts.ts
     background: 'transparent' | 'light' | 'dark';
   };
   revision: number;

@@ -180,6 +180,18 @@ describe('maintained Mermaid catalog', () => {
     expect(detected).toEqual([...CATALOG_DETECTOR_FAMILIES].sort());
   });
 
+  it('limits body suggestions to the current diagram family', () => {
+    const options = (doc: string) =>
+      mermaidCompletionSource(
+        new CompletionContext(EditorState.create({ doc }), doc.length, true),
+      )?.options.map((option) => option.label);
+    expect(options('sequenceDiagram\n  ')).toContain('message');
+    expect(options('sequenceDiagram\n  ')).not.toContain('subgraph');
+    expect(options('---\ntitle: Test\n---\n%% note\nflowchart TD\n  ')).toContain('decision');
+    expect(options('flowchart LR\n  %% note')).toBeUndefined();
+    expect(options('flowchart ')).toContain('LR');
+  });
+
   it('offers directive and accessibility completions', () => {
     const state = EditorState.create({ doc: 'flo' });
     const context = new CompletionContext(state, 3, true);

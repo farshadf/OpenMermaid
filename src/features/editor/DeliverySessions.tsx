@@ -94,19 +94,18 @@ function date(label: string) {
 export const MilestonesSession = defineForm({
   heading: 'Set project milestones',
   legend: 'Events and owners',
-  intro:
-    'Enter three events in any order. The timeline sorts them by date. Moving one event leaves the other dates unchanged.',
+  intro: 'Events sort by date. Moving one leaves the other dates unchanged.',
   defaults: milestonesDefaults,
   generate: generateMilestones,
   controls: {
     first: text('First milestone', 12),
-    firstDate: date('First date'),
-    firstOwner: text('First owner', 12),
+    firstDate: { ...date('First date'), half: true },
+    firstOwner: { ...text('First owner', 12), half: true },
     second: text('Second milestone', 12),
-    secondDate: date('Second date'),
-    secondOwner: text('Second owner', 12),
+    secondDate: { ...date('Second date'), half: true },
+    secondOwner: { ...text('Second owner', 12), half: true },
     third: text('Third milestone', 12),
-    thirdDate: date('Third date'),
-    thirdOwner: text('Third owner', 12),
+    thirdDate: { ...date('Third date'), half: true },
+    thirdOwner: { ...text('Third owner', 12), half: true },
   },
 });

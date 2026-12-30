@@ -1,4 +1,5 @@
-import { isRecord, validateDocumentSource, validateDocumentTitle } from '../documents/validation';
+import { validateDocumentSource, validateDocumentTitle } from '../documents/validation';
+import { hasFields } from './fields';
 
 export interface ReleaseFields {
   title: string;
@@ -75,7 +76,7 @@ function advance(start: Date, duration: number, weekdays: boolean) {
 }
 
 export function generateRelease(input: unknown): ReleaseResult {
-  if (!isRecord(input) || Object.keys(input).some((key) => !Object.hasOwn(releaseDefaults, key))) {
+  if (!hasFields(input, releaseDefaults)) {
     return {
       kind: 'invalid',
       errors: { title: 'Unknown release fields. Reset the example and try again.' },

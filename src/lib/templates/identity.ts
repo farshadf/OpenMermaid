@@ -1,4 +1,5 @@
-import { isRecord, validateDocumentSource, validateDocumentTitle } from '../documents/validation';
+import { validateDocumentSource, validateDocumentTitle } from '../documents/validation';
+import { hasFields } from './fields';
 
 export interface OauthFields {
   client: string;
@@ -56,14 +57,6 @@ type Result<Fields> =
 
 const resetMessage = 'Unexpected form fields. Reset the example and try again.';
 const labelMessage = 'Use 1 to 24 characters with letters, numbers, spaces or hyphens.';
-
-function hasFields(input: unknown, defaults: object): input is Record<string, unknown> {
-  return (
-    isRecord(input) &&
-    Reflect.ownKeys(input).length === Object.keys(defaults).length &&
-    Object.keys(defaults).every((key) => Object.hasOwn(input, key))
-  );
-}
 
 function diagram(title: string, lines: string[], explanation: string) {
   return {

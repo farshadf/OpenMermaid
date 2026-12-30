@@ -2,6 +2,8 @@ import { readFile } from 'node:fs/promises';
 
 import { expect, test, type Download, type Page } from '@playwright/test';
 
+import { studioSource } from './fixtures/studio-library';
+
 const LARGE_HORIZONTAL_DIAGRAM = `flowchart LR
   A01[First planning step] --> A02[Second planning step]
   A02 --> A03[Third planning step]
@@ -179,12 +181,102 @@ async function decodePng(page: Page, bytes: Buffer): Promise<DecodedPng> {
   }, bytes.toString('base64'));
 }
 
+test('desktop guided handoff keeps edited tasks through undo, reload, export and sharing', async ({
+  page,
+  browser,
+}, testInfo) => {
+  test.skip(testInfo.project.name === 'mobile-webkit', 'Desktop editor workflow.');
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Employee onboarding' }).click();
+  await expect(page.getByLabel('Search the catalogue')).toHaveValue('Employee onboarding');
+  const match = page.locator('[data-template-card]');
+  await expect(match).toHaveCount(1);
+  await expect(match).toHaveAttribute('data-slug', 'employee-onboarding');
+  await match.getByRole('link', { name: 'Customize visually' }).click();
+  const form = page.locator('dialog.guided');
+  await expect(form).toBeVisible({ timeout: 15_000 });
+  await form.getByLabel('Equipment owner').fill('Studio');
+  await form.getByLabel('Equipment days').fill('5');
+  await expect(form.locator('.guided-result')).toContainText('March 6, 2027', { timeout: 15000 });
+  await form.getByText('Generated source', { exact: true }).click();
+  const source = await form.getByLabel('Generated Mermaid source').inputValue();
+  expect(source).toContain('Studio equipment :kit, 2027-03-01, 5d');
+  await form.getByRole('button', { name: 'Open in full editor' }).click();
+  await expect(page).toHaveURL('/editor/');
+  await expect(studioSource(page)).toHaveValue(source);
+  const frame = page.frameLocator('iframe.preview-frame');
+  const svg = frame.locator('[data-renderer-scene] svg');
+  await expect(svg).toContainText('Studio equipment', { timeout: 15000 });
+  await page.getByRole('button', { name: 'Reset view' }).click();
+  await page.getByRole('button', { name: 'Zoom in' }).click();
+  await expect.poll(async () => (await readViewportState(page)).scale).toBeCloseTo(1.2, 5);
+  const before = await readViewportState(page);
+  await frame
+    .locator('[data-renderer-surface]')
+    .dispatchEvent('wheel', { deltaX: 32, deltaY: 48, deltaMode: 0, clientX: 100, clientY: 100 });
+  await expect.poll(async () => (await readViewportState(page)).x).not.toBe(before.x);
+  await page.getByRole('button', { name: 'Fit diagram' }).click();
+  await expectPreviewToFit(page);
+
+  await page.getByRole('button', { name: 'Enable advanced editor' }).click();
+  await page.locator('.cm-content').click();
+  const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
+  await page.keyboard.press(mod + '+A');
+  await page.keyboard.insertText(source.replace('Studio equipment', 'Changed equipment'));
+  await expect(svg).toContainText('Changed equipment');
+  await page.keyboard.press(mod + '+Z');
+  await expect(svg).toContainText('Studio equipment');
+  await expect(page.locator('.save-state')).toHaveAttribute('data-state', 'saved');
+  await page.reload();
+  await expect(studioSource(page)).toHaveValue(source);
+  await expect(page.getByRole('button', { name: 'Render preview' })).toBeVisible();
+  await page.getByRole('button', { name: 'Export diagram' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Export diagram' });
+  const downloadSvg = dialog.getByRole('button', { name: /Sanitized SVG/ });
+  await expect(downloadSvg).toBeEnabled({ timeout: 20000 });
+  const current = await svg.elementHandle();
+  if (!current) throw new Error('Missing preview after opening export.');
+  await dialog.getByLabel('PNG background').selectOption('light');
+  const [svgDownload] = await Promise.all([page.waitForEvent('download'), downloadSvg.click()]);
+  const xml = (await downloadBytes(svgDownload)).toString('utf8');
+  expect(xml).toContain('Studio equipment');
+  expect(xml).not.toContain('Changed equipment');
+  const size = readSvgDimensions(xml);
+  await dialog.getByLabel('PNG scale').selectOption('2');
+  const [pngDownload] = await Promise.all([
+    page.waitForEvent('download'),
+    dialog.getByRole('button', { name: /Download PNG at 2×/ }).click(),
+  ]);
+  const decoded = await decodePng(page, await downloadBytes(pngDownload));
+  expect(decoded.width).toBe(Math.ceil(size.width * 2));
+  expect(decoded.height).toBe(Math.ceil(size.height * 2));
+  for (const pixel of decoded.corners) expect(pixel).toEqual(expectedBackgroundPixels.light);
+  expect(await current.evaluate((node) => node.isConnected)).toBe(true);
+  await dialog.getByRole('button', { name: 'Close dialog' }).click();
+
+  await page.getByRole('button', { name: 'Share snapshot' }).click();
+  const share = await page.getByLabel('Share URL').inputValue();
+  const context = await browser.newContext();
+  try {
+    const recipient = await context.newPage();
+    await recipient.goto(share);
+    await expect(studioSource(recipient)).toHaveValue(source);
+    await expect(recipient).toHaveURL(/\/editor\/$/u);
+    await expect(recipient.locator('dialog.guided')).toHaveCount(0);
+  } finally {
+    await context.close();
+  }
+});
+
 test.describe('preview interaction and PNG export contracts', () => {
   test.skip(({ browserName }) => browserName !== 'chromium', 'Deep byte checks run in Chromium.');
 
   test('operates zoom, fit, reset, wheel pan, and fullscreen from the real preview', async ({
     page,
   }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
     await openRenderedEditor(page, LARGE_HORIZONTAL_DIAGRAM);
 
     const separator = page.getByRole('separator', {

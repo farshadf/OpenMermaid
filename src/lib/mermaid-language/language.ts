@@ -1,4 +1,5 @@
-import { defaultHighlightStyle, StreamLanguage, syntaxHighlighting } from '@codemirror/language';
+import { HighlightStyle, StreamLanguage, syntaxHighlighting } from '@codemirror/language';
+import { tags } from '@lezer/highlight';
 import type { StreamParser, StringStream } from '@codemirror/language';
 
 import { mermaidDirectiveKeywords } from './directives';
@@ -37,6 +38,7 @@ export const mermaidStreamParser: StreamParser<MermaidLanguageState> = {
     if (stream.match(/^%%\{.*?}%%/)) return 'meta';
     if (stream.match(/^%%.*/)) return 'comment';
     if (stream.sol() && stream.match(mermaidDirectivePattern)) return 'keyword';
+    if (stream.match(/^end\b/u)) return 'keyword';
     if (
       stream.match(
         /^(?:accTitle|accDescr|title|section|participant|actor|activate|deactivate|loop|alt|else|opt|par|and|rect|critical|break|subgraph|direction|classDef|style|linkStyle|click|note|state|class|namespace|dateFormat|axisFormat|excludes|includes|todayMarker|commit|branch|checkout|merge|cherry-pick|columns|group|service|junction|axis|curve|max)\b/i,
@@ -47,7 +49,7 @@ export const mermaidStreamParser: StreamParser<MermaidLanguageState> = {
     if (stream.match(/^(?:TB|TD|BT|RL|LR)\b/)) return 'atom';
     if (
       stream.match(
-        /^(?:-->|---|-.->|==>|-->>|->>|--x|--\)|<-->|o--o|x--x|\|--|\}\||\|o|\|\{|\bto\b)/,
+        /^(?:-->>|->>|-->|---|-\.->|==>|--x|--\)|<-->|o--o|x--x|\|--|\}\||\|o|\|\{|\bto\b)/,
       )
     ) {
       return 'operator';
@@ -68,6 +70,12 @@ export const mermaidStreamParser: StreamParser<MermaidLanguageState> = {
 
 export const mermaidLanguage = StreamLanguage.define(mermaidStreamParser);
 
-export const mermaidSyntaxHighlighting = syntaxHighlighting(defaultHighlightStyle, {
-  fallback: true,
-});
+export const mermaidSyntaxHighlighting = syntaxHighlighting(
+  HighlightStyle.define([
+    { tag: tags.keyword, color: 'var(--accent-strong)', fontWeight: '700' },
+    { tag: tags.operator, color: 'var(--accent)', fontWeight: '700' },
+    { tag: [tags.string, tags.variableName], color: 'var(--success)' },
+    { tag: [tags.atom, tags.number], color: 'var(--warning)' },
+    { tag: [tags.comment, tags.meta], color: 'var(--text-muted)', fontStyle: 'italic' },
+  ]),
+);

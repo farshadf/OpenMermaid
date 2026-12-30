@@ -21,7 +21,7 @@ const flow = {
   slug: 'flowchart-starter',
   name: 'Flowchart starter',
   directive: 'flowchart',
-  aliases: ['graph', 'flowchart-elk'],
+  aliases: ['graph', 'flowchart-elk', 'workflow'],
   searchText: 'decision workflow',
   recommendedRank: 1,
 };

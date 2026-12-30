@@ -1,5 +1,6 @@
 ---
-import StaticDiagramExample from '../components/static/StaticDiagramExample.astro';
+import { collectionLabels } from '../data/template-taxonomy';
+import { TEMPLATE_QUERY_MAX_LENGTH } from '../lib/templates/search';
 import TemplateCard from '../components/static/TemplateCard.astro';
 import { english } from '../content/en';
 import { guides } from '../data/guides';
@@ -8,8 +9,9 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import { editorHref } from '../lib/site/origins';
 
 const featuredTemplates = diagramTemplates.filter((template) =>
-  ['flowchart-starter', 'sequence-starter', 'er-starter'].includes(template.slug),
+  ['ishikawa-starter', 'sankey-starter', 'wardley-starter'].includes(template.slug),
 );
+const guidedCount = diagramTemplates.filter((template) => template.customizerId).length;
 const featuredGuides = guides.slice(0, 3);
 
 const jsonLd = [
@@ -25,7 +27,7 @@ const jsonLd = [
     '@context': 'https://schema.org',
     '@type': 'WebApplication',
     name: 'Open Mermaid',
-    url: editorHref(),
+    url: new URL(editorHref(), Astro.site).toString(),
     description: english.siteDescription,
     applicationCategory: 'DeveloperApplication',
     applicationSubCategory: 'Diagram editor',
@@ -37,6 +39,8 @@ const jsonLd = [
       priceCurrency: 'USD',
     },
     featureList: [
+      'Diagram Finder and searchable templates',
+      'Guided template customization',
       'Local multi-document Mermaid workspace',
       'Live sandboxed preview',
       'SVG and PNG export',
@@ -47,94 +51,122 @@ const jsonLd = [
 ];
 ---
 
-<BaseLayout jsonLd={jsonLd}>
-  <section class="page-hero page-hero--home">
+<BaseLayout jsonLd={jsonLd} description={english.siteDescription}>
+  <section class="discovery">
     <div class="shell hero-grid">
       <div>
-        <p class="eyebrow">A local-first Mermaid workspace</p>
-        <h1>Diagrams from text, without giving up your data.</h1>
-        <p class="lede">
-          Create, validate, organize, share, and export Mermaid diagrams in a fast browser
-          workspace. No account, application backend, API key, or runtime CDN is required.
+        <p class="eyebrow">Free Mermaid editor · No sign-up</p>
+        <h1>What do you want to <span>diagram?</span></h1>
+        <p>
+          Search {diagramTemplates.length} templates by task or diagram type.
         </p>
-        <div class="button-row">
-          <a class="button" href={editorHref()}>{english.actions.openEditor}</a>
-          <a class="button-secondary" href="/templates/#finder">Help me choose</a>
+        <noscript>
+          <style is:inline>
+            #task-search {
+              display: none;
+            }
+          </style>
+        </noscript>
+        <form id="task-search" role="search">
+          <div class="task-input">
+            <input
+              type="search"
+              aria-label="Search templates"
+              placeholder="Try “How do I plan a release?”"
+              maxlength={TEMPLATE_QUERY_MAX_LENGTH}
+              autocomplete="off"
+            />
+            <button class="button" type="submit">Search</button>
+          </div>
+          <div class="suggestions" role="group" aria-label="Try a search">
+            {
+              ['API retry', 'Employee onboarding', 'Org chart'].map((task) => (
+                <button type="submit" value={task}>
+                  {task}
+                </button>
+              ))
+            }
+          </div>
+          <div role="status"></div>
+        </form>
+        <div class="hero-links">
+          <a href="/templates/"
+            >All {diagramTemplates.length} templates <span aria-hidden="true">→</span></a
+          >
+          <a href="/templates/?guided=yes"
+            >{guidedCount} guided templates <span aria-hidden="true">→</span></a
+          >
+          <a href={editorHref()}>Open editor <span aria-hidden="true">→</span></a>
         </div>
-        <p class="privacy-line">
-          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-            <path d="M7 10V7a5 5 0 0 1 10 0v3M5 10h14v11H5z"></path>
-          </svg>
-          {english.privacyPromise}
+      </div>
+      <section class="wizard" aria-labelledby="wizard-title">
+        <svg
+          viewBox="0 0 188 56"
+          width="188"
+          height="56"
+          aria-hidden="true"
+          fill="none"
+          stroke-width="2.5"
+        >
+          <path
+            stroke="#6374be"
+            d="M20 28H59M112 28H129Q136 28 136 21V17Q136 10 143 10H162M129 28Q136 28 136 35V39Q136 46 143 46H162"
+          ></path>
+          <circle cx="12" cy="28" r="10" fill="#1742d1"></circle>
+          <path d="M60 28 86 3 112 28 86 53Z" fill="#e7edff" stroke="#1742d1"></path>
+          <path stroke="#1742d1" stroke-linecap="round" d="M81 24a5 5 0 1 1 7 4.5q-2 1-2 3M86 36v.2"
+          ></path>
+          <rect x="161" y="2" width="25" height="16" rx="4" fill="#43e4da" stroke="#087876"></rect>
+          <rect x="161" y="38" width="25" height="16" rx="4" fill="#c7d1ff" stroke="#6374be"></rect>
+        </svg>
+        <p class="eyebrow">Diagram Finder</p>
+        <h2 id="wizard-title">Not sure which diagram fits?</h2>
+        <p>
+          Answer a few questions to find a template. <span class="extra"
+            >Compare matches side by side.</span
+          >
         </p>
-      </div>
-      <StaticDiagramExample
-        id="home-workflow"
-        title="A private diagram workflow"
-        description="Write source, check the preview, then export or explicitly share."
-        kind="flow"
-      />
-    </div>
-  </section>
-
-  <section class="content-section content-section--tinted" aria-labelledby="why-heading">
-    <div class="shell">
-      <p class="eyebrow">Straightforward by design</p>
-      <h2 id="why-heading">Everything the editor needs, with clear data boundaries.</h2>
-      <div class="feature-grid">
-        <article class="feature-card">
-          <h3>Runs on its own</h3>
-          <p>
-            The standalone application has no server dependency. Static files load the workspace;
-            your browser renders and stores diagrams locally.
-          </p>
-        </article>
-        <article class="feature-card">
-          <h3>Built for real Mermaid source</h3>
-          <p>
-            Use the full pinned Mermaid release, a focused text editor, guided templates,
-            validation, and a last known-good preview when source is temporarily invalid.
-          </p>
-        </article>
-        <article class="feature-card">
-          <h3>Safe, deliberate output</h3>
-          <p>
-            Preview rendering is isolated from the application. SVG is sanitized before copy or
-            export, while PNG offers explicit scale and background choices.
-          </p>
-        </article>
-        <article class="feature-card">
-          <h3>Friendly at any width</h3>
-          <p>
-            A resizable source-and-preview layout becomes accessible tabs on narrow screens, with
-            touch and keyboard controls and no remote font cost.
-          </p>
-        </article>
-      </div>
+        <a class="button" href="/templates/#finder"
+          >Help me choose <span aria-hidden="true">→</span></a
+        >
+      </section>
     </div>
   </section>
 
   <section class="content-section" aria-labelledby="templates-heading">
     <div class="shell">
-      <p class="eyebrow">Start with working source</p>
-      <h2 id="templates-heading">Templates for common explanations</h2>
-      <p class="lede">
-        Each template includes visible Mermaid source, an accessible static example, practical
-        context, and common mistakes to avoid.
-      </p>
-      <div class="resource-grid">
-        {featuredTemplates.map((template) => <TemplateCard template={template} headingLevel={3} />)}
+      <div class="section-head">
+        <h2 id="templates-heading">Beyond the flowchart</h2>
+        <a href="#tasks-heading">Browse by task <span aria-hidden="true">↓</span></a>
       </div>
-      <div class="button-row">
-        <a class="button-secondary" href="/templates/">{english.actions.browseTemplates}</a>
-        <a class="button-secondary" href="/templates/#template-query">Search templates</a>
+      <div class="resource-grid">
+        {
+          featuredTemplates.map((template) => (
+            <TemplateCard template={template} headingLevel={3} featured />
+          ))
+        }
       </div>
     </div>
   </section>
 
-  <section class="content-section content-section--tinted" aria-labelledby="learn-heading">
+  <section class="content-section content-section--tinted" aria-labelledby="tasks-heading">
     <div class="shell">
-      <p class="eyebrow">Learn the grammar, explain the idea</p>
+      <h2 id="tasks-heading">Browse by task</h2>
+      <div class="collections">
+        {
+          Object.entries(collectionLabels).map(([key, label]) => (
+            <a href={'/templates/?collection=' + key}>
+              {label} <span aria-hidden="true">→</span>
+            </a>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <section class="content-section" aria-labelledby="learn-heading">
+    <div class="shell">
+      <p class="eyebrow">Learn by example</p>
       <h2 id="learn-heading">Practical Mermaid guides</h2>
       <div class="guide-grid">
         {
@@ -160,119 +192,279 @@ const jsonLd = [
       </div>
     </div>
   </section>
-
-  <section class="content-section" aria-labelledby="independent-heading">
-    <div class="shell independence-panel">
-      <div>
-        <p class="eyebrow">The independence contract</p>
-        <h2 id="independent-heading">Useful without a platform connection</h2>
-        <p>
-          Open Mermaid v1 does not import ChatGPT, MCP, OpenAI, or AI-provider packages. It does not
-          read their configuration. A future ChatGPT App or funded AI adapter must remain a
-          separately deployed client of the shared document contract; the standalone editor never
-          depends on it.
-        </p>
-      </div>
-      <ul class="status-list">
-        <li>No account or cloud sync</li>
-        <li>No session replay or diagram-content telemetry</li>
-        <li>Local multi-document library</li>
-        <li>No service worker or offline claim</li>
-        <li>No API key required</li>
-      </ul>
-    </div>
-  </section>
+  <script is:inline>
+    (() => {
+      const form = document.getElementById('task-search');
+      const input = form.querySelector('input');
+      form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        const query = (event.submitter?.value || input.value).trim();
+        if (query) {
+          try {
+            // Pass the phrase within this tab, never in the URL or referrer.
+            sessionStorage.setItem('openmermaid:task-search', query);
+            location.assign('/templates/#task-search');
+          } catch {
+            form.querySelector('[role="status"]').textContent =
+              'This browser blocks temporary storage. Copy your search, then browse all templates to paste it.';
+            input.value = query;
+            input.select();
+          }
+        } else location.assign('/templates/#template-query');
+      });
+    })();
+  </script>
 </BaseLayout>
 
 <style>
-  .page-hero--home {
-    position: relative;
-    overflow: hidden;
-    border-block-end: 1px solid rgb(175 180 219 / 24%);
+  .discovery {
+    color: white;
     background:
-      radial-gradient(circle at 72% 48%, rgb(52 252 255 / 14%), transparent 6rem),
-      radial-gradient(circle at 72% 48%, #06105a 0, #00052e 31rem);
-    color: #ffffff;
+      radial-gradient(ellipse at 80% 20%, #10247c, transparent 65%), var(--color-midnight);
   }
-
-  .page-hero--home::before {
-    position: absolute;
-    inset: 0;
-    background-image: radial-gradient(circle, rgb(52 252 255 / 32%) 1px, transparent 1px);
-    background-position: 72% 50%;
-    background-size: 24px 24px;
-    content: '';
-    mask-image: radial-gradient(circle at 72% 50%, black, transparent 25rem);
-    pointer-events: none;
-  }
-
   .hero-grid {
-    position: relative;
-    z-index: 1;
     display: grid;
-    grid-template-columns: minmax(0, 1.05fr) minmax(19rem, 0.95fr);
-    gap: clamp(2rem, 6vw, 5rem);
+    grid-template-columns: minmax(0, 1.5fr) minmax(18rem, 1fr);
     align-items: center;
+    gap: clamp(2rem, 6vw, 6rem);
+    padding-block: clamp(1.75rem, 2.6vw, 2.5rem);
   }
-
-  .hero-grid :global(.static-diagram) {
+  .discovery .eyebrow {
+    color: #72f4ea;
+    margin-bottom: 0.6rem;
+  }
+  .discovery h1 {
+    font-size: clamp(2.25rem, 4.2vw, 3.75rem);
+    text-wrap: balance;
+    line-height: 1.03;
+    letter-spacing: -0.05em;
+    margin-bottom: 1rem;
+  }
+  .discovery h1 span {
+    color: #72f4ea;
+  }
+  .hero-grid > div > p:not(.eyebrow) {
+    color: #d2d8f4;
+    font-size: 1.13rem;
+    max-width: 34rem;
+  }
+  .task-input {
+    display: flex;
+    padding: 0.3rem;
+    background: white;
+    border-radius: 0.75rem;
+    color-scheme: light;
+  }
+  .task-input input {
+    flex: 1;
+    min-inline-size: 0;
+    font: inherit;
+    background: white;
+    color: #00052e;
+    border: 0;
+    padding-inline: 0.8rem;
+    border-radius: 0.55rem;
+  }
+  .task-input input::placeholder {
+    color: #555a72;
+  }
+  .task-input input:focus-visible {
+    outline: 2px solid var(--color-signal);
+    outline-offset: -3px;
+  }
+  .discovery .button {
+    cursor: pointer;
+    gap: 0.75rem;
+    font: inherit;
+    font-weight: 700;
+  }
+  .discovery .button:hover {
+    background: #0b2da4;
+  }
+  .suggestions,
+  .hero-links,
+  .section-head {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.3rem;
+  }
+  .suggestions {
+    gap: 0.4rem;
+    margin-top: 0.7rem;
+  }
+  .suggestions button {
+    min-block-size: 2.75rem;
+    background: #ffffff0d;
+    color: #e0e7ff;
+    border: 1px solid #757fab;
+    font: inherit;
+    font-size: 0.85rem;
+    padding: 0.28rem 0.75rem;
+    border-radius: 2rem;
+    cursor: pointer;
+  }
+  .suggestions button:hover {
+    background: #26397d;
+  }
+  .hero-links {
+    margin-top: 0.6rem;
+  }
+  .hero-links a,
+  .section-head a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3em;
+    min-block-size: 2.75rem;
+  }
+  .hero-links a {
+    color: white;
+    font-weight: 650;
+    text-decoration: none;
+  }
+  .hero-links a:hover {
+    text-decoration: underline;
+  }
+  .hero-links a:first-child {
+    color: #72f4ea;
+  }
+  .discovery :is(a, button):focus-visible {
+    outline-color: var(--color-arc);
+  }
+  .wizard {
+    padding: clamp(1.4rem, 3vw, 2.6rem);
+    border-radius: 1.25rem;
+    color: #00052e;
+    background: linear-gradient(120deg, #fff, #e5edff);
+  }
+  .wizard svg {
+    display: block;
+    margin-block-end: 1.5rem;
+  }
+  .wizard .eyebrow {
+    color: #1742d1;
+  }
+  .wizard h2 {
+    font-size: clamp(1.55rem, 2.5vw, 2.1rem);
+    text-wrap: balance;
+    margin-bottom: 0.6rem;
+  }
+  .wizard p {
+    color: #394163;
+  }
+  .wizard .button {
+    width: 100%;
+  }
+  .wizard .button:focus-visible {
+    outline-color: #1742d1;
+  }
+  .section-head {
+    justify-content: space-between;
+    margin-bottom: 1.25rem;
+  }
+  .section-head h2 {
     margin: 0;
   }
-
-  .page-hero--home :global(.eyebrow) {
-    color: #afb4db;
+  .section-head a {
+    font-weight: 650;
   }
-
-  .page-hero--home :global(.lede),
-  .page-hero--home .privacy-line {
-    color: #c8cbe2;
-  }
-
-  .page-hero--home :global(.button-secondary) {
-    border-color: #afb4db;
-    background: transparent;
-    color: #ffffff;
-  }
-
-  .page-hero--home :global(.static-diagram img),
-  .page-hero--home :global(.static-diagram svg) {
-    border-color: rgb(175 180 219 / 44%);
-    background: #ffffff;
-  }
-
-  .privacy-line {
-    display: flex;
-    max-inline-size: 42rem;
-    align-items: flex-start;
-    gap: 0.6rem;
-    color: var(--color-muted);
-    font-size: 0.92rem;
-  }
-
-  .privacy-line svg {
-    flex: 0 0 auto;
-    fill: none;
-    stroke: #34fcff;
-    stroke-linejoin: round;
-    stroke-width: 1.8;
-  }
-
-  .independence-panel {
+  .collections {
     display: grid;
-    grid-template-columns: minmax(0, 1.5fr) minmax(15rem, 0.75fr);
-    gap: clamp(2rem, 7vw, 6rem);
-    align-items: center;
-    padding: clamp(1.5rem, 5vw, 3.5rem);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg);
-    background: var(--color-surface);
-    box-shadow: none;
+    gap: 0.75rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
   }
+  .collections a {
+    display: flex;
+    justify-content: space-between;
+    padding: 0.9rem 1rem;
+    font-weight: 650;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    text-decoration: none;
+  }
+  .collections a:hover {
+    border-color: currentColor;
+  }
+  @media (max-width: 46rem) {
+    .hero-grid {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 1rem;
+      padding-block: 1.2rem;
+    }
+    .discovery h1 {
+      font-size: clamp(1.8rem, 8vw, 2.5rem);
+      margin-bottom: 0.65rem;
+    }
+    .discovery .eyebrow {
+      font-size: 0.68rem;
+      letter-spacing: 0.08em;
+      margin-bottom: 0.4rem;
+    }
+    .extra {
+      display: none;
+    }
+    .wizard h2 {
+      font-size: 1.22rem;
+      text-wrap: initial;
+    }
+    .wizard p:not(.eyebrow) {
+      font-size: 0.88rem;
+      margin-bottom: 0.65rem;
+    }
+    .wizard .button {
+      padding: 0.45rem;
+    }
+    .suggestions {
+      margin-top: 0.55rem;
+    }
+    .suggestions button {
+      flex: auto;
+    }
+    .hero-links {
+      justify-content: space-between;
+    }
 
-  @media (max-width: 48rem) {
-    .hero-grid,
-    .independence-panel {
-      grid-template-columns: 1fr;
+    .wizard svg {
+      display: none;
+    }
+    @media (max-width: 22rem) {
+      .suggestions button:first-child {
+        display: none;
+      }
+    }
+    @media (max-height: 42rem) {
+      .wizard p:not(.eyebrow) {
+        display: none;
+      }
+      .wizard h2 {
+        font-size: 1rem;
+      }
+      .wizard .eyebrow {
+        display: none;
+      }
+    }
+    .hero-grid > div > p:not(.eyebrow) {
+      margin-bottom: 0.75rem;
+      font-size: 1rem;
+    }
+    .wizard {
+      padding: 1rem;
+    }
+    .suggestions button {
+      padding-inline: 0.5rem;
+      font-size: 0.78rem;
+    }
+    .hero-links {
+      font-size: 0.9rem;
+      gap: 0.65rem;
+      margin-top: 0.25rem;
+    }
+    .task-input .button {
+      padding-inline: 0.75rem;
+    }
+    .task-input input {
+      padding-inline: 0.5rem;
     }
   }
 </style>

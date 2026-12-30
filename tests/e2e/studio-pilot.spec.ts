@@ -8,6 +8,37 @@ import { encodeShareHash } from '../../src/lib/share/codec';
 
 const release = '/editor/?customize=release-gantt-recipe';
 
+test('desktop source disclosure reveals the code and keeps keyboard focus', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto(release);
+  const form = page.locator('dialog.guided');
+  const summary = form.locator('summary');
+  await summary.press('Enter');
+  const source = form.getByLabel('Generated Mermaid source');
+  await expect(source).toBeInViewport({ ratio: 0.99 });
+  await expect(summary).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(source).toBeFocused();
+  await expect(source).toHaveJSProperty('readOnly', true);
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Space');
+  await expect(source).toBeHidden();
+  await expect(summary).toBeInViewport({ ratio: 0.99 });
+});
+
+test('desktop milestone form shows all three events together', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto('/editor/?customize=project-milestones');
+  const form = page.locator('dialog.guided');
+  for (const event of ['First', 'Second', 'Third']) {
+    for (const field of ['milestone', 'date', 'owner']) {
+      await expect(form.getByLabel(event + ' ' + field)).toBeInViewport({ ratio: 0.99 });
+    }
+  }
+  const panel = form.locator('.guided-form');
+  expect(await panel.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+});
+
 test('guided keyboard tabs preserve edits and keep preview controls in reach at 320px', async ({
   page,
 }) => {
@@ -30,9 +61,14 @@ test('guided keyboard tabs preserve edits and keep preview controls in reach at 
   for (let index = 0; index < 5; index++) {
     const button = buttons.nth(index);
     await expect(button).toBeInViewport();
-    const bounds = await button.boundingBox();
-    expect(bounds?.width).toBeGreaterThanOrEqual(44);
-    expect(bounds?.height).toBeGreaterThanOrEqual(44);
+    // Read CSS dimensions directly: Firefox's protocol can lose precision
+    // subtracting fractional screen coordinates for a 44px target.
+    const [width, height] = await button.evaluate((el) => {
+      const rect = el.getBoundingClientRect();
+      return [rect.width, rect.height] as const;
+    });
+    expect(width).toBeGreaterThanOrEqual(44);
+    expect(height).toBeGreaterThanOrEqual(44);
   }
   await preview.press('Home');
   await expect(customize).toBeFocused();
@@ -130,6 +166,12 @@ test('Finder and the release form have no serious or critical axe findings', asy
   };
   await page.goto('/templates/#finder');
   await expect(page.getByRole('region', { name: 'Diagram Finder' })).toBeVisible();
+  await audit();
+  const panel = page.getByRole('region', { name: 'Diagram Finder' });
+  await panel.getByRole('button', { name: 'A project timeline' }).click();
+  await panel.getByRole('button', { name: 'Show matches' }).click();
+  await audit();
+  await panel.getByRole('button', { name: 'Enlarge preview' }).last().click();
   await audit();
   await page.goto(release);
   await expect(page.getByRole('button', { name: 'Open in full editor' })).toBeEnabled({
@@ -229,8 +271,8 @@ test('picker keeps source-matched previews, favorites, and the original draft on
   await page.goto('/editor/');
   const source = 'flowchart LR\n  Before --> After';
   await studioSource(page).fill(source);
-  await page.getByRole('button', { name: 'Choose a Mermaid template' }).click();
-  const cards = page.locator('.template-picker article');
+  await page.getByRole('button', { name: 'Templates', exact: true }).click();
+  const cards = page.locator('.template-picker .picker-slot:not([hidden]) article');
   await expect(cards).toHaveCount(diagramTemplates.length);
   const urls = await cards.evaluateAll((elements) =>
     elements.map((e) => [e.getAttribute('data-slug'), e.querySelector('img')?.getAttribute('src')]),

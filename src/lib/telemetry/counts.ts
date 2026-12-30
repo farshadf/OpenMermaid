@@ -61,6 +61,7 @@ export async function loadTemplateUsageCounts(
       method: 'GET',
       headers: { Accept: 'application/json' },
       credentials: 'omit',
+      redirect: 'error',
       referrerPolicy: 'no-referrer',
       signal: timeoutSignal(),
     });

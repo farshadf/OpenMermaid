@@ -1,4 +1,8 @@
-import { createDiagramDocument, updateDiagramDocument } from '@lib/documents';
+import {
+  createDiagramDocument,
+  migrateDiagramDocument,
+  updateDiagramDocument,
+} from '@lib/documents';
 import {
   IndexedDbDiagramRepository,
   RevisionConflictError,
@@ -52,6 +56,65 @@ class TestChannel implements BroadcastChannelLike {
 }
 
 describe('IndexedDbDiagramRepository', () => {
+  it('reads existing ten-theme V1 drafts but rejects future storage versions and extra fields', async () => {
+    const name = databaseName('palette');
+    const repository = new IndexedDbDiagramRepository({
+      databaseName: name,
+      enableBroadcast: false,
+    });
+    const draft = createDiagramDocument({
+      id: 'existing',
+      appearance: { theme: 'ocean', background: 'light' },
+    });
+    await repository.put(draft);
+    const raw = await openDB<LegacyTestDatabase>(name, 1);
+    const record = (await raw.get('documents', draft.id)) as Record<string, unknown>;
+    await raw.put('documents', { ...record, id: 'future', storageVersion: 2 });
+    await raw.put('documents', { ...record, id: 'unexpected', other: 'unknown' });
+    await raw.put('documents', draft);
+    expect(await repository.list()).toEqual([draft]);
+    expect(repository.lastSkippedRecordCount).toBe(2);
+    raw.close();
+    await repository.close();
+  });
+
+  it.each([
+    ['ocean', 'default'],
+    ['amber', 'default'],
+    ['rose', 'default'],
+    ['teal', 'default'],
+    ['violet', 'default'],
+    ['midnight', 'dark'],
+  ] as const)('keeps %s drafts readable during rollback', async (theme, fallback) => {
+    const name = databaseName(theme);
+    const repository = new IndexedDbDiagramRepository({
+      databaseName: name,
+      enableBroadcast: false,
+    });
+    const original = createDiagramDocument({
+      source: 'flowchart LR\n Save --> Reopen',
+      appearance: { theme, background: 'light' },
+      now: FIRST_TIME,
+    });
+    await repository.put(original);
+    const raw = await openDB<LegacyTestDatabase>(name, 1);
+    const record = await raw.get('documents', original.id);
+    const legacy = migrateDiagramDocument(record);
+    expect(legacy).toEqual({ ...original, appearance: { theme: fallback, background: 'light' } });
+    expect(await repository.get(original.id)).toEqual(original);
+    expect(await repository.list()).toEqual([original]);
+    await expect(repository.put(original)).rejects.toMatchObject({ storedDocument: original });
+    const edited = updateDiagramDocument(
+      legacy,
+      { source: 'graph LR\n Reopen --> Edit' },
+      SECOND_TIME,
+    );
+    await raw.put('documents', edited);
+    expect(await repository.get(original.id)).toEqual(edited);
+    raw.close();
+    await repository.close();
+  });
+
   it('supports CRUD, modified-date sorting, and local search', async () => {
     const repository = new IndexedDbDiagramRepository({
       databaseName: databaseName('crud'),

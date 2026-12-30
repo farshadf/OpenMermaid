@@ -2,6 +2,7 @@ import { illustrations, prompts, signInLabels } from '../../data/finder-prompts'
 
 export interface FinderItem {
   slug: string;
+  familyId: string;
   name: string;
   question: string;
   tradeoff: string;
@@ -89,8 +90,17 @@ function startingPoints(items: readonly FinderItem[]) {
     .map((item) => score(item, []));
 }
 
-function label({ dimension, id }: Answer) {
-  return Object.entries(prompts[dimension].options).find(([key]) => key === id)?.[1];
+export function answerLabel({ dimension, id }: Answer, answers: readonly Answer[]) {
+  if (id === null) return undefined;
+  if (
+    dimension === 'focus' &&
+    answers.some((a) => a.dimension === 'scenario' && a.id === 'sign-in')
+  ) {
+    const specific = signInLabels.get(id);
+    if (specific) return specific;
+  }
+  const options: Readonly<Record<string, string>> = prompts[dimension].options;
+  return options[id];
 }
 
 export function recommend(items: readonly FinderItem[], answers: readonly Answer[]) {
@@ -103,7 +113,10 @@ export function recommend(items: readonly FinderItem[], answers: readonly Answer
     (first.points !== second?.points || first.sameScenario !== second.sameScenario);
   return {
     best,
-    results: rows.map(({ item, matched }) => ({ item, reason: matched.map(label).join(' · ') })),
+    results: rows.map(({ item, matched }) => ({
+      item,
+      reason: matched.map((answer) => answerLabel(answer, answers)).join(' · '),
+    })),
   };
 }
 
@@ -117,14 +130,14 @@ function applicable(items: readonly FinderItem[], answers: readonly Answer[]) {
 }
 
 function choices(dimension: Dimension, pool: readonly FinderItem[], answers: readonly Answer[]) {
-  const signIn =
-    dimension === 'focus' && answers.some((a) => a.dimension === 'scenario' && a.id === 'sign-in');
   const options: Choice[] = [];
-  for (const [id, title] of Object.entries(prompts[dimension].options)) {
+  for (const id of Object.keys(prompts[dimension].options)) {
     const candidates = pool.filter((item) => matches(item, { dimension, id }));
     const example = candidates.find((item) => item.slug === illustrations.get(id)) ?? candidates[0];
-    if (example)
-      options.push({ id, label: signIn ? (signInLabels.get(id) ?? title) : title, example });
+    if (example) {
+      const label = answerLabel({ dimension, id }, answers);
+      if (label) options.push({ id, label, example });
+    }
   }
   return options;
 }

@@ -1,4 +1,5 @@
-import { isRecord, validateDocumentSource, validateDocumentTitle } from '../documents/validation';
+import { validateDocumentSource, validateDocumentTitle } from '../documents/validation';
+import { hasFields } from './fields';
 
 export interface GateFields {
   gate: string;
@@ -51,14 +52,6 @@ type Result<Fields> =
   | { kind: 'valid'; title: string; source: string; explanation: string };
 
 const resetMessage = 'Unexpected form fields. Reset the example and try again.';
-
-function hasFields(input: unknown, defaults: object): input is Record<string, unknown> {
-  return (
-    isRecord(input) &&
-    Reflect.ownKeys(input).length === Object.keys(defaults).length &&
-    Object.keys(defaults).every((key) => Object.hasOwn(input, key))
-  );
-}
 
 function diagram(title: string, lines: string[], explanation: string) {
   return {

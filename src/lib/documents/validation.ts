@@ -99,20 +99,12 @@ export function validateDiagramAppearance(value: unknown): DiagramAppearance {
   }
   assertExactKeys(value, ['theme', 'background'], 'Diagram appearance');
 
-  const { theme, background } = value;
-  if (
-    typeof theme !== 'string' ||
-    !DIAGRAM_THEMES.includes(theme as DiagramAppearance['theme']) ||
-    typeof background !== 'string' ||
-    !DIAGRAM_BACKGROUNDS.includes(background as DiagramAppearance['background'])
-  ) {
+  const theme = DIAGRAM_THEMES.find((id) => id === value.theme);
+  const background = DIAGRAM_BACKGROUNDS.find((id) => id === value.background);
+  if (!theme || !background) {
     throw new DocumentValidationError('invalid_appearance', 'Diagram appearance is invalid.');
   }
-
-  return {
-    theme: theme as DiagramAppearance['theme'],
-    background: background as DiagramAppearance['background'],
-  };
+  return { theme, background };
 }
 
 export function validateRevision(value: unknown): number {

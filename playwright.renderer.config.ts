@@ -5,6 +5,8 @@ if (!baseURL || !/^http:\/\/127\.0\.0\.1:\d+$/u.test(baseURL)) {
 }
 export default {
   ...base,
+  // Renderer experiments deliberately serve in-memory overrides, not dist.
+  globalSetup: undefined,
   use: { ...base.use, baseURL },
   webServer: undefined,
   expect: { timeout: 30000 },

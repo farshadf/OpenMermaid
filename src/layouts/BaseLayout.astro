@@ -1,4 +1,6 @@
 ---
+import { InterfaceMode } from '../features/editor/ThemeControls';
+import InterfacePreference from '../components/InterfacePreference.astro';
 import VitalsBootstrap from '../components/performance/VitalsBootstrap.astro';
 import TelemetryBootstrap from '../components/telemetry/TelemetryBootstrap.astro';
 import { english } from '../content/en';
@@ -68,7 +70,7 @@ const aggregateTelemetryRoute =
 <html
   lang="en"
   dir="ltr"
-  data-theme="system"
+  data-theme="light"
   data-performance-page-kind={performancePageKind}
   data-vitals-current-visit={performancePageKind === 'performance' ? 'true' : undefined}
 >
@@ -89,8 +91,7 @@ const aggregateTelemetryRoute =
       )
     }
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f6f7fb" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#00052e" />
+    <InterfacePreference />
     <link rel="canonical" href={canonicalUrl} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <meta property="og:type" content={pageType} />
@@ -155,6 +156,7 @@ const aggregateTelemetryRoute =
           <a class="brand brand--footer" href="/">Open Mermaid</a>
           <p>{english.privacyPromise}</p>
           <p class="muted">{english.footer.sourceNotice}</p>
+          <InterfaceMode />
         </div>
         <nav aria-label="Project">
           <h2>{english.footer.project}</h2>
@@ -227,23 +229,21 @@ const aggregateTelemetryRoute =
     text-rendering: optimizeLegibility;
   }
 
-  @media (prefers-color-scheme: dark) {
-    :root {
-      color-scheme: dark;
-      --color-canvas: #00031e;
-      --color-surface: #060b35;
-      --color-surface-raised: #0c1240;
-      --color-text: #f6f7ff;
-      --color-muted: #b5b9d3;
-      --color-border: #30375f;
-      --color-brand: #7690ff;
-      --color-brand-strong: #aebcff;
-      --color-accent: #101c66;
-      --color-code: #000218;
-      --color-code-text: #f6f7ff;
-      --color-warning: #f1d36a;
-      --shadow-soft: none;
-    }
+  :root[data-theme='dark'] {
+    color-scheme: dark;
+    --color-canvas: #00031e;
+    --color-surface: #060b35;
+    --color-surface-raised: #0c1240;
+    --color-text: #f6f7ff;
+    --color-muted: #b5b9d3;
+    --color-border: #30375f;
+    --color-brand: #7690ff;
+    --color-brand-strong: #aebcff;
+    --color-accent: #101c66;
+    --color-code: #000218;
+    --color-code-text: #f6f7ff;
+    --color-warning: #f1d36a;
+    --shadow-soft: none;
   }
 
   *,
@@ -360,6 +360,7 @@ const aggregateTelemetryRoute =
 
   .brand {
     display: inline-flex;
+    min-block-size: 2.75rem;
     align-items: center;
     gap: 0.55rem;
     color: #ffffff;
@@ -498,6 +499,9 @@ const aggregateTelemetryRoute =
 
   .resource-card h2 a,
   .resource-card h3 a {
+    display: flex;
+    align-items: center;
+    min-block-size: 2.75rem;
     color: var(--color-text);
     text-decoration: none;
   }
@@ -520,6 +524,14 @@ const aggregateTelemetryRoute =
   .text-link {
     margin-block-start: auto;
     font-weight: 750;
+  }
+
+  .resource-card > .text-link,
+  .footer-grid nav a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3em;
+    min-block-size: 2.75rem;
   }
 
   .maturity-badge {

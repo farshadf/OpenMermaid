@@ -10,6 +10,7 @@ import {
   type RendererResultMessage,
   type RendererViewportRequestMessage,
 } from './protocol';
+import { palettes } from './palettes';
 import { SerializedTaskQueue } from './queue';
 import { sanitizeSvg, sanitizedSvgToElement } from './sanitize';
 import { PreviewViewport } from './viewport';
@@ -25,6 +26,57 @@ function finishPhase(phase: string, start: number) {
   performance.measure(name, { start });
 }
 
+function themeConfig(theme: MermaidTheme): MermaidConfig {
+  if (theme === 'default' || theme === 'neutral' || theme === 'forest' || theme === 'dark')
+    return { theme };
+  const { fill, border, highlight, ink, canvas } = palettes[theme];
+  return {
+    theme: 'base',
+    themeVariables: {
+      darkMode: theme === 'midnight',
+      background: canvas,
+      primaryColor: fill,
+      secondaryColor: highlight,
+      tertiaryColor: canvas,
+      primaryBorderColor: border,
+      secondaryBorderColor: border,
+      tertiaryBorderColor: border,
+      primaryTextColor: ink,
+      secondaryTextColor: ink,
+      tertiaryTextColor: ink,
+      textColor: ink,
+      lineColor: ink,
+      mainBkg: fill,
+      nodeBorder: border,
+      clusterBkg: highlight,
+      clusterBorder: border,
+      edgeLabelBackground: canvas,
+      actorBkg: fill,
+      actorBorder: border,
+      actorTextColor: ink,
+      actorLineColor: border,
+      signalColor: ink,
+      signalTextColor: ink,
+      noteBkgColor: highlight,
+      noteTextColor: ink,
+      noteBorderColor: border,
+      taskBkgColor: fill,
+      taskBorderColor: border,
+      taskTextColor: ink,
+      taskTextOutsideColor: ink,
+      activeTaskBkgColor: highlight,
+      activeTaskBorderColor: border,
+      sectionBkgColor: fill,
+      gridColor: border,
+      pie1: fill,
+      pie2: highlight,
+      pie3: border,
+      pieTitleTextColor: ink,
+      pieLegendTextColor: ink,
+    },
+  };
+}
+
 function createSecureMermaidConfig(theme: MermaidTheme): Readonly<MermaidConfig> {
   const secureKeys = Object.freeze([...MERMAID_SECURE_KEYS]) as unknown as string[];
   return Object.freeze({
@@ -34,7 +86,7 @@ function createSecureMermaidConfig(theme: MermaidTheme): Readonly<MermaidConfig>
     maxTextSize: MAX_MERMAID_SOURCE_LENGTH,
     maxEdges: 500,
     suppressErrorRendering: true,
-    theme,
+    ...themeConfig(theme),
     htmlLabels: false,
     flowchart: { htmlLabels: false },
     class: { htmlLabels: false },
@@ -199,6 +251,10 @@ export async function startRendererFrame(): Promise<void> {
       finishPhase('frame-sanitize', sanitizeStart);
       const layoutStart = performance.now();
       scene.replaceChildren(element);
+      document.documentElement.style.setProperty(
+        '--diagram-canvas',
+        palettes[request.payload.theme].canvas,
+      );
       viewport.contentChanged();
       finishPhase('layout', layoutStart);
       status.textContent = 'Preview updated.';

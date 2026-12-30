@@ -24,12 +24,14 @@ async function materialize(root, active, retained) {
   return files.size - active.size;
 }
 
-export async function prepareTransition(scratch, current, previous) {
+export async function prepareTransition(scratch, current, previous, staging) {
   const id = basename(current);
   assert.notEqual(previous, id, 'A rollback needs two distinct inventories.');
   assert.match(previous, /^[a-f0-9]{64}$/u);
-  const archive = fileURLToPath(new URL('../reports/hostinger/', import.meta.url));
-  const profile = packageEnvironment('build', {});
+  const archive = fileURLToPath(
+    new URL(staging ? '../reports/staging/' : '../reports/hostinger/', import.meta.url),
+  );
+  const profile = packageEnvironment(staging ? 'staging' : 'fallback', {});
   const { verified: old } = await verifyPackage(join(archive, previous), profile, previous);
   const { verified: next } = await verifyPackage(current, profile, id);
   const restored = join(scratch, 'restored');
@@ -70,7 +72,7 @@ export async function exerciseTransition(pair, isolatedPage, expect, site, edito
     await expect(page.locator('.save-state')).toHaveAttribute('data-state', 'saved');
   };
   const openPicker = async () => {
-    await page.getByRole('button', { name: 'Choose a Mermaid template' }).click();
+    await page.getByRole('button', { name: /^(?:Templates|Choose a Mermaid template)$/u }).click();
     await page.getByLabel('Search templates').fill('gantt');
     await expect(
       page
@@ -87,7 +89,15 @@ export async function exerciseTransition(pair, isolatedPage, expect, site, edito
   await openPicker();
   await pair.candidatePage(await page.reload());
   await expect(source).toHaveValue(first);
+  // A plain draft doesn't exercise the four-theme reader in the production archive.
+  await page.getByRole('button', { name: 'Diagram theme' }).click();
+  await page.getByRole('button', { name: /^Ocean blue/ }).click();
   await save(second);
+  await pair.candidatePage(await page.reload());
+  await expect(page.getByRole('button', { name: 'Diagram theme' })).toHaveAttribute(
+    'title',
+    /Ocean blue/,
+  );
   const catalogue = await isolatedPage();
   await pair.candidatePage(await catalogue.goto(site + '/templates/'));
   await expect(catalogue.getByRole('button', { name: 'Help me choose' }).first()).toBeVisible();
@@ -110,7 +120,13 @@ export async function exerciseTransition(pair, isolatedPage, expect, site, edito
   await pair.previousPage(await catalogue.reload());
   await expect(catalogue.getByLabel('Search the catalogue')).toBeVisible();
   await pair.finish();
+  await pair.candidatePage(await page.reload());
+  await expect(source).toHaveValue(second);
+  await expect(page.getByRole('button', { name: 'Diagram theme' })).toHaveAttribute(
+    'title',
+    /Ocean blue/,
+  );
   console.log(
-    'Previous, updated and restored clients: deferred picker, Finder, form and local draft passed.',
+    'Previous, updated, restored and re-updated clients: picker, Finder, form, draft and palette passed.',
   );
 }

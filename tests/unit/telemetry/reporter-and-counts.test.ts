@@ -95,6 +95,11 @@ describe('template usage reporter', () => {
     expect(queue.events).toEqual([]);
     expect(requests).toHaveLength(1);
     expect(requests[0]?.input).toBe('/api/telemetry/v1/template-uses');
+    expect(requests[0]?.init).toMatchObject({
+      credentials: 'omit',
+      redirect: 'error',
+      referrerPolicy: 'no-referrer',
+    });
     const requestBody = requests[0]?.init?.body;
     expect(typeof requestBody).toBe('string');
     if (typeof requestBody !== 'string') throw new Error('Expected a serialized request body.');
@@ -250,7 +255,14 @@ describe('template usage counts provider', () => {
     expect(
       await dispatchTemplateUsageCounts({
         enabled: true,
-        fetch: () => Promise.resolve(response(snapshot)),
+        fetch: (_input, init) => {
+          expect(init).toMatchObject({
+            credentials: 'omit',
+            redirect: 'error',
+            referrerPolicy: 'no-referrer',
+          });
+          return Promise.resolve(response(snapshot));
+        },
         now: () => Date.parse('2026-07-27T13:00:00.000Z'),
         timeoutSignal,
         target,

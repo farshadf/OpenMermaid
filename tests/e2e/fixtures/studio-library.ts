@@ -1,6 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 
-import { validateDiagramDocument } from '../../../src/lib/documents';
+import { MERMAID_VERSION } from '../../../src/lib/documents';
+import { fromStoredRecord } from '../../../src/lib/storage/palette-record';
 import { encodeShareHash } from '../../../src/lib/share/codec';
 import { RECOVERY_JOURNAL_KEY } from '../../../src/lib/storage/recovery-journal';
 
@@ -23,7 +24,7 @@ export async function readLibrary(page: Page) {
         };
       }),
   );
-  return records.map(validateDiagramDocument);
+  return records.map((record) => fromStoredRecord(record, MERMAID_VERSION));
 }
 
 // Fail writes in this tab until navigation. The application itself must journal the dirty edit.

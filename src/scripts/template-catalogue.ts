@@ -1,3 +1,4 @@
+import { attemptHint, TEMPLATE_QUERY_MAX_LENGTH } from '../lib/templates/search.ts';
 import {
   defaultCatalogueState,
   selectCatalogueItems,
@@ -57,11 +58,18 @@ function allowedData<T extends string>(
 // Keep the existing order when narrowing a search. Detaching the whole grid
 // discards layout for every thumbnail, even if the same cards still match.
 function reconcileChildren(parent: HTMLElement, ordered: HTMLElement[]): void {
-  const keep = new Set<Element>(ordered);
-  for (const child of [...parent.children]) {
-    if (!keep.has(child)) child.remove();
+  if (!parent.firstElementChild) {
+    parent.append(...ordered);
+    return;
   }
-  let cursor = parent.firstElementChild;
+  const keep = new Set<Element>(ordered);
+  let child: Element | null = parent.firstElementChild;
+  while (child) {
+    const next: Element | null = child.nextElementSibling;
+    if (!keep.has(child)) child.remove();
+    child = next;
+  }
+  let cursor: Element | null = parent.firstElementChild;
   for (const child of ordered) {
     if (cursor === child) cursor = child.nextElementSibling;
     else parent.insertBefore(child, cursor);
@@ -92,6 +100,7 @@ function initializeCatalogue(root: HTMLElement): void {
     const image = requiredElement(element, 'img', HTMLImageElement);
     const objectiveIds = stringData(element, 'objectives').split(' ');
     const difficulty = stringData(element, 'difficulty');
+    const familyId = stringData(element, 'family');
     const guided = element.dataset.guided === 'true';
     return {
       element,
@@ -111,13 +120,14 @@ function initializeCatalogue(root: HTMLElement): void {
       scenarioIds: stringData(element, 'scenarios').split(' '),
       focusIds: stringData(element, 'focus').split(' '),
       guided,
+      familyId,
       difficulty,
       ...(element.dataset.published && { publishedOn: element.dataset.published }),
       facets: {
         objective: objectiveIds,
         guided: guided ? ['yes'] : [],
         difficulty: [difficulty],
-        family: [stringData(element, 'family')],
+        family: [familyId],
         collection: stringData(element, 'collections').split(' '),
         industry: stringData(element, 'industries').split(' '),
       },
@@ -126,6 +136,27 @@ function initializeCatalogue(root: HTMLElement): void {
     };
   });
   const knownSlugs = new Set(cards.map((card) => card.slug));
+  // Native lazy loading can fetch several screens of images for each transient
+  // result set. Keep the first rows native and reveal other images one row
+  // ahead of scrolling. Observe the reserved card box, never the hidden image.
+  if (typeof IntersectionObserver !== 'undefined') {
+    const nearby = new IntersectionObserver(
+      (entries) => {
+        for (const { target, isIntersecting } of entries) {
+          if (!isIntersecting) continue;
+          requiredElement(target, 'img', HTMLImageElement).hidden = false;
+          nearby.unobserve(target);
+        }
+      },
+      { rootMargin: '360px 0px' },
+    );
+    for (const element of cardElements.slice(8)) {
+      const image = requiredElement(element, 'img', HTMLImageElement);
+      if (image.complete) continue;
+      nearby.observe(element);
+      image.hidden = true;
+    }
+  }
   let usageAvailable = false;
   let usePopularWhenAvailable = false;
 
@@ -154,6 +185,7 @@ function initializeCatalogue(root: HTMLElement): void {
   const labelText = (box: HTMLInputElement) => box.nextElementSibling?.textContent ?? box.value;
   const renderChips = () => {
     const selected = boxes.filter((box) => box.checked);
+    if (!selected.length && !chips.firstChild) return;
     const buttons = selected.map((box) => {
       const button = document.createElement('button');
       button.type = 'button';
@@ -175,11 +207,12 @@ function initializeCatalogue(root: HTMLElement): void {
     const {
       matches: visibleCards,
       correction,
+      attempts,
       alternative: fallback,
     } = selectCatalogueItems(cards, state);
-    suggestion.hidden = !correction;
+    suggestion.toggleAttribute('hidden', !correction);
     suggestion.textContent = correction ? 'Showing results for “' + correction + '”.' : '';
-    alternative.hidden = !fallback;
+    alternative.toggleAttribute('hidden', !fallback);
     if (fallback) {
       const link = document.createElement('a');
       link.href = '/templates/' + fallback.slug + '/';
@@ -190,6 +223,12 @@ function initializeCatalogue(root: HTMLElement): void {
     // Reparenting cards drops keyboard focus when late aggregate counts arrive.
     const focused = results.contains(document.activeElement) ? document.activeElement : null;
     const sections: HTMLElement[] = [];
+    const previous = new Map(
+      [...results.querySelectorAll<HTMLElement>('[data-template-group]')].map((section) => [
+        section.dataset.templateGroup,
+        section,
+      ]),
+    );
 
     const grouping = resultGrouping(state);
     const groups =
@@ -204,12 +243,18 @@ function initializeCatalogue(root: HTMLElement): void {
       );
       if (groupCards.length === 0) continue;
 
+      // Keep the first grid mounted when switching between categories and
+      // ranked matches. Cards still in the first group can retain their layout.
+      const first = results.firstElementChild;
+      const reuseFirst =
+        !sections.length &&
+        first instanceof HTMLElement &&
+        (groupValue === 'all' || first.dataset.templateGroup === 'all');
       const section =
-        results.querySelector<HTMLElement>(`[data-template-group="${groupValue}"]`) ??
-        document.createElement('section');
+        previous.get(groupValue) ?? (reuseFirst ? first : document.createElement('section'));
+      if (section.dataset.templateGroup !== groupValue) section.dataset.templateGroup = groupValue;
       if (!section.hasChildNodes()) {
         section.className = 'catalogue-group';
-        section.dataset.templateGroup = groupValue;
         const row = document.createElement('div');
         row.className = 'catalogue-group__heading';
         row.append(document.createElement('h2'), document.createElement('span'));
@@ -231,8 +276,16 @@ function initializeCatalogue(root: HTMLElement): void {
     }
 
     reconcileChildren(results, sections);
-    results.hidden = visibleCards.length === 0;
-    noResults.hidden = visibleCards.length !== 0;
+    // The leading search result is known before the observer's next frame.
+    if (state.query) {
+      const first = results.querySelector<HTMLImageElement>('[data-template-card] img');
+      if (first?.hidden) {
+        first.hidden = false;
+        first.loading = 'eager';
+      }
+    }
+    results.toggleAttribute('hidden', visibleCards.length === 0);
+    noResults.toggleAttribute('hidden', visibleCards.length !== 0);
     if (focused instanceof HTMLElement) {
       if (focused.isConnected) focused.focus();
       else search.focus();
@@ -246,13 +299,14 @@ function initializeCatalogue(root: HTMLElement): void {
     resultStatus.textContent = hasCriteria
       ? `${String(visibleCards.length)} of ${String(cards.length)} templates match.`
       : `Showing all ${String(cards.length)} templates.`;
+    if (attempts) resultStatus.append(' ' + attemptHint(attempts));
 
     const stateIsDefault =
       !hasCriteria &&
       state.sort === defaultCatalogueState.sort &&
       state.group === defaultCatalogueState.group;
     for (const button of root.querySelectorAll<HTMLButtonElement>('[data-template-clear]')) {
-      button.disabled = stateIsDefault;
+      if (button.disabled !== stateIsDefault) button.disabled = stateIsDefault;
     }
 
     if (updateUrl) {
@@ -273,6 +327,9 @@ function initializeCatalogue(root: HTMLElement): void {
   form.addEventListener('submit', (event) => {
     event.preventDefault();
     renderFromForm();
+    // Skip the filter controls on explicit submission, never while typing.
+    if (document.activeElement === search && !results.hidden)
+      results.querySelector<HTMLAnchorElement>('[data-preview]')?.focus();
   });
   sortSelect.addEventListener('change', () => {
     usePopularWhenAvailable = false;
@@ -360,16 +417,18 @@ function initializeCatalogue(root: HTMLElement): void {
       image.src = card.image;
       requiredElement(preview, '[data-preview-image]', HTMLElement).replaceChildren(image);
       requiredElement(preview, '#preview-heading', HTMLElement).textContent = card.name;
-      requiredElement(preview, '[data-description]', HTMLElement).textContent = stringData(
+      requiredElement(preview, '[data-description]', HTMLElement).textContent = requiredElement(
         card.element,
-        'description',
-      );
+        '.match-description',
+        HTMLElement,
+      ).textContent;
       requiredElement(preview, '[data-view-example]', HTMLAnchorElement).href =
         '/templates/' + card.slug + '/';
       openLink.href = destination(card.slug, false);
       customizeLink.hidden = !card.guided;
       if (card.guided) customizeLink.href = destination(card.slug, true);
       preview.showModal();
+      preview.scrollTop = 0;
     });
   }
 
@@ -378,21 +437,19 @@ function initializeCatalogue(root: HTMLElement): void {
   const browser = requiredElement(root, '[data-browser]', HTMLElement);
   const trigger = requiredElement(root, '[data-open-finder]', HTMLButtonElement);
   let unmount: (() => void) | undefined;
-  function closeFinder() {
+  function closeFinder(opener: HTMLButtonElement) {
     unmount?.();
     unmount = undefined;
     finder.replaceChildren();
     finder.hidden = true;
     browser.hidden = false;
     trigger.setAttribute('aria-expanded', 'false');
-    trigger.focus();
+    trigger.hidden = false;
+    opener.focus();
+    if (document.activeElement !== opener) trigger.focus();
   }
-  async function showFinder() {
-    if (unmount) {
-      closeFinder();
-      return;
-    }
-    if (trigger.disabled) return;
+  async function showFinder(opener = trigger) {
+    if (unmount || trigger.disabled) return;
     trigger.disabled = true;
     error.hidden = true;
     try {
@@ -400,28 +457,41 @@ function initializeCatalogue(root: HTMLElement): void {
       finder.hidden = false;
       browser.hidden = true;
       trigger.setAttribute('aria-expanded', 'true');
+      trigger.hidden = true;
       unmount = mountFinder(finder, cards, {
-        close: closeFinder,
+        close: () => closeFinder(opener),
         open: (slug, customize) => {
           if (knownSlugs.has(slug)) location.assign(destination(slug, customize));
         },
       });
     } catch {
       trigger.disabled = false;
-      closeFinder();
+      closeFinder(opener);
       error.hidden = false;
     } finally {
       trigger.disabled = false;
     }
   }
-  for (const button of root.querySelectorAll('[data-open-finder]')) {
-    button.addEventListener('click', () => void showFinder());
+  for (const button of root.querySelectorAll<HTMLButtonElement>('[data-open-finder]')) {
+    button.addEventListener('click', () => void showFinder(button));
   }
   search.disabled = false;
   const requestedInitialState = parseCatalogueState(
     new URL(window.location.href).searchParams,
     choices,
   );
+  const fromHome = location.hash === '#task-search';
+  if (fromHome) {
+    history.replaceState(null, '', location.pathname + location.search);
+    try {
+      const key = 'openmermaid:task-search';
+      const phrase = sessionStorage.getItem(key);
+      sessionStorage.removeItem(key);
+      if (phrase) requestedInitialState.query = phrase.slice(0, TEMPLATE_QUERY_MAX_LENGTH);
+    } catch {
+      // The catalogue remains usable if the tab loses storage access.
+    }
+  }
   usePopularWhenAvailable = requestedInitialState.sort === 'popular';
   const initialState = applyStateToForm(requestedInitialState);
   render(initialState, true);
@@ -429,7 +499,14 @@ function initializeCatalogue(root: HTMLElement): void {
   if (location.hash === '#finder') {
     history.replaceState(null, '', location.pathname + location.search);
     void showFinder();
-  } else if (location.hash === '#template-query') search.focus();
+  } else if (fromHome || location.hash === '#template-query') {
+    if (fromHome && search.value) {
+      resultStatus.tabIndex = -1;
+      resultStatus.focus({ preventScroll: true });
+    } else search.focus({ preventScroll: true });
+    // On entry the results are already interactive. Do not animate them under the pointer.
+    form.scrollIntoView({ behavior: 'instant' });
+  }
 }
 
 const root = document.querySelector('[data-template-catalogue]');

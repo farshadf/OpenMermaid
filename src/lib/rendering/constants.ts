@@ -1,3 +1,5 @@
+import { DIAGRAM_THEMES, type DiagramTheme } from '../documents/contracts';
+
 export const RENDERER_PROTOCOL_CHANNEL = 'openmermaid:renderer' as const;
 export const RENDERER_PROTOCOL_VERSION = 1 as const;
 
@@ -19,14 +21,8 @@ export const MERMAID_SECURE_KEYS = Object.freeze([
   'maxEdges',
 ] as const);
 
-export const ALLOWED_MERMAID_THEMES = Object.freeze([
-  'default',
-  'neutral',
-  'dark',
-  'forest',
-] as const);
-
-export type MermaidTheme = (typeof ALLOWED_MERMAID_THEMES)[number];
+export const ALLOWED_MERMAID_THEMES = DIAGRAM_THEMES;
+export type MermaidTheme = DiagramTheme;
 
 export const PNG_BACKGROUNDS = Object.freeze({
   transparent: null,

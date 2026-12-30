@@ -12,6 +12,7 @@ import { recipeSlugs } from '../../fixtures/catalogue';
 
 const release: FinderItem = {
   slug: 'release-gantt-recipe',
+  familyId: 'gantt',
   name: 'Release dates',
   difficulty: 'beginner',
   question: 'When can we ship?',
@@ -208,7 +209,11 @@ it('keeps selection local until explicit handoff and restores a question on Back
     const card = ui.getAllByRole('article')[0];
     expect(card?.querySelector('img')).toHaveAttribute('src', release.image);
     if (!card) throw new Error('Missing first result');
+    // jsdom does not implement scrolling. Browser tests verify the actual viewport.
+    const scroll = vi.fn();
+    card.scrollIntoView = scroll;
     within(card).getByRole('button', { name: 'Enlarge preview' }).click();
+    expect(scroll).toHaveBeenCalledOnce();
     expect(within(card).getByRole('button', { name: 'Reduce preview' })).toHaveAttribute(
       'aria-expanded',
       'true',

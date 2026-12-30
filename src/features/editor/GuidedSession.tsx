@@ -24,7 +24,7 @@ const labels = {
 const tabs = ['customize', 'preview'] as const;
 type Tab = (typeof tabs)[number];
 
-type Control = { label: string; help?: string } & (
+type Control = { label: string; help?: string; half?: true } & (
   | { kind: 'text'; maxLength: number }
   | { kind: 'date'; min: string; max: string }
   | { kind: 'number'; min: number; max: number }
@@ -157,7 +157,7 @@ function GuidedForm<T extends object>({
     };
     const change = (value: string | boolean) => edit({ ...fields, [name]: value });
     return (
-      <div key={id} class="guided-field">
+      <div key={id} class="guided-field" data-half={control.half}>
         {control.kind === 'checkbox' ? (
           <label class="guided-calendar">
             <input
@@ -273,7 +273,7 @@ function GuidedForm<T extends object>({
           <fieldset disabled={saving} onBlurCapture={() => setComposing(false)}>
             <legend>{spec.legend}</legend>
             <p>{spec.intro}</p>
-            {controls}
+            <div class="guided-fields">{controls}</div>
             <button
               class="button button--quiet"
               type="button"
@@ -285,11 +285,15 @@ function GuidedForm<T extends object>({
               <Icon name="reset" size={16} /> Reset to example
             </button>
           </fieldset>
-          <details>
+          <details
+            onToggle={({ currentTarget }) => {
+              if (currentTarget.open) currentTarget.scrollIntoView({ block: 'nearest' });
+            }}
+          >
             <summary>Generated source</summary>
             {candidate ? (
               <textarea
-                rows={12}
+                rows={14}
                 class="text-input"
                 readOnly
                 spellcheck={false}

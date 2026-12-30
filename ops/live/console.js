@@ -369,13 +369,14 @@ function showEvidence(e) {
   const draw = () =>
     labs.replaceChildren(
       table(
-        ['Measured', 'Source', 'Perf.', 'A11y', 'Practices', 'SEO', 'LCP', 'CLS', 'TBT'],
+        ['Measured', 'Source', 'Device', 'Perf.', 'A11y', 'Practices', 'SEO', 'LCP', 'CLS', 'TBT'],
         e.lighthouse
           .filter((x) => x.route === select.value)
           .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
           .map((x) => [
             date(x.at),
             x.source,
+            x.device ?? 'unknown',
             x.performance,
             x.accessibility,
             x.bestPractices,

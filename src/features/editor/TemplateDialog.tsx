@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { searchTemplates, TEMPLATE_QUERY_MAX_LENGTH } from '@lib/templates/search';
+import { attemptHint, searchTemplates, TEMPLATE_QUERY_MAX_LENGTH } from '@lib/templates/search';
 
 import { en } from '../../i18n/en';
 import { Icon } from './Icon';
@@ -100,6 +100,7 @@ export function TemplatePicker({ items, onSelect }: PickerProps) {
   const listButton = useRef<HTMLButtonElement>(null);
   const returnFocus = useRef<HTMLButtonElement>();
   const search = useRef<HTMLInputElement>(null);
+  const results = useRef<HTMLDivElement>(null);
   const result = useMemo(() => {
     const rows =
       list === 'all'
@@ -108,10 +109,55 @@ export function TemplatePicker({ items, onSelect }: PickerProps) {
     return searchTemplates(rows, query);
   }, [items, list, saved, query]);
 
+  // Native lazy loading reaches several screens past the dialog. Keep the
+  // first two rows native; request other thumbnails one row ahead of scrolling.
+  useLayoutEffect(() => {
+    const viewport = results.current;
+    if (!viewport || typeof IntersectionObserver === 'undefined') return;
+    const nearby = new IntersectionObserver(
+      (entries) => {
+        for (const { target, isIntersecting } of entries) {
+          if (!isIntersecting || target.hasAttribute('hidden')) continue;
+          const image = target.querySelector('img');
+          if (image) image.hidden = false;
+          nearby.unobserve(target);
+        }
+      },
+      { root: viewport, rootMargin: '320px 0px' },
+    );
+    // Observe the reserved layout box, not the image or its deferred content.
+    const slots = viewport.querySelectorAll('.picker-slot');
+    for (const slot of [...slots].slice(8)) {
+      const image = slot.querySelector('img');
+      if (!image || image.complete) continue;
+      image.hidden = true;
+      nearby.observe(slot);
+    }
+    return () => nearby.disconnect();
+  }, [items]);
+
+  // WebKit can ignore a scroll during the input event after preview focus
+  // returns to a deep card. Reset the new ranking before its first paint.
+  useLayoutEffect(() => {
+    const frame = requestAnimationFrame(() => results.current?.scrollTo(0, 0));
+    return () => cancelAnimationFrame(frame);
+  }, [query, list]);
+
+  // Don't wait for intersection and native lazy loading on the top match.
+  useLayoutEffect(() => {
+    if (!query && list === 'all') return;
+    const first = root.current?.querySelector<HTMLImageElement>('.picker-slot:not([hidden]) img');
+    if (first?.hidden) {
+      first.hidden = false;
+      first.loading = 'eager';
+    }
+  }, [result]);
+
   function browse() {
     setView({ kind: 'browse' });
     setFailed(false);
   }
+
   useLayoutEffect(() => {
     if (view.kind === 'browse') {
       returnFocus.current?.focus();
@@ -120,7 +166,7 @@ export function TemplatePicker({ items, onSelect }: PickerProps) {
     }
     const dialog = root.current?.closest('dialog');
     if (!dialog) return;
-    dialog.scrollTop = 0;
+    root.current?.closest('.dialog-body')?.scrollTo(0, 0);
     back.current?.focus();
     const escape = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && !event.defaultPrevented) {
@@ -131,6 +177,17 @@ export function TemplatePicker({ items, onSelect }: PickerProps) {
     dialog.addEventListener('keydown', escape);
     return () => dialog.removeEventListener('keydown', escape);
   }, [view]);
+
+  // Wait for the modal to open on a cached visit; the first visit loads this
+  // component after the modal has already taken focus.
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      const dialog = root.current?.closest('dialog');
+      if (dialog?.open && dialog.querySelector('.dialog-header button') === document.activeElement)
+        search.current?.focus();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, []);
 
   async function open(slug: string, customize = false) {
     if (opening.current) return;
@@ -153,7 +210,7 @@ export function TemplatePicker({ items, onSelect }: PickerProps) {
   function renderCard(item: PickerItem) {
     const selected = saved.favorites.includes(item.slug);
     return (
-      <article key={item.slug} class="template-card" data-slug={item.slug}>
+      <article class="template-card" data-slug={item.slug}>
         <button
           class="picker-title"
           type="button"
@@ -209,6 +266,10 @@ export function TemplatePicker({ items, onSelect }: PickerProps) {
           {item.guided && <span class="template-card__badge">{labels.guided}</span>}
         </div>
         <p class="template-card__description">{item.question}</p>
+        <p class="picker-tradeoff">{item.tradeoff}</p>
+        <button type="button" class="button button--primary" onClick={() => open(item.slug)}>
+          {labels.open}
+        </button>
         {item.guided && (
           <button type="button" class="button" onClick={() => open(item.slug, true)}>
             {labels.customize}
@@ -217,6 +278,17 @@ export function TemplatePicker({ items, onSelect }: PickerProps) {
       </article>
     );
   }
+
+  // Reuse the actual previews and controls while typing, including when a
+  // cleared query restores the entire library. Only matching slots exchange
+  // places so keyboard order follows rank without moving every hidden tile.
+  const contents = useMemo(
+    () => new Map(items.map((item) => [item, renderCard(item)])),
+    [items, saved, list, onSelect],
+  );
+  const shown = result.alternative ? [result.alternative] : result.matches;
+  const visible = new Set(shown);
+  let rank = 0;
 
   return (
     <div class="template-picker" ref={root}>
@@ -229,9 +301,6 @@ export function TemplatePicker({ items, onSelect }: PickerProps) {
             {labels.return}
           </button>
           <h3>{view.item.name}</h3>
-          <p>{view.item.question}</p>
-          <img width="960" height="540" alt={view.item.name} src={view.item.image} />
-          <p>{view.item.tradeoff}</p>
           <div class="picker-controls">
             <button
               type="button"
@@ -246,10 +315,13 @@ export function TemplatePicker({ items, onSelect }: PickerProps) {
               </button>
             )}
           </div>
+          <p>{view.item.question}</p>
+          <img width="960" height="540" alt={view.item.name} src={view.item.image} />
+          <p>{view.item.tradeoff}</p>
         </div>
       )}
-      <div hidden={view.kind !== 'browse'}>
-        <div class="picker-controls">
+      <div class="picker-browser" hidden={view.kind !== 'browse'}>
+        <div class="picker-controls picker-tools">
           <label class="search-field template-search">
             <span class="sr-only">{labels.search}</span>
             <Icon name="search" />
@@ -262,6 +334,13 @@ export function TemplatePicker({ items, onSelect }: PickerProps) {
               value={query}
               placeholder={labels.search}
               onInput={(event) => setQuery(event.currentTarget.value)}
+              onKeyDown={(event) => {
+                if (event.key !== 'Enter' || event.isComposing || !result.matches.length) return;
+                event.preventDefault();
+                root.current
+                  ?.querySelector<HTMLButtonElement>('.picker-slot:not([hidden]) .picker-thumbnail')
+                  ?.focus();
+              }}
             />
           </label>
           <button
@@ -276,59 +355,70 @@ export function TemplatePicker({ items, onSelect }: PickerProps) {
             {labels.finder}
           </button>
         </div>
-        <div class="picker-controls picker-lists">
-          {lists.map((key) => (
+        <div class="picker-results" ref={results}>
+          <div class="picker-controls picker-lists">
+            {lists.map((key) => (
+              <button
+                key={key}
+                ref={list === key ? listButton : null}
+                type="button"
+                class="button button--quiet"
+                aria-pressed={list === key}
+                onClick={() => setList(key)}
+              >
+                {labels[key]}
+              </button>
+            ))}
+            {list !== 'all' && saved[list].length > 0 && (
+              <button
+                class="button button--quiet picker-clear"
+                type="button"
+                onClick={() => {
+                  clearList(list);
+                  setSaved(readLists());
+                  listButton.current?.focus();
+                }}
+              >
+                {list === 'favorites' ? labels.clearFavorites : labels.clearRecent}
+              </button>
+            )}
+          </div>
+          <p class="picker-count" role="status">
+            {result.correction && labels.correction(result.correction) + ' '}
+            {result.matches.length
+              ? labels.count(result.matches.length)
+              : list === 'favorites' && !saved.favorites.length
+                ? labels.emptyFavorites
+                : list === 'recent' && !saved.recent.length
+                  ? labels.emptyRecent
+                  : labels.noMatches}
+            {result.attempts && '. ' + attemptHint(result.attempts)}
+          </p>
+          {!result.matches.length && (
             <button
-              key={key}
-              ref={list === key ? listButton : null}
               type="button"
-              class="button button--quiet"
-              aria-pressed={list === key}
-              onClick={() => setList(key)}
-            >
-              {labels[key]}
-            </button>
-          ))}
-          {list !== 'all' && saved[list].length > 0 && (
-            <button
-              class="button button--quiet picker-clear"
-              type="button"
+              class="button"
               onClick={() => {
-                clearList(list);
-                setSaved(readLists());
-                listButton.current?.focus();
+                setQuery('');
+                setList('all');
+                search.current?.focus();
               }}
             >
-              {list === 'favorites' ? labels.clearFavorites : labels.clearRecent}
+              {labels.clearSearch}
             </button>
           )}
-        </div>
-        <p class="picker-count" role="status">
-          {result.correction && labels.correction(result.correction) + ' '}
-          {result.matches.length
-            ? labels.count(result.matches.length)
-            : list === 'favorites' && !saved.favorites.length
-              ? labels.emptyFavorites
-              : list === 'recent' && !saved.recent.length
-                ? labels.emptyRecent
-                : labels.noMatches}
-        </p>
-        {!result.matches.length && (
-          <button
-            type="button"
-            class="button"
-            onClick={() => {
-              setQuery('');
-              setList('all');
-              search.current?.focus();
-            }}
-          >
-            {labels.clearSearch}
-          </button>
-        )}
-        {result.alternative && <p>{labels.alternative}</p>}
-        <div class="template-grid">
-          {result.alternative ? renderCard(result.alternative) : result.matches.map(renderCard)}
+          {result.alternative && <p>{labels.alternative}</p>}
+          <div class="template-grid" data-single={shown.length === 1 || undefined}>
+            {items.map((item) => {
+              const hidden = !visible.has(item);
+              const entry = hidden ? item : (shown[rank++] ?? item);
+              return (
+                <div key={entry.slug} hidden={hidden} class="picker-slot">
+                  {contents.get(entry)}
+                </div>
+              );
+            })}
+          </div>
         </div>
       </div>
     </div>

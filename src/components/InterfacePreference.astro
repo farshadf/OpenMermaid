@@ -1,0 +1,51 @@
+---
+import '../styles/interface-mode.css';
+---
+
+<meta name="theme-color" content="#00052e" />
+<script is:inline>
+  (() => {
+    const root = document.documentElement;
+    const key = 'openmermaid:interface-mode';
+    const media = matchMedia('(prefers-color-scheme: dark)');
+    root.dataset.mode = 'light';
+    const apply = () => {
+      const mode = root.dataset.mode;
+      root.dataset.theme = mode === 'system' ? (media.matches ? 'dark' : 'light') : mode;
+    };
+    try {
+      const saved = localStorage.getItem(key);
+      // Earlier builds wrote "system" even without a user choice.
+      if (
+        saved === 'dark' ||
+        saved === 'system' ||
+        (!saved && localStorage.getItem('openmermaid:color-scheme') === 'dark')
+      ) {
+        root.dataset.mode = saved || 'dark';
+      }
+    } catch {
+      // The page is light by default, even with storage disabled.
+    }
+    apply();
+    media.addEventListener('change', apply);
+    document.addEventListener('DOMContentLoaded', () => {
+      const field = document.querySelector(
+        'input[name="interface-mode"][value="' + root.dataset.mode + '"]',
+      );
+      if (field) field.checked = true;
+    });
+    document.addEventListener('change', (event) => {
+      const field = event.target;
+      if (!(field instanceof HTMLInputElement) || field.name !== 'interface-mode') return;
+      const mode = field.value;
+      if (!['light', 'dark', 'system'].includes(mode)) return;
+      root.dataset.mode = mode;
+      apply();
+      try {
+        localStorage.setItem(key, mode);
+      } catch {
+        /* Session only */
+      }
+    });
+  })();
+</script>

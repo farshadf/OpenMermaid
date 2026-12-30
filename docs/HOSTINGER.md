@@ -2,13 +2,13 @@
 
 Target: the existing Business website plan, **not** a VPS. Use two empty custom PHP/HTML websites as static file hosts. No PHP application, Docker daemon, Caddy installation, database, Node service, credentials or paid add-on is needed by the editor. Keep [Docker behind Caddy](SELF_HOSTING.md) available for a future operator-managed server.
 
-This is an operator procedure, not authorization. The hosting account, available slots, DNS, certificates, header support, prior libraries and live responses have not been verified. Nothing here requires access to an account to build locally.
+Use Hostinger MCP by default for this project's hosting checks and deployments. This procedure is not authorization to publish. Verify the target account, website roots, DNS, certificates, access controls and live responses for each deployment. Nothing here requires access to an account to build locally.
 
 ## Local qualification
 
 See the [local rehearsal record](evidence/V2_HOSTINGER.md) for verified hashes and scope.
 
-For **private testing**, use only these proposed, non-production roots in a separate checkout:
+For **private testing**, use only these dedicated, non-production roots in a separate checkout:
 
 ```bash
 pnpm install --frozen-lockfile --ignore-scripts
@@ -32,6 +32,16 @@ with synthetic diagrams only. Do not publish the operator dashboard with this ar
 If a deployment service cannot preserve the two origins, authenticated access and headers,
 leave the preview local until an appropriate target is available.
 
+The two test websites were provisioned on the existing Business plan on 2026-12-29.
+Look up the existing websites before starting any setup. Both have independent
+`domains/<hostname>/public_html` roots. Provisioning alone does not establish DNS,
+HTTPS, authentication or deployment. DNS is managed separately in Spaceship.
+Protect `/` in hPanel on **each** test website. Check the HTTPS challenge on the
+root and a real file before transferring anything. Exclude the root `.htaccess`
+from bulk uploads, merge the package rules with the provider authentication block
+separately and recheck access to HTML and assets after installation. Do not
+expose credentials or upload deployment archives into the web roots.
+
 ### Production-shaped local rehearsal
 
 Build in a disposable clean checkout with Node 24 and pinned pnpm. These indexed inputs intentionally exercise production metadata locally; never upload a test artifact as a preview.
@@ -54,7 +64,7 @@ Keep both outputs from the **same** manifest under `reports/hostinger/`. Archive
 
 ### Production opt-in counts and ownership
 
-The default commands above are the static rollback, **not** the current production profile. For production set `PUBLIC_TELEMETRY_MODE=aggregate` and supply the approved public `PUBLIC_ADSENSE_VERIFICATION` value before building, testing metadata, independence and integrity, and running `node scripts/package-hostinger.mjs`. Keep serving off. Ownership adds only a homepage meta tag. Never use the static dashboard build to refresh production inadvertently.
+The commands above build the static fallback. For production, set `PUBLIC_TELEMETRY_MODE=aggregate` and supply the approved public `PUBLIC_ADSENSE_VERIFICATION` value before the build. Keep those settings for verification and packaging. Keep ad serving off. Ownership adds only a homepage meta tag. In the [local dashboard](OPERATIONS.md#run-an-update), use **Prepare production package**. Reserve **Prepare static fallback** for recovery.
 
 Both sites need PHP 8.1+, public cURL and editor PDO SQLite. The packager binds the pinned catalogue into usage.php. Run `php tests/hostinger-usage.php` with pdo_sqlite. Upload handlers and rules first. Confirm both HTTPS /api/telemetry/v1/template-counts GETs return matching counts; only the editor accepts POST /api/telemetry/v1/template-uses. Upload fingerprinted assets before privacy, catalogue and editor HTML. Keep previous assets for rollback. Restore both old rules and pages to disable reporting; preserve private data separately per retention policy.
 
@@ -66,16 +76,18 @@ The [operator dashboard](OPERATIONS.md) is independent of both packages. A read-
 
 ### Rehearse an update and rollback
 
-1. Build the candidate with the production profile above. Keep the same environment for the test.
+1. Build the candidate with the production profile above or the [private testing profile](#local-qualification). Keep the same environment for the test. Never mix profiles or change the hostnames of an archived package.
 2. Choose a previous inventory from a verified deployment receipt. Do not infer the deployed version from file dates.
-3. Copy the complete archive into `reports/hostinger/<inventory-sha256>/`. Include `package.json`, both host directories, and their hidden rules. Do not copy credentials or the private database.
+3. Copy the complete archive into `reports/hostinger/<inventory-sha256>/` for production or `reports/staging/<inventory-sha256>/` for private testing. Include `package.json`, both host directories, and their hidden rules. Do not copy credentials or the private database.
 4. Replace the placeholder with the 64 lowercase hexadecimal digits from the receipt:
 
 ```bash
 OM_PREVIOUS_PACKAGE='<inventory-sha256>' node scripts/test-hostinger.mjs --apache --browser
 ```
 
-5. Check both inventory IDs in the output. Expect the previous, updated, and restored clients to pass. Record the IDs and results in the [verification record](V3_VERIFICATION.md).
+5. Check both inventory IDs in the output. Expect the previous, updated, restored and re-updated clients to pass. Record the IDs and results in the [verification record](V3_VERIFICATION.md).
+
+The rehearsal saves an Ocean blue draft in the updated editor, opens it in the restored editor, then checks its source and palette again in the updated editor. A four-theme release displays new light palettes as Default and Midnight blue as Dark. Opening a saved draft without editing preserves its original palette for the next upgrade. Saving through that older release or recovering its pending draft can replace the palette with the fallback; the source remains editable. Do not rely on the four-theme release to open new-palette snapshot URLs. Keep a compatible reader available for those links and prefer the tested ten-theme static fallback if disabling reporting. Existing private ten-theme records predating the adapter are not rewritten on read; keep the private rollback on its ten-theme pair.
 
 The test serves disposable copies on loopback. It retains fingerprinted assets on their original hosts and checks the HTML against each inventory. It also checks deferred controls and local document recovery. The test does not upload files, execute PHP, or validate the provider's caches. Test the collector separately. CI uses the static fallback as the previous pair. Repeat the test with the deployment receipt before release.
 

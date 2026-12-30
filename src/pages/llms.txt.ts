@@ -37,7 +37,7 @@ export function GET() {
       ...guides.map((guide) => link(guide.title, `/guides/${guide.slug}/`, guide.description)),
     ].join('\n'),
     '## Important constraints',
-    'Diagram content stays on this device unless you explicitly share or export it. Fragment links are compressed but not encrypted. Check diagram accessibility before publishing. Beta and experimental grammars can change between releases. Open Mermaid is independent and not affiliated with the Mermaid project or OpenAI.',
+    'Diagram content stays on this device unless you explicitly share or export it. Fragment links are compressed but not encrypted. Check diagram accessibility before publishing. Beta and experimental grammars can change between releases. Open Mermaid is independent and not affiliated with the Mermaid project.',
   ];
   return new Response(sections.join('\n\n') + '\n', {
     headers: { 'Content-Type': 'text/plain; charset=utf-8' },

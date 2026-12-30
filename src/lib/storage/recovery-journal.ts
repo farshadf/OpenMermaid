@@ -1,4 +1,5 @@
 import { validateDiagramDocument, type DiagramDocumentV1 } from '../documents';
+import { restorePalette, splitPalette } from './palette-record';
 
 export const RECOVERY_JOURNAL_KEY = 'openmermaid:pending-draft:v1';
 
@@ -27,7 +28,7 @@ export function writeRecoveryJournal(
   try {
     (storage ?? localStorage).setItem(
       RECOVERY_JOURNAL_KEY,
-      JSON.stringify({ document: validateDiagramDocument(document), expectedRevision }),
+      JSON.stringify({ ...splitPalette(validateDiagramDocument(document)), expectedRevision }),
     );
     return true;
   } catch {
@@ -64,7 +65,10 @@ export function readRecoveryJournal(storage?: RecoveryStorage): RecoveryJournalE
       throw new TypeError('Invalid recovery journal revision.');
     }
     return {
-      document: validateDiagramDocument(parsed.document),
+      document: restorePalette(
+        validateDiagramDocument(parsed.document),
+        'palette' in parsed ? parsed.palette : undefined,
+      ),
       ...(expectedRevision === undefined ? {} : { expectedRevision }),
     };
   } catch {

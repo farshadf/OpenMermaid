@@ -23,6 +23,126 @@ const queueLength = (page: Page) =>
       }),
   );
 
+test('desktop discovery, save and export work without a reachable collector', async ({
+  page,
+  context,
+  baseURL,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'Desktop workflow');
+  test.setTimeout(60_000);
+  const marker = /studioCanary|after(?:%20| )freeze/iu;
+  const unexpected: string[] = [];
+  const reports: unknown[] = [];
+  let counts = 0;
+  page.on('console', (message) => {
+    if (marker.test(message.text())) unexpected.push('console');
+  });
+  page.on('pageerror', (error) => unexpected.push(error.message));
+  await context.route('**/*', async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const headers = await request.allHeaders();
+    if (marker.test(JSON.stringify([url.href, headers, request.postData()]))) {
+      unexpected.push('private input in request');
+    }
+    if (url.origin === baseURL) {
+      const usage = url.pathname === '/api/telemetry/v1/template-uses';
+      const catalogue = url.pathname === '/api/telemetry/v1/template-counts';
+      if (aggregateBuild && (usage || catalogue)) {
+        if (
+          headers.cookie ||
+          headers.referer ||
+          url.search ||
+          request.method() !== (usage ? 'POST' : 'GET')
+        ) {
+          unexpected.push('unexpected collector metadata');
+        }
+        if (usage) reports.push(request.postDataJSON());
+        else counts++;
+        return route.abort('connectionrefused');
+      }
+      if (
+        request.method() === 'GET' &&
+        (/^\/(?:_assets|examples|editor-examples|renderer\/assets)\//u.test(url.pathname) ||
+          ['/', '/favicon.svg', '/templates/', '/editor/', '/renderer/'].includes(url.pathname))
+      ) {
+        return route.continue();
+      }
+    }
+    unexpected.push(url.href);
+    return route.abort();
+  });
+  if (aggregateBuild) {
+    await page.goto('/editor/?settings=telemetry');
+    await page.getByLabel('Share privacy-minimized template usage').check();
+  }
+  await page.goto('/');
+  const search = page.getByRole('searchbox', { name: 'Search templates' });
+  await search.fill('studioCanarySearch');
+  await search.press('Enter');
+  await expect(page.getByLabel('Search the catalogue')).toHaveValue('studioCanarySearch');
+  await page.locator('[data-no-results] [data-open-finder]').click();
+  const finder = page.getByRole('region', { name: 'Diagram Finder' });
+  await finder.getByRole('button', { name: 'A project timeline', exact: true }).click();
+  for (const name of ['Task dates and dependencies', 'A release']) {
+    const choice = finder.getByRole('button', { name, exact: true });
+    if (await choice.isVisible()) await choice.click();
+  }
+  if (aggregateBuild) await expect.poll(() => counts).toBe(1);
+  await finder
+    .getByRole('article')
+    .first()
+    .getByRole('button', { name: 'Customize visually' })
+    .click();
+  const form = page.getByRole('dialog', { name: 'Plan a release' });
+  await expect(page).toHaveURL(/\/editor\/[?]customize=release-gantt-recipe$/u);
+  expect(unexpected).toEqual([]);
+  await expect(form).toBeVisible({ timeout: 15000 });
+  const before = await readLibrary(page);
+  await form.getByLabel('Release title').fill('studioCanaryLabel');
+  await form.getByLabel('Release notes (days)').fill('6');
+  await expect(form).toContainText('March 8, 2027', { timeout: 15000 });
+  const preferences = () =>
+    page.evaluate(() =>
+      JSON.stringify([localStorage, sessionStorage, history.state, location.href, document.cookie]),
+    );
+  expect(await preferences()).not.toMatch(marker);
+  expect(await readLibrary(page)).toEqual(before);
+  expect(reports).toEqual([]);
+  await form.getByRole('button', { name: 'Open in full editor' }).click();
+  await expect(studioSource(page)).toHaveValue(/studioCanaryLabel/u);
+  await page.locator('#document-title').fill('studioCanaryName');
+  const source = 'flowchart LR\n  studioCanarySource --> Finish';
+  await studioSource(page).fill(source);
+  await expect
+    .poll(
+      async () => (await readLibrary(page)).find((doc) => doc.title === 'studioCanaryName')?.source,
+    )
+    .toBe(source);
+  if (aggregateBuild) await expect.poll(() => reports.length).toBeGreaterThan(0);
+  const attempts = reports.length;
+  await page.reload();
+  await expect(studioSource(page)).toHaveValue(source);
+  await expect(page.locator('#document-title')).toHaveValue('studioCanaryName');
+  await page.getByRole('button', { name: 'Export diagram' }).click();
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: /Sanitized SVG/u }).click();
+  expect((await download).suggestedFilename()).toBe('studioCanaryName.svg');
+  if (aggregateBuild) {
+    await expect.poll(() => reports.length).toBeGreaterThan(attempts);
+    for (const report of reports) {
+      expect(isTemplateUsageBatchV1(report)).toBe(true);
+      expect(report).toMatchObject({ events: [{ templateId: 'release-gantt-recipe' }] });
+      expect(report).toEqual(reports[0]);
+    }
+    expect(await queueLength(page)).toBe(1);
+  }
+  expect(await preferences()).not.toMatch(marker);
+  expect(await context.cookies()).toEqual([]);
+  expect(unexpected).toEqual([]);
+});
+
 test.describe('optional aggregate template telemetry', () => {
   test.skip(!aggregateBuild, 'Runs only against the separately built aggregate artifact.');
 
@@ -93,13 +213,39 @@ test.describe('optional aggregate template telemetry', () => {
     expect(leaks).toEqual([]);
   });
 
+  test('does not forward a queued event to a redirected endpoint', async ({
+    page,
+    browserName,
+  }) => {
+    test.skip(browserName !== 'chromium', 'Synthetic 307 interception requires Chromium.');
+    let forwarded = false;
+    await page.route('**/unexpected-destination', async (route) => {
+      forwarded = true;
+      await route.fulfill({ status: 204, body: '' });
+    });
+    await page.route('**/api/telemetry/v1/template-uses', (route) =>
+      route.fulfill({ status: 307, headers: { location: '/unexpected-destination' } }),
+    );
+    await page.goto('/editor/?settings=telemetry');
+    await page.getByLabel('Share privacy-minimized template usage').check();
+    const rejected = page.waitForEvent('requestfailed', (request) =>
+      request.url().endsWith('/template-uses'),
+    );
+    await page.goto('/editor/?template=gantt-starter');
+    await rejected;
+    expect(forwarded).toBe(false);
+    expect(await queueLength(page)).toBe(1);
+  });
+
   test('requires opt-in, sends the exact minimal event, and honors Global Privacy Control', async ({
     page,
   }) => {
     const reportedBodies: unknown[] = [];
-    await page.route('**/api/telemetry/v1/template-uses', async (route) => {
+    const endpoint = '**/api/telemetry/v1/template-uses';
+    let status = 204;
+    await page.route(endpoint, async (route) => {
       reportedBodies.push(route.request().postDataJSON());
-      await route.fulfill({ status: 204, body: '' });
+      await route.fulfill({ status, body: '' });
     });
 
     await page.goto('/editor/?template=gantt-starter');
@@ -139,6 +285,12 @@ test.describe('optional aggregate template telemetry', () => {
 
     await page.reload({ waitUntil: 'networkidle' });
     expect(reportedBodies).toHaveLength(1);
+    // Leave an event from the previous opt-in queued when GPC turns on.
+    status = 503;
+    const rejected = page.waitForResponse(endpoint);
+    await page.goto('/editor/?template=gantt-starter');
+    expect((await rejected).status()).toBe(503);
+    await expect.poll(() => queueLength(page)).toBe(1);
     reportedBodies.length = 0;
     await page.addInitScript(() => {
       Object.defineProperty(window.navigator, 'globalPrivacyControl', {
@@ -149,15 +301,22 @@ test.describe('optional aggregate template telemetry', () => {
     await page.goto('/editor/?settings=telemetry');
     await expect(sharing).toBeDisabled();
     await expect(sharing).not.toBeChecked();
+    await expect.poll(() => queueLength(page)).toBe(0);
     await expect(page.locator('[data-template-telemetry-status]')).toContainText(
       'Global Privacy Control',
     );
 
     await page.goto('/editor/?template=class-starter');
     await expect(page.locator('#document-title')).toHaveValue('Class diagram');
-    await page.waitForTimeout(200);
+    const next = await page.context().newPage();
+    await next.goto('/editor/?settings=telemetry');
+    const preference = next.getByLabel('Share privacy-minimized template usage');
+    await expect(preference).toBeEnabled();
+    await expect(preference).not.toBeChecked();
+    await next.close();
     expect(reportedBodies).toEqual([]);
   });
+
   test('collector failure leaves drafts editable and opt-out drops unsent events', async ({
     page,
   }) => {

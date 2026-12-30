@@ -100,7 +100,7 @@ test('flushes a just-edited draft when leaving the editor', async ({ page }) => 
 test('opens templates as new documents without replacing current work', async ({ page }) => {
   await page.locator('#document-title').fill('Keep this diagram');
   await page.getByLabel('Mermaid diagram source').fill('flowchart LR\n  Keep --> Original');
-  await page.getByRole('button', { name: 'Choose a Mermaid template' }).click();
+  await page.getByRole('button', { name: 'Templates', exact: true }).click();
   await page
     .getByRole('button', { name: /Sequence diagram/u })
     .first()
@@ -210,6 +210,39 @@ test('imports supported source and downloads source, SVG, and PNG', async ({
   expect((await pngDownload).suggestedFilename()).toBe('imported.png');
 });
 
+test('export starts a deferred preview and keeps source available during rendering', async ({
+  page,
+}) => {
+  const source = page.getByLabel('Mermaid diagram source');
+  const original = await source.inputValue();
+  let resume!: () => void;
+  const waiting = new Promise<void>((resolve) => {
+    resume = resolve;
+  });
+  await page.route('**/renderer/**', async (route) => {
+    await waiting;
+    await route.continue();
+  });
+  const rendererRequest = page.waitForRequest('**/renderer/**');
+  await page.getByRole('button', { name: 'Export diagram' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Export diagram' });
+  const svg = dialog.getByRole('button', { name: /Sanitized SVG/ });
+  const png = dialog.getByRole('button', { name: /Download PNG/ });
+  const copy = dialog.getByRole('button', { name: 'Copy SVG' });
+  try {
+    await rendererRequest;
+    await expect(dialog.getByRole('status')).toContainText('Preparing');
+    await expect(dialog.getByRole('button', { name: 'Mermaid source .mmd' })).toBeEnabled();
+    for (const action of [svg, png, copy]) await expect(action).toBeDisabled();
+  } finally {
+    resume();
+  }
+  await expect(svg).toBeEnabled({ timeout: 20000 });
+  for (const action of [png, copy]) await expect(action).toBeEnabled();
+  await expect(source).toHaveValue(original);
+  await expect(dialog.getByRole('status')).toContainText('ready');
+});
+
 test('never exports a previous valid render for invalid current source', async ({ page }) => {
   await page.getByLabel('Mermaid diagram source').fill('flowchart LR\n  Valid --> Preview');
   await showTabbedPane(page, 'Preview');
@@ -230,11 +263,14 @@ test('never exports a previous valid render for invalid current source', async (
   await page.getByRole('button', { name: /Export/ }).click();
   await expect(page.getByRole('button', { name: /Sanitized SVG/ })).toBeDisabled();
   await expect(page.getByRole('button', { name: /Download PNG/ })).toBeDisabled();
+  await expect(exportDialog.getByRole('button', { name: 'Copy SVG' })).toBeDisabled();
+  await expect(exportDialog.getByRole('status')).toContainText('Images unavailable');
+  await expect(exportDialog.getByRole('button', { name: 'Mermaid source .mmd' })).toBeEnabled();
 });
 
 test('offers source and preview tabs at 320 CSS pixels', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 720 });
-  await expect(page.getByRole('button', { name: 'Choose a Mermaid template' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Templates', exact: true })).toBeVisible();
   const libraryButton = page.getByRole('button', { name: 'Open local library' });
   await expect(libraryButton).toHaveAttribute('aria-expanded', 'false');
   await libraryButton.click();

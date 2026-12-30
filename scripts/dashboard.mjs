@@ -12,7 +12,7 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { createServer } from 'node:http';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 import { promisify } from 'node:util';
@@ -37,7 +37,8 @@ const labels = {
   verify: 'Verify local artifact',
   tests: 'Run unit tests',
   staging: 'Prepare private test package',
-  build: 'Prepare indexed release package',
+  build: 'Production with opt-in counts',
+  fallback: 'Static rollback without counts',
   'verify-package': 'Verify selected package',
   'stage-update': 'Stage local update',
   'stage-rollback': 'Stage local rollback',
@@ -48,20 +49,37 @@ const labels = {
 };
 
 export function packageEnvironment(action, source = process.env) {
-  if (!['staging', 'build'].includes(action)) throw Error('Unknown package profile');
+  if (!['staging', 'build', 'fallback'].includes(action)) throw Error('Unknown package profile');
   const test = action === 'staging';
+  const production = action === 'build';
   const env = {
     ...source,
     PUBLIC_SITE_URL: test ? 'https://test.openmermaid.org' : site,
     PUBLIC_EDITOR_ORIGIN: test ? 'https://app-test.openmermaid.org' : app,
     PUBLIC_INDEX_SITE: String(!test),
-    PUBLIC_TELEMETRY_MODE: 'off',
+    PUBLIC_TELEMETRY_MODE: production ? 'aggregate' : 'off',
     PUBLIC_AD_MODE: 'off',
   };
   for (const key of Object.keys(env))
     if (key.startsWith('PUBLIC_ADSENSE_') || key === 'PUBLIC_AD_PROVIDER')
       Reflect.deleteProperty(env, key);
+  if (production) {
+    const ownership = source.PUBLIC_ADSENSE_VERIFICATION;
+    if (!/^ca-pub-\d{16}$/u.test(ownership ?? ''))
+      throw Error(
+        'Start the dashboard with PUBLIC_ADSENSE_VERIFICATION set to the approved public publisher ID.',
+      );
+    env.PUBLIC_ADSENSE_VERIFICATION = ownership;
+  }
   return env;
+}
+
+// Inspect a local artifact independently of the shell used to start the console.
+// Only the reporting mode can vary. Keep the release checks in dist-manifest strict.
+export function artifactEnvironment(profile, source = process.env) {
+  if (profile?.adMode !== 'off' || !['off', 'aggregate'].includes(profile.telemetryMode))
+    throw Error('Expected a local artifact with advertising off.');
+  return { ...source, PUBLIC_TELEMETRY_MODE: profile.telemetryMode, PUBLIC_AD_MODE: 'off' };
 }
 
 const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
@@ -158,19 +176,23 @@ export async function verifyPackage(path, profile, expectedDigest) {
     verified.get(editor + '/robots.txt')?.toString() !== policy
   )
     throw Error('Missing or stale robots policy');
-  return { verified, manifestSha256: data.manifestSha256 };
+  return { verified, manifestSha256: data.manifestSha256, profile: data.profile };
 }
 
 export async function releaseJob(action, packageId, reports = reportsPath) {
   if (!releaseJobs.has(action) || typeof packageId !== 'string' || !packagePattern.test(packageId))
     throw Error('Invalid package selection');
   const [kind, id] = packageId.split('/');
-  const profile = packageEnvironment(kind === 'hostinger' ? 'build' : 'staging', {});
+  const profile = packageEnvironment(kind === 'hostinger' ? 'fallback' : 'staging', {});
   await requireDirectory(reports);
   await requireDirectory(join(reports, kind));
-  const { verified, manifestSha256 } = await verifyPackage(join(reports, packageId), profile, id);
+  const {
+    verified,
+    manifestSha256,
+    profile: actual,
+  } = await verifyPackage(join(reports, packageId), profile, id);
   const files = verified.size - 1;
-  if (action === 'verify-package') return { packageId, files, manifestSha256 };
+  if (action === 'verify-package') return { packageId, files, manifestSha256, profile: actual };
   const parent = join(reports, 'handoffs');
   await mkdir(parent, { recursive: true });
   await requireDirectory(parent);
@@ -187,6 +209,7 @@ export async function releaseJob(action, packageId, reports = reportsPath) {
     const receipt = {
       action,
       packageId,
+      profile: actual,
       manifestSha256,
       files,
       preparedAt: new Date().toISOString(),
@@ -333,7 +356,7 @@ export function dashboard(reports = reportsPath) {
           break;
         }
         case 'verify':
-          await command('pnpm', ['test:artifact']);
+          await command('pnpm', ['test:artifact'], artifactEnvironment((await artifact()).profile));
           break;
         case 'tests':
           await command('pnpm', ['test:unit', '--maxWorkers=2']);
@@ -363,19 +386,35 @@ export function dashboard(reports = reportsPath) {
           check.detail = await snapshot(await status());
           break;
         case 'staging':
+        case 'fallback':
         case 'build': {
           if ((await status()).dirty) {
             check.detail = 'Commit or isolate local changes before staging.';
             throw Error();
           }
-          const env = packageEnvironment(check.id);
+          let env;
+          try {
+            env = packageEnvironment(check.id);
+          } catch (error) {
+            check.detail = error.message;
+            throw error;
+          }
           const verification = checks.find((c) => c.id === 'verify');
           Object.assign(verification, { status: 'unknown', at: null });
           const build = check.id === 'staging' ? 'build' : 'build:release';
           for (const task of [build, 'test:metadata', 'test:independence'])
             await command('pnpm', [task], env);
           await command(process.execPath, ['scripts/test-hostinger.mjs'], env);
-          await command(process.execPath, ['scripts/package-hostinger.mjs'], env);
+          const output = await command(process.execPath, ['scripts/package-hostinger.mjs'], env);
+          const kind = check.id === 'staging' ? 'staging' : 'hostinger';
+          const id = basename(output.split('\n').at(-1));
+          const result = await releaseJob('verify-package', kind + '/' + id, reports);
+          if (
+            result.profile.PUBLIC_TELEMETRY_MODE !== env.PUBLIC_TELEMETRY_MODE ||
+            result.manifestSha256 !== (await artifact()).manifest
+          )
+            throw Error('Build mismatch');
+          check.detail = JSON.stringify(result, null, 2);
           break;
         }
       }

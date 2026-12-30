@@ -1,6 +1,16 @@
 import { finderCopy as copy } from '../data/finder-prompts';
-import { nextPrompt, recommend, type Answer, type FinderItem } from '../lib/templates/finder';
+import { familyLabels, difficultyLabels } from '../data/template-taxonomy';
+import {
+  answerLabel,
+  nextPrompt,
+  recommend,
+  type Answer,
+  type FinderItem,
+} from '../lib/templates/finder';
 import '../styles/diagram-finder.css';
+
+const families: Readonly<Record<string, string>> = familyLabels;
+const levels: Readonly<Record<string, string>> = difficultyLabels;
 
 interface FinderActions {
   close: () => void;
@@ -32,22 +42,29 @@ function picture(item: FinderItem) {
   return img;
 }
 
-function example(item: FinderItem) {
+function example(item: FinderItem, card: HTMLElement, grid: HTMLElement, heading: HTMLElement) {
   const image = picture(item);
-  const preview = button(
-    '',
-    () => {
-      const expanded = preview.getAttribute('aria-expanded') !== 'true';
-      preview.setAttribute('aria-expanded', String(expanded));
-      if (expanded) image.removeAttribute('srcset');
-      else if (item.thumbnail) image.srcset = item.thumbnail + ' 1x';
-      preview.lastElementChild?.replaceChildren(expanded ? copy.shrink : copy.enlarge);
-      preview.closest('article')?.classList.toggle('finder-expanded', expanded);
-    },
-    'finder-preview',
-  );
+  const originalHeading = heading.textContent;
+  const label = element('span', copy.enlarge);
+  const preview = button('', toggle, 'finder-preview');
   preview.setAttribute('aria-expanded', 'false');
-  preview.append(image, element('span', copy.enlarge));
+  preview.append(image, label);
+  function toggle() {
+    const expanded = card.classList.toggle('finder-expanded');
+    for (const sibling of grid.children) {
+      if (sibling instanceof HTMLElement && sibling !== card) sibling.hidden = expanded;
+    }
+    preview.setAttribute('aria-expanded', String(expanded));
+    heading.textContent = expanded ? copy.preview : originalHeading;
+    if (expanded) heading.removeAttribute('aria-describedby');
+    else heading.setAttribute('aria-describedby', 'finder-result-count');
+    if (expanded) image.removeAttribute('srcset');
+    else if (item.thumbnail) image.srcset = item.thumbnail + ' 1x';
+    label.textContent = expanded ? copy.shrink : copy.enlarge;
+    // Keep the same button mounted so keyboard focus survives both layouts.
+    preview.focus({ preventScroll: true });
+    card.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+  }
   return preview;
 }
 
@@ -59,6 +76,14 @@ export function mountFinder(
   const panel = element('section');
   panel.className = 'diagram-finder';
   panel.setAttribute('aria-label', copy.title);
+  panel.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || event.defaultPrevented) return;
+    const expanded = panel.querySelector<HTMLButtonElement>('.finder-expanded .finder-preview');
+    if (expanded) {
+      event.preventDefault();
+      expanded.click();
+    }
+  });
   root.replaceChildren(panel);
   const answers: Answer[] = [];
   let finished = false;
@@ -72,7 +97,26 @@ export function mountFinder(
     const nav = element('div');
     nav.className = 'finder-actions';
     const body = element('div');
-    panel.replaceChildren(header, body);
+    panel.replaceChildren(header);
+    if (answers.length) {
+      const trail = element('div');
+      trail.className = 'finder-answers';
+      trail.setAttribute('role', 'group');
+      trail.setAttribute('aria-label', copy.answers);
+      answers.forEach((answer, index) => {
+        const label = answerLabel(answer, answers) ?? copy.skipped;
+        const edit = button(label, () => {
+          answers.length = index;
+          finished = false;
+          pair = undefined;
+          render();
+        });
+        edit.setAttribute('aria-label', copy.edit(index + 1, label));
+        trail.append(edit);
+      });
+      panel.append(trail);
+    }
+    panel.append(body);
     if (pair) {
       nav.append(
         button(copy.all, () => {
@@ -129,18 +173,29 @@ export function mountFinder(
       body.append(options, footer);
     } else {
       const { best, results } = recommend(items, answers);
-      heading.textContent = results.length ? (best ? copy.best : copy.startingPoints) : copy.none;
+      heading.textContent = pair
+        ? copy.comparison
+        : results.length
+          ? best
+            ? copy.best
+            : copy.startingPoints
+          : copy.none;
       body.className = 'finder-results';
       results.forEach(({ item, reason }, index) => {
         if (pair && index > 0 && pair !== item) return;
         const card = element('article');
+        card.setAttribute('aria-label', item.name);
         const title = element('h3', item.name);
-        const meta = element('small', `${item.difficulty} · ${item.maturity} ${copy.syntax}`);
+        const family = element('small', families[item.familyId] ?? item.familyId);
+        const meta = element(
+          'small',
+          `${levels[item.difficulty] ?? item.difficulty} · ${item.maturity} ${copy.syntax}`,
+        );
+        meta.className = 'finder-meta';
         const row = element('div');
         row.className = 'finder-actions';
-        if (item.guided)
-          row.append(button(copy.guided, () => actions.open(item.slug, true), 'finder-primary'));
-        row.append(button(copy.open, () => actions.open(item.slug, false)));
+        row.append(button(copy.open, () => actions.open(item.slug, false), 'finder-primary'));
+        if (item.guided) row.append(button(copy.guided, () => actions.open(item.slug, true)));
         if (index > 0 && !pair && results.length > 2) {
           row.append(
             button(copy.compare, () => {
@@ -149,12 +204,27 @@ export function mountFinder(
             }),
           );
         }
-        if (index > 0 && best) card.append(element('small', copy.more));
-        card.append(title, meta, example(item), element('strong', item.question));
+        if (best) {
+          family.prepend((index ? copy.more : copy.best) + ' · ');
+          if (!index) card.className = 'finder-best';
+        }
+        card.append(
+          family,
+          title,
+          meta,
+          example(item, card, body, heading),
+          row,
+          element('strong', item.question),
+        );
         if (reason) card.append(element('p', copy.reason + ': ' + reason));
-        card.append(element('p', item.tradeoff), row);
+        card.append(element('p', item.tradeoff));
         body.append(card);
       });
+      const count = element('small', copy.count(body.childElementCount));
+      count.id = 'finder-result-count';
+      heading.setAttribute('aria-describedby', count.id);
+      heading.after(count);
+      header.classList.add('finder-result-header');
     }
     heading.focus();
   }
