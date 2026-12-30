@@ -2,7 +2,7 @@
 
 ## Current decision · December 29, 2026
 
-**V3 feature freeze.** Release candidate `3.0.0-rc.1` is local. Neither Hostinger pair has received this candidate. Keep advertising off. Do not promote without private acceptance and a separate production decision.
+**V3 feature freeze.** Release candidate `3.0.0-rc.1` is on the protected Hostinger test pair. Production and the hosted dashboard are unchanged. Keep advertising off. Do not promote without private acceptance and a separate production decision.
 
 ### Release candidate 1
 
@@ -14,7 +14,7 @@ Four clean checkouts of `c0a6d0b231edaf0d1360334eeaf8c1f0fd91025f` used Node 24.
 | Production, opt-in counts, homepage verification only |   426 | `6831d1272cef0a261ee0702da40518025d1472943e2e408b91c2cd5a673fea5c` | `066c4397e9dfd12cb13fafb9b65db1bba209ed100b48d1cb5471c65677c032cb` |
 | Static fallback, no counts or verification tag        |   407 | `11e3d954981d9d2aebe218e959e5a31e7fc000c247f4eb19cd3f54616592f3a3` | `7d5aede20b1bee771646686dc9d1d1280eea6315dcdf35fa53b2e63fa47e3b78` |
 
-The operator dashboard built the production pair and verified the artifact. The private evidence export recorded the same manifest. All three archives passed verification after copying. The operator jobs staged the production update and the previously recorded rollback pair separately. The static fallback passed Apache HTTP and HTTPS checks, rendering, reload, SVG and PNG export and opening a legacy share in a fresh browser. No upload took place.
+The operator dashboard built the production pair and verified the artifact. The private evidence export recorded the same manifest. All three archives passed verification after copying. The operator jobs staged the production update and the previously recorded rollback pair separately. The static fallback passed Apache HTTP and HTTPS checks, rendering, reload, SVG and PNG export and opening a legacy share in a fresh browser. Only the private pair was deployed.
 
 Private transfer archives in `reports/staging/transfer-c0a6d0b.bsJZav0h/` exclude only each root `.htaccess`. All 236 content and 169 editor files matched the package inventory, including the four nested access files. The two packaged root rules matched the previous private package byte for byte. Verify the provider authentication rules separately. Never upload the ZIP files into the web roots.
 
@@ -33,7 +33,18 @@ Focused desktop checks passed on the same manifest: Chromium 8, Firefox 7, WebKi
 
 Desktop Lighthouse failed the initial 15-sample run on homepage performance (44, 100, 70; median 70 against 98). The SBOM and fallback jobs overlapped this run. Median performance was 100 on the catalogue, Gantt recipe, release dependencies guide and editor. All 15 samples scored 100 for accessibility, best practices and SEO. A homepage-only repeat after those jobs finished passed the same assertions: 100 on all four categories in all three samples, median LCP 250 ms, zero CLS. This does not establish a cause or replace a clean full run. Both sets of local reports are in `reports/v3-review/` under `lighthouse-f4c88f30d97c652f-initial/` and `lighthouse-f4c88f30d97c652f-home-repeat/`.
 
-Remaining: finish the full release browser and performance checks, review the SBOM, and complete the manual checks in the [release checklist](RELEASE_CHECKLIST.md). Hostinger MCP was unavailable for this run. Verify access controls, the signed-in console, the counts endpoints and the private site before recording any live result. The hosted console and local operator dashboard remain separate. Do not replace hosted evidence with a report that lacks deployment receipts.
+The subsequent full desktop repeat passed the configured median assertions across 15 samples. Each route scored 100 in all four median categories. Individual performance misses: homepage 27 and catalogue 94. Median LCP in ms: home 316, catalogue 450, Gantt 279, guide 314, editor 388. Archive: `reports/v3-review/lighthouse-f4c88f30d97c652f-desktop-repeat/`. The 330-file manifest passed again. These are local measurements, not live field data.
+
+### Private deployment · 2026-12-30 05:55 UTC
+
+Hostinger MCP deployed the private inventory above to [test.openmermaid.org](https://test.openmermaid.org/) and [app-test.openmermaid.org](https://app-test.openmermaid.org/editor/). Roll back both together to `ae4e616c270d3dd889f53d31a847dd3af143fc46ae67c04ed8553e16325fe2e6` using the [runbook](HOSTINGER.md#rollback). No production, DNS, SSH, dashboard or authentication changes.
+
+- Host inventories in package order: content 237 files, SHA-256 `da9f7c30b994c222e379acb1293fb3404dfc8cb77534d75cad31f835745b8602`; editor 170 files, SHA-256 `586f704df76a07c00e9ca0d87a52738b4d8256f2a1bf4be2de686c7453828ddd`. Both local pairs passed digest checks. These are package hashes, not remote filesystem hashes.
+- Added 23 editor and 7 content assets without overwriting files. All new asset text matched on readback ignoring terminal whitespace, including CodeMirror in sections. Both generations of asset sizes matched. Replaced editor, performance and catalogue HTML using the previous complete text as the match condition. Editor and performance text matched. Catalogue readback was limited: prefix, ending and 162,699-byte size matched.
+- Both root access files retained provider protection and package rules. All 400 old file URLs challenged before transfer. All 401 candidate file URLs challenged after the update and again after clearing only the test caches. These HTTPS checks excluded access files. The editor root redirected to the protected editor. The purchase approval redirect retained its template ID.
+- Anonymous requests to the seven protected console paths returned 401 with Basic authentication, no-store and noindex. The public home and editor returned 200; cross-origin route checks returned the expected 404s. Both counts feeds returned identical data for catalogue `11.16.0-v3`. No usage events were sent. The console evidence dated 2026-12-29 07:02 UTC still references the production receipt for `c7287fd`. Its counts reader matches that release. Keep the V3 reader for `11.16.1-v6` paired with the future public catalogue change. Refresh the console's device column and evidence at that time.
+
+Remaining: signed-in private testing and dashboard refresh by the owner, full release browser and remaining performance checks, SBOM review and manual [release checklist](RELEASE_CHECKLIST.md). Anonymous checks and provider file reads do not verify signed-in behavior.
 
 ### Last recorded private deployment before candidate 1
 
