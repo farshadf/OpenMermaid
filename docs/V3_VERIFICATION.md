@@ -1,8 +1,13 @@
 # V3 verification record
 
-## Current decision · December 29, 2026
+## Production · December 30, 2026 (Pacific)
 
-**V3 feature freeze.** Release candidate `3.0.0-rc.1` is on the protected Hostinger test pair. Production and the hosted dashboard are unchanged. Keep advertising off. Do not promote without private acceptance and a separate production decision.
+The owner accepted private testing and authorized publication. Hostinger MCP deployed the production profile of `3.0.0-rc.1` from `c0a6d0b` to [Open Mermaid](https://openmermaid.org/) and the [editor](https://app.openmermaid.org/editor/). The local production receipt records verification at 2026-12-31 06:12:11 UTC. Advertising remains off. The homepage retains the ownership tag and usage reporting requires opt-in.
+
+- The production inventory in the table below contains 246 content and 180 editor files. Before deployment, 242 public files matched the previous package by SHA-256. The six access files and two handlers matched by provider text readback. The transition added 248 assets and 18 pages, replaced 70 files against their prior text, and retained previous assets. No DNS, SSH, access rule or private site changes.
+- All 418 public file bodies matched the new inventory by SHA-256 over HTTPS. The six access files and two PHP handlers matched by text readback. Both count feeds agreed on `11.16.1-v6`. Checks covered the template redirect, origin separation, 404 responses, robots policies, sitemap and machine index. Chromium exercised a Gantt launch, editing, reload, rendering, SVG and PNG export, fresh-context share via the prior editor route, and guided search and customization. No unexpected network requests or page errors were observed in that run.
+- Updated the [protected console](https://ops.openmermaid.org/) counts reader, device column and release evidence. Provider readback matched. Seven protected paths required authentication before and after; restricted files returned 403. Production dependency audit: zero reported vulnerabilities. The 74 Lighthouse samples include historical and local measurements, not 74 live tests of this release. The signed-in dashboard refresh, broader browser and performance matrices, SBOM review and manual [checklist](RELEASE_CHECKLIST.md) are not certified by this deployment.
+- [Rollback](HOSTINGER.md#rollback): restore both hosts from `reports/hostinger/7668359839319dc54caa92fc6a9dd10db8076cc1cde812ed4949d756cbae7be0`, keep hashed assets, restore the previous catalogue reader and refresh dashboard evidence. Preserve the usage database and browser storage.
 
 ### Release candidate 1
 
@@ -14,7 +19,7 @@ Four clean checkouts of `c0a6d0b231edaf0d1360334eeaf8c1f0fd91025f` used Node 24.
 | Production, opt-in counts, homepage verification only |   426 | `6831d1272cef0a261ee0702da40518025d1472943e2e408b91c2cd5a673fea5c` | `066c4397e9dfd12cb13fafb9b65db1bba209ed100b48d1cb5471c65677c032cb` |
 | Static fallback, no counts or verification tag        |   407 | `11e3d954981d9d2aebe218e959e5a31e7fc000c247f4eb19cd3f54616592f3a3` | `7d5aede20b1bee771646686dc9d1d1280eea6315dcdf35fa53b2e63fa47e3b78` |
 
-The operator dashboard built the production pair and verified the artifact. The private evidence export recorded the same manifest. All three archives passed verification after copying. The operator jobs staged the production update and the previously recorded rollback pair separately. The static fallback passed Apache HTTP and HTTPS checks, rendering, reload, SVG and PNG export and opening a legacy share in a fresh browser. Only the private pair was deployed.
+The operator dashboard built the production pair and verified the artifact. The private evidence export recorded the same manifest. All three archives passed verification after copying. The operator jobs staged the production update and the previously recorded rollback pair separately. The static fallback passed Apache HTTP and HTTPS checks, rendering, reload, SVG and PNG export and opening a legacy share in a fresh browser. The fallback was not deployed.
 
 Private transfer archives in `reports/staging/transfer-c0a6d0b.bsJZav0h/` exclude only each root `.htaccess`. All 236 content and 169 editor files matched the package inventory, including the four nested access files. The two packaged root rules matched the previous private package byte for byte. Verify the provider authentication rules separately. Never upload the ZIP files into the web roots.
 
@@ -44,7 +49,7 @@ Hostinger MCP deployed the private inventory above to [test.openmermaid.org](htt
 - Both root access files retained provider protection and package rules. All 400 old file URLs challenged before transfer. All 401 candidate file URLs challenged after the update and again after clearing only the test caches. These HTTPS checks excluded access files. The editor root redirected to the protected editor. The purchase approval redirect retained its template ID.
 - Anonymous requests to the seven protected console paths returned 401 with Basic authentication, no-store and noindex. The public home and editor returned 200; cross-origin route checks returned the expected 404s. Both counts feeds returned identical data for catalogue `11.16.0-v3`. No usage events were sent. The console evidence dated 2026-12-29 07:02 UTC still references the production receipt for `c7287fd`. Its counts reader matches that release. Keep the V3 reader for `11.16.1-v6` paired with the future public catalogue change. Refresh the console's device column and evidence at that time.
 
-Remaining: signed-in private testing and dashboard refresh by the owner, full release browser and remaining performance checks, SBOM review and manual [release checklist](RELEASE_CHECKLIST.md). Anonymous checks and provider file reads do not verify signed-in behavior.
+This private checkpoint preceded owner acceptance and the production deployment above. Anonymous checks and provider file reads do not verify signed-in behavior.
 
 ### Last recorded private deployment before candidate 1
 
