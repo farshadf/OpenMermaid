@@ -76,6 +76,8 @@ The [operator dashboard](OPERATIONS.md) is independent of both packages. Keep th
 
 ### Rehearse an update and rollback
 
+The [seller record](../ops/hostinger/ads.txt) is a public-only addition to the deployed V3 inventory. The aggregate production packager now includes it when the ownership ID matches. Preserve it across older rollbacks and static fallback restores unless separately instructed to withdraw it. Verify plain-text HTTP 200 on the apex and 404 on the editor. This is independent of serving ads.
+
 1. Build the candidate with the production profile above or the [private testing profile](#local-qualification). Keep the same environment for the test. Never mix profiles or change the hostnames of an archived package.
 2. Choose a previous inventory from a verified deployment receipt. Do not infer the deployed version from file dates.
 3. Copy the complete archive into `reports/hostinger/<inventory-sha256>/` for production or `reports/staging/<inventory-sha256>/` for private testing. Include `package.json`, both host directories, and their hidden rules. Do not copy credentials or the private database.

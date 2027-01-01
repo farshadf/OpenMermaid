@@ -22,6 +22,14 @@ For a production update, set `PUBLIC_ADSENSE_VERIFICATION` to the approved publi
 
 ## Protected console: ops.openmermaid.org
 
+### Scheduled monitoring
+
+Hostinger runs one PHP CLI job at minutes 08, 23, 38 and 53 of every hour. The command runs the protected site's `public_html/health.php --monitor` by absolute path. No HTTP token, email, webhook or browser session is needed. Check existing jobs before any change. Verify the last output in hPanel and timestamp on **Overview**. Refresh before investigating a missing or overdue result (35 minutes).
+
+The job checks TLS, headers, routing, eight placement samples, matching recent counts feeds and the approved public seller line. It stores 288 samples and the last 100 incident transitions under a lock with atomic replacement in `.openmermaid-monitor.json` **above the ops web root**. Alerts are dashboard-only. This cannot notify anyone while the host itself is down. Browser history and the optional five-minute refresh are separate.
+
+The optional sibling file `.openmermaid-expectation` defaults to absent (expect off). It accepts `off`, `emergency`, or the reviewed 64-character lowercase release digest. This is a monitoring expectation, not a serving switch. For unexpected ads follow [the shutdown procedure](HOSTINGER_STRIPES.md#emergency-stop-and-rollback); do not silence alerts by changing the expected digest.
+
 ### Advertising readiness
 
 Open **Advertising** for the launch checklist. Account and consent fields start with the owner's reported review state, not a Google API response. Record changes in the current browser only. Reset discards edits for that candidate. A different candidate starts a separate checklist. No control publishes messages, changes the server permit or activates advertising.

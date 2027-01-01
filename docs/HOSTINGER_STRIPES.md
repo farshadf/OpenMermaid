@@ -27,6 +27,8 @@ It tests all approved routes, changed bytes, nonce rotation, protected paths, GP
 consent changes, width, in-page shutdown and restoring static HTML. It cannot validate live
 Google callbacks, cookie behavior, real fill or LiteSpeed compatibility.
 
+The verifier also compares 36 fresh Chromium loads against the same public package with its permit absent. It writes `baseline.json` beside the review, bound by digest to the final verification receipt. A failed or interrupted run invalidates the receipt. See [V3.1 readiness](V3_1_READINESS.md) for remaining hosted checks.
+
 ## Behavior and review gates
 
 - Exact clean GET/HEAD requests on openmermaid.org only. No query, editor, index, tool or

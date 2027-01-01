@@ -5,7 +5,7 @@ Review materials only. Do not upload this directory to any website. The active r
 ## Account handoff
 
 1. In AdSense → Ads → By ad unit → Display, create **Open Mermaid · Content stripe · v1**, horizontal preview, responsive. Keep Auto ads off. Record only the numeric data-ad-slot; no credentials. One unit covers both detail types. Confirm the publisher ID against the account.
-2. Compare ads.txt.draft with the exact seller record supplied by Google. DIRECT describes the account relationship, not a direct advertising campaign. Only publish a reviewed matching record at the public root in a separately approved release. Never publish it on app or ops.
+2. The owner-confirmed [seller record](../ops/hostinger/ads.txt) is published at https://openmermaid.org/ads.txt. DIRECT describes the account relationship, not a direct advertising campaign. Compare the draft against the live file and AdSense. Never publish it on app or ops. HTTP success does not prove Google accepted the record.
 3. Inventory lists the approved public paths. The stripe follows the first guide section or precedes template common errors. Reserve 728×90, 468×60 or 320×100 by available width. Below 320 available pixels do not request a unit. No refresh, auto placement, overlay, editor or catalogue ad. The fragment is intentionally inert. Use the supported provider code after approval, not a self-authored creative.
 4. Import monthly aggregate rows into the protected Advertising tab using adsense-report.csv columns. Use YYYY-MM, one currency, integer counts and decimal earnings. Do not paste visitor records. Compare impressions, clicks, CTR, page RPM and earnings against AdSense, not template-use counts. A missing report is not zero revenue.
 
