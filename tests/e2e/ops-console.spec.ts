@@ -8,6 +8,7 @@ test('isolated operations console: navigation, failures, reports and narrow layo
   const unknown: string[] = [];
   let offline = false;
   let candidate = true;
+  let mode: 'leak' | 'active' | 'off' | 'emergency' | 'late' = 'leak';
   page.on('pageerror', (error) => unknown.push(error.message));
   await page.route('**/*', async (route) => {
     const request = route.request();
@@ -20,12 +21,26 @@ test('isolated operations console: navigation, failures, reports and narrow layo
     if (path === '/health.php') {
       expect(request.headers()['x-openmermaid-ops']).toBe('health');
       if (offline) return route.fulfill({ status: 503 });
+      const clean = { ownership: false, loader: false, stripes: 0 };
+      const detail =
+        mode === 'active'
+          ? { ownership: false, loader: true, stripes: 1, release: 'a'.repeat(64), choices: true }
+          : clean;
       return route.fulfill({
         json: {
           checkedAt: new Date().toISOString(),
+          expected: mode === 'active' ? 'a'.repeat(64) : mode === 'emergency' ? 'emergency' : 'off',
+          monitor: {
+            at: new Date(Date.now() - (mode === 'late' ? 3600000 : 0)).toISOString(),
+            alerts: [],
+            history: [{ ok: true }],
+            incidents: [],
+          },
           adPages: {
             home: { ownership: true, loader: false, stripes: 0 },
-            editor: { ownership: false, loader: true, stripes: 0 },
+            editor: { ownership: false, loader: mode === 'leak', stripes: 0 },
+            guide: detail,
+            template: detail,
           },
           ok: true,
           alerts: [],
@@ -57,7 +72,7 @@ test('isolated operations console: navigation, failures, reports and narrow layo
                 policy: '2026-12-28',
                 at: new Date().toISOString(),
                 routes: 44,
-                scenarios: 14,
+                scenarios: 19,
               }
             : null,
           lighthouse: [
@@ -71,7 +86,10 @@ test('isolated operations console: navigation, failures, reports and narrow layo
             { route: '/templates/', source: 'local', at: '2026-12-28T00:00:00Z', performance: 98 },
           ],
           crux: [],
-          registry: {},
+          generatedAt: new Date().toISOString(),
+          advertising:
+            mode === 'off' ? { passed: true, at: new Date().toISOString(), rows: [] } : null,
+          registry: { audit: { high: 0, critical: 0 } },
           images: [],
           releases: [],
           alerts: [],
@@ -118,6 +136,19 @@ test('isolated operations console: navigation, failures, reports and narrow layo
   await page.reload();
   await expect(approval).toHaveValue('Ready');
   await expect(page.locator('#advertising')).toContainText('Activation blocked');
+  for (const [value, label] of [
+    ['active', 'Active ·'],
+    ['late', 'Degraded ·'],
+    ['emergency', 'Emergency stop ·'],
+    ['off', 'Disabled ·'],
+  ] as const) {
+    mode = value;
+    await page.getByRole('button', { name: 'Refresh checks' }).click();
+    await expect(page.locator('#advertising')).toContainText(label);
+  }
+  for (const input of await page.locator('#advertising .insight-grid select').all())
+    await input.selectOption({ index: 1 });
+  await expect(page.locator('#advertising')).toContainText('Ready for review ·');
   candidate = false;
   await page.locator('#refresh').click();
   await expect(approval).toBeDisabled();

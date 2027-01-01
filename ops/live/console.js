@@ -54,7 +54,53 @@ try {
 let evidence,
   latest,
   problem = '';
+const scheduled = card('Scheduled monitoring');
+byId('summary').after(scheduled);
+function recent(at, minutes) {
+  const age = Date.now() - Date.parse(at);
+  return age >= -60000 && age < minutes * 60000;
+}
+function scheduledOK() {
+  const m = latest?.monitor;
+  return recent(m?.at, 35) && m.alerts?.length === 0 && m.history?.at(-1)?.ok === true;
+}
+function showScheduled() {
+  const m = latest?.monitor;
+  const samples = m?.history ?? [];
+  scheduled.replaceChildren(
+    el('h2', 'Scheduled monitoring · every 15 minutes'),
+    el(
+      'p',
+      !m?.at
+        ? 'Awaiting first scheduled result'
+        : !recent(m.at, 35)
+          ? 'Monitor overdue · check Hostinger cron'
+          : scheduledOK()
+            ? 'Healthy'
+            : 'Incident detected',
+      scheduledOK() ? 'good' : 'warn',
+    ),
+    el(
+      'p',
+      'Last run: ' +
+        date(m?.at) +
+        ' · ' +
+        samples.length +
+        ' samples · ' +
+        samples.filter((x) => !x.ok).length +
+        ' failed. Dashboard alerts only.',
+    ),
+    table(
+      ['Time', 'Incident', 'State'],
+      (m?.incidents ?? [])
+        .slice(-10)
+        .reverse()
+        .map((x) => [date(x.at), x.message, x.state]),
+    ),
+  );
+}
 function showOverview() {
+  showScheduled();
   const checks = latest?.checks ?? [];
   const rates = history.length ? pct(history.filter((r) => r.ok).length / history.length) : '—';
   const expiries = checks.map((r) => Date.parse(r.expiresAt)).filter(Number.isFinite);
@@ -105,7 +151,13 @@ function showOverview() {
         .map((r) => [date(r.at), r.ok ? 'Passed' : 'Failed']),
     ),
   );
-  const alerts = [problem, ...(latest?.alerts ?? []), ...(evidence?.alerts ?? [])].filter(Boolean);
+  const alerts = [
+    problem,
+    ...(!scheduledOK() ? ['Check scheduled monitoring.'] : []),
+    ...(latest?.monitor?.alerts ?? []),
+    ...(latest?.alerts ?? []),
+    ...(evidence?.alerts ?? []),
+  ].filter(Boolean);
   byId('alerts').replaceChildren(
     ...(alerts.length
       ? alerts.map((a) => el('p', a, 'warn'))
@@ -136,6 +188,7 @@ byId('clear').onclick = () => {
 const adLab = card('Stripe performance', 'Waiting for evidence…');
 const adHealth = card('Advertising checks', 'Waiting for live checks…');
 const decision = el('h3'),
+  mode = el('p'),
   checks = el('div'),
   rehearsal = el('p'),
   saved = el('output');
@@ -177,6 +230,7 @@ stopInfo.append(
 );
 const readiness = card(
   'Advertising readiness',
+  mode,
   decision,
   rehearsal,
   checks,
@@ -194,17 +248,33 @@ function summarize() {
   const current = age >= -60000 && age < 600000;
   const clean =
     current &&
-    pages.every((p, i) => p?.ownership === (i === 0) && p.loader === false && p.stripes === 0);
-  const unexpected = pages.some((p) => p?.loader || p?.stripes > 0);
+    pages.every(
+      (p, i) => p?.ownership === (i === 0) && p.loader === false && p.stripes === 0 && !p.release,
+    );
+  const unexpected = pages.some((p) => p?.loader || p?.stripes > 0 || p?.release);
+  const expected = latest?.expected ?? 'off';
+  const active =
+    current &&
+    proof?.release === expected &&
+    /^[a-f0-9]{64}$/.test(expected) &&
+    pages.every(
+      (p, i) =>
+        p &&
+        p.ownership === (i === 0) &&
+        ([1, 2].includes(i)
+          ? p.release === expected && p.choices && p.loader && p.stripes === 1
+          : !p.loader && !p.stripes && !p.release),
+    );
   const fresh = (at) => Date.now() >= Date.parse(at) && Date.now() - Date.parse(at) < 7 * 86400000;
   const gates = [
     [
       'Origin health · last 10 minutes',
       current && latest?.ok === true && latest.checks.every((c) => c.ok === true),
     ],
-    ['Ownership and ad-free page samples', clean],
+    ['Scheduled monitor · last 35 minutes', scheduledOK()],
+    ['Ownership and placement samples', active || (clean && expected === 'off')],
     ['Local shutdown and rollback · last 7 days', !!proof && fresh(proof.at)],
-    ['Matched lab performance', labPassed],
+    ['Matched lab performance', labPassed && fresh(evidence?.advertising?.at)],
     [
       'Security and release evidence',
       !!proof &&
@@ -217,18 +287,45 @@ function summarize() {
   ];
   const remaining =
     inputs.filter((s) => s.selectedIndex !== 1).length + gates.filter(([, ok]) => !ok).length;
+  const emergency = expected === 'emergency' || (unexpected && !active);
+  const degraded =
+    !current || !scheduledOK() || !latest?.ok || (!active && (!clean || expected !== 'off'));
+  const state = emergency
+    ? 'Emergency stop'
+    : degraded
+      ? 'Degraded'
+      : active
+        ? 'Active'
+        : remaining
+          ? 'Disabled'
+          : 'Ready for review';
+  mode.textContent =
+    state +
+    ' · ' +
+    (emergency
+      ? clean
+        ? 'Samples clear. Confirm shutdown in Hostinger.'
+        : 'Check the emergency procedure now.'
+      : active
+        ? 'Matching page markup, not proof of fill or consent.'
+        : 'No activation controls here.');
+  mode.className = emergency || degraded ? 'warn' : 'good';
   decision.className = remaining ? 'warn' : 'good';
-  decision.textContent = remaining
-    ? 'Activation blocked · ' + remaining + ' checks outstanding'
-    : 'Ready for owner review · no activation authorized';
+  decision.textContent = active
+    ? 'Active placement · review consent and delivery in AdSense'
+    : remaining
+      ? 'Activation blocked · ' + remaining + ' checks outstanding'
+      : 'Ready for owner review · no activation authorized';
   checks.replaceChildren(
     el(
       'p',
-      unexpected
-        ? 'Unexpected ad markup detected. Review shutdown procedure.'
-        : clean
-          ? 'No ads detected in four samples. Live switch state unverified.'
-          : 'Ad-free state not confirmed. Live switch state unverified.',
+      active
+        ? 'Observed the expected release on both detail pages.'
+        : unexpected
+          ? 'Unexpected ad markup detected. Review shutdown procedure.'
+          : clean
+            ? 'No ads detected in four samples. Live switch state unverified.'
+            : 'Ad-free state not confirmed. Live switch state unverified.',
       clean ? 'good' : 'warn',
     ),
     table(
@@ -310,12 +407,26 @@ reset.onclick = () => {
   bindReadiness(evidence);
 };
 bindReadiness(null);
-setInterval(summarize, 60000);
+setInterval(() => {
+  summarize();
+  showOverview();
+  if (latest && (!recent(latest.checkedAt, 10) || !scheduledOK()))
+    byId('notice').textContent = 'Review alerts · refresh checks for the latest status';
+}, 60000);
 function showAdHealth() {
   const rows = ['home', 'guide', 'template', 'editor'].map((name) => {
     const p = latest?.adPages?.[name];
     if (!p) return [name, '—', '—', '—', 'Unavailable'];
-    const ok = p.ownership === (name === 'home') && !p.loader && p.stripes === 0;
+    const enabled = ['guide', 'template'].includes(name) && /^[a-f0-9]{64}$/.test(latest.expected);
+    const ok =
+      p.ownership === (name === 'home') &&
+      (enabled
+        ? p.loader &&
+          p.stripes === 1 &&
+          p.choices &&
+          p.release === latest.expected &&
+          proof?.release === p.release
+        : !p.loader && p.stripes === 0 && !p.release);
     return [
       name,
       p.ownership ? 'Present' : 'Absent',
@@ -325,15 +436,15 @@ function showAdHealth() {
     ];
   });
   adHealth.replaceChildren(
-    el('h2', 'Advertising checks · verification only'),
+    el('h2', 'Placement health'),
     el(
       'p',
-      'Live HTML samples, not Google approval or delivery data. No ad loader or placement is expected before activation.',
+      'Live HTML checks. Consent and regional opt-outs require independent testing. Delivery and earnings come from the imported AdSense report.',
     ),
     table(['Sample', 'Ownership', 'Loader', 'Stripes', 'Status'], rows),
   );
-  if (rows.some((r) => r[4] === 'Investigate'))
-    problem += ' Unexpected advertising markup. Check Advertising.';
+  if (rows.some((r) => r[4] !== 'Expected'))
+    problem += ' Placement checks need review. Check Advertising.';
 }
 function showEvidence(e) {
   const lab = e.advertising;
@@ -540,7 +651,9 @@ async function refresh() {
       ? 'Hostinger origin checks · ' +
         date(latest.checkedAt) +
         ' · ' +
-        (latest.ok && !problem ? 'All passed' : 'Review alerts')
+        (latest.ok && scheduledOK() && !problem && !evidence?.alerts?.length
+          ? 'All passed'
+          : 'Review alerts')
       : 'Live checks unavailable';
     byId('error').textContent = problem;
   } catch {

@@ -312,10 +312,11 @@ export async function releasesFrom(reports, alerts) {
   return [...deployed.sort((a, b) => b.at.localeCompare(a.at)), ...packages];
 }
 
-export function adEvidence(raw, manifest) {
+export function adEvidence(raw, manifest, candidate) {
   if (
     !manifest ||
     raw?.control !== manifest ||
+    (candidate !== undefined && raw.candidate !== candidate) ||
     !hash(raw.candidate) ||
     !Number.isFinite(Date.parse(raw.at)) ||
     !Array.isArray(raw.rows) ||
@@ -376,6 +377,11 @@ export async function stripeEvidence(folder, deployment, manifest) {
       'gpc',
       'withdraw',
       'shutdown',
+      'no-fill',
+      'provider-error',
+      'missing-us',
+      'unknown-eu',
+      'late-withdraw',
     ];
     if (
       !manifest ||
@@ -400,7 +406,12 @@ export async function stripeEvidence(folder, deployment, manifest) {
     for (const name of ['stripe.php', 'candidate.htaccess', 'rollback.htaccess']) {
       if (digest(await readFile(join(folder, name))) !== files[name]) return null;
     }
+    const baseline = await readFile(join(folder, 'baseline.json'));
+    if (proof.baselineDigest !== digest(baseline)) return null;
+    const advertising = adEvidence(JSON.parse(baseline), manifest, release);
+    if (!advertising || Date.parse(advertising.at) > Date.parse(proof.at)) return null;
     return {
+      advertising,
       release,
       at: iso(proof.at),
       revision: proof.revision,
@@ -433,12 +444,16 @@ export async function collectEvidence(registryEnabled = false) {
     alerts.push('Local build missing or failed manifest verification.');
   }
   const releases = await releasesFrom(reports, alerts);
-  const stripe = process.env.OPS_STRIPE_REVIEW
+  const review = process.env.OPS_STRIPE_REVIEW
     ? await stripeEvidence(process.env.OPS_STRIPE_REVIEW, releases[0], manifest)
     : null;
+  const { advertising: matched, ...candidate } = review ?? {};
+  const stripe = review ? candidate : null;
   if (process.env.OPS_STRIPE_REVIEW && !stripe)
     alerts.push('Stripe rehearsal is missing or not bound to the latest deployed package.');
-  const advertising = adEvidence(await json(join(reports, 'ad-review', 'baseline.json')), manifest);
+  const advertising = process.env.OPS_STRIPE_REVIEW
+    ? (matched ?? null)
+    : adEvidence(await json(join(reports, 'ad-review', 'baseline.json')), manifest);
   if (advertising && !advertising.passed) alerts.push('Simulated ad performance exceeded budget.');
   const images = [];
   for (const name of ['static', 'collector']) {

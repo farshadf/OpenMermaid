@@ -126,27 +126,147 @@ function opsHealthProbe(): array
 
 function adPageStatus(string $html): array
 {
+    preg_match('/data-release="([a-f0-9]{64})"/', $html, $release);
     return [
+        'release'=>$release[1] ?? null,
+        'choices'=>str_contains($html,'data-om-choices'),
         'ownership'=>preg_match('/<meta name="google-adsense-account" content="ca-pub-[0-9]{16}"/', $html) === 1,
         'loader'=>str_contains($html,'pagead2.googlesyndication.com/pagead/js/adsbygoogle.js'),
         'stripes'=>substr_count($html,'data-ad-placement="content-stripe"'),
     ];
 }
 
-function adReadiness(): array
+function adReadiness(bool $extended = false): array
 {
     $pages=[];
-    foreach (['home'=>'https://openmermaid.org/', 'guide'=>'https://openmermaid.org/guides/flowcharts/',
+    $urls=['home'=>'https://openmermaid.org/', 'guide'=>'https://openmermaid.org/guides/flowcharts/',
               'template'=>'https://openmermaid.org/templates/flowchart-starter/',
-              'editor'=>'https://app.openmermaid.org/editor/'] as $name=>$url) {
+              'editor'=>'https://app.openmermaid.org/editor/'];
+    if ($extended) $urls += [
+        'catalogue'=>'https://openmermaid.org/templates/',
+        'privacy'=>'https://openmermaid.org/privacy/',
+        'tools'=>'https://openmermaid.org/tools/',
+        'renderer'=>'https://app.openmermaid.org/renderer/',
+    ];
+    foreach ($urls as $name=>$url) {
         $h=curl_init($url);
-        curl_setopt_array($h,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_TIMEOUT_MS=>1400,
+        curl_setopt_array($h,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_TIMEOUT_MS=>$extended ? 5000 : 1800,
             CURLOPT_MAXFILESIZE=>256000,CURLOPT_FOLLOWLOCATION=>false,CURLOPT_PROXY=>'']);
         $html=curl_exec($h);
         $pages[$name]=curl_getinfo($h,CURLINFO_RESPONSE_CODE)===200 && $html && str_contains($html,'</html>')
             ? adPageStatus($html) : null;
     }
     return $pages;
+}
+
+// The expectation is an operator assertion, never an HTTP or serving switch.
+function expectedPlacement(string $folder): string
+{
+    $path=$folder.'/.openmermaid-expectation';
+    if (!file_exists($path)) return 'off';
+    $v=trim((string)@file_get_contents($path,false,null,0,128));
+    return !is_link($path) && filesize($path)<=65 && preg_match('/^(off|emergency|[a-f0-9]{64})$/D',$v)
+        ? $v : 'invalid';
+}
+
+function placementHealth(array $pages, string $expected): array
+{
+    $alerts=[];
+    $active=preg_match('/^[a-f0-9]{64}$/D',$expected)===1;
+    if ($expected==='invalid') $alerts[]='Invalid placement expectation';
+    foreach ($pages as $name=>$p) {
+        if (!$p) { $alerts[]="$name: sample unavailable"; continue; }
+        if ($p['ownership']!==($name==='home')) $alerts[]="$name: ownership mismatch";
+        $eligible=in_array($name,['guide','template'],true);
+        if ($active && $eligible) {
+            if (!$p['loader'] || $p['stripes']!==1 || !$p['choices'] || $p['release']!==$expected)
+                $alerts[]="$name: missing or mismatched placement";
+        } elseif ($p['loader'] || $p['stripes'] || $p['release']) {
+            $alerts[]="$name: unexpected advertising";
+        }
+    }
+    return $alerts;
+}
+
+function scheduledAlerts(array $report, array $pages, string $expected, array $feeds, string $seller): array
+{
+    $issues=array_merge($report['alerts'],placementHealth($pages,$expected));
+    if (count($pages)!==8) $issues[]='Incomplete route scan';
+    if ($seller!=='google.com, pub-5976988274383511, DIRECT, f08c47fec0942fa0')
+        $issues[]='Published seller record missing or changed';
+    $first=json_decode($feeds[0]??'',true,6);
+    if (count($feeds)!==2 || $feeds[0]!==$feeds[1] || ($first['schemaVersion']??null)!==1 ||
+        !is_array($first['counts']??null) || !is_string($first['catalogVersion']??null) ||
+        !is_string($first['generatedAt']??null) ||
+        abs(time()-(int)strtotime($first['generatedAt']))>48*3600)
+        $issues[]='Counts unavailable, stale or inconsistent';
+    return $issues;
+}
+
+function updateIncidents(array $prior, array $alerts, int $now): array
+{
+    $at=gmdate('c',$now);
+    $incidents=$prior['incidents']??[];
+    $history=$prior['history']??[];
+    $previous=$prior['alerts']??[];
+    foreach (array_diff($alerts,$previous) as $message)
+        $incidents[]=['at'=>$at,'message'=>$message,'state'=>'Opened'];
+    foreach (array_diff($previous,$alerts) as $message)
+        $incidents[]=['at'=>$at,'message'=>$message,'state'=>'Resolved'];
+    $history[]=['at'=>$at,'ok'=>!$alerts];
+    return ['at'=>$at,'alerts'=>$alerts,'incidents'=>array_slice($incidents,-100),
+        'history'=>array_slice($history,-288)];
+}
+
+function lastMonitor(string $path): array
+{
+    if (is_link($path) || !is_file($path)) return [];
+    $s=json_decode((string)@file_get_contents($path,false,null,0,131072),true,6);
+    return is_array($s) && isset($s['at'],$s['alerts'],$s['incidents'],$s['history']) ? $s : [];
+}
+
+function fixedProbe(string $url): string
+{
+    $h=curl_init($url);
+    curl_setopt_array($h,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_TIMEOUT_MS=>5000,
+        CURLOPT_MAXFILESIZE=>16384,CURLOPT_FOLLOWLOCATION=>false,CURLOPT_PROXY=>'']);
+    $body=curl_exec($h);
+    return curl_getinfo($h,CURLINFO_RESPONSE_CODE)===200 && is_string($body) && strlen($body)<=16384
+        ? trim($body) : '';
+}
+
+function scheduledProbe(string $folder): bool
+{
+    umask(0077);
+    $path=$folder.'/.openmermaid-monitor.json';
+    $lock=fopen($path.'.lock','c');
+    if (!$lock || !flock($lock,LOCK_EX|LOCK_NB)) throw new RuntimeException('Monitor busy');
+    try {
+        $prior=lastMonitor($path);
+        try {
+            $report=opsHealthProbe();
+            $alerts=scheduledAlerts($report,adReadiness(true),expectedPlacement($folder),[
+                fixedProbe('https://openmermaid.org/api/telemetry/v1/template-counts'),
+                fixedProbe('https://app.openmermaid.org/api/telemetry/v1/template-counts'),
+            ],fixedProbe('https://openmermaid.org/ads.txt'));
+        } catch (Throwable $ignored) {
+            $alerts=['Monitoring runtime unavailable'];
+        }
+        $json=json_encode(updateIncidents($prior,$alerts,time()),JSON_THROW_ON_ERROR);
+        $tmp=tempnam($folder,'.om-monitor-');
+        if (!$tmp || dirname($tmp)!==$folder || file_put_contents($tmp,$json)!==strlen($json) ||
+            !rename($tmp,$path)) throw new RuntimeException('Monitor write failed');
+        return !$alerts;
+    } finally {
+        fclose($lock);
+    }
+}
+
+if (PHP_SAPI==='cli' && realpath($_SERVER['SCRIPT_FILENAME']??'')===__FILE__ &&
+    ($argv[1]??'')==='--monitor') {
+    $healthy=scheduledProbe(dirname(__DIR__));
+    echo $healthy ? "Open Mermaid: healthy\n" : "Open Mermaid: review protected dashboard\n";
+    exit($healthy ? 0 : 1);
 }
 
 if (PHP_SAPI !== 'cli') {
@@ -162,8 +282,11 @@ if (PHP_SAPI !== 'cli') {
     }
     try {
         $report = opsHealthProbe();
+        $report['expected']=expectedPlacement(dirname(__DIR__));
+        $report['monitor']=lastMonitor(dirname(__DIR__).'/.openmermaid-monitor.json');
         try {
             $report['adPages'] = adReadiness();
+            $report['placementAlerts']=placementHealth($report['adPages'],$report['expected']);
         } catch (Throwable $ignored) {
             // A failed page sample is not evidence of a clean page.
         }

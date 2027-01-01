@@ -15,6 +15,8 @@ test('lab report rejects stale bindings and signals excessive shift', () => {
   );
   const report = { control, candidate: 'b'.repeat(64), at: new Date().toISOString(), rows };
   assert.equal(adEvidence(report, control).passed, true);
+  assert.equal(adEvidence(report, control, 'c'.repeat(64)), null);
+  assert.equal(adEvidence(report, control, report.candidate).passed, true);
   assert.equal(adEvidence(report, 'c'.repeat(64)), null);
   rows[0].simulated.shifts = 0.02;
   assert.equal(adEvidence(report, control).passed, false);

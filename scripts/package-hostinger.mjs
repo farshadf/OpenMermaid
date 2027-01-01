@@ -179,6 +179,14 @@ async function split(root, records) {
     rules(editorHost, 'RewriteRule ^$ https://' + editorHost + '/editor/ [R=307,L]'),
   );
   if (aggregate) {
+    // Seller authorization is separate from enabling ad serving. Public origin only.
+    const seller = await config('ads.txt');
+    const verification = process.env.PUBLIC_ADSENSE_VERIFICATION;
+    if (
+      verification &&
+      seller === 'google.com, ' + verification.slice(3) + ', DIRECT, f08c47fec0942fa0\n'
+    )
+      content.set('ads.txt', Buffer.from(seller));
     const catalog = JSON.parse(
       await readFile(join(project, 'services/telemetry/catalog.json'), 'utf8'),
     );

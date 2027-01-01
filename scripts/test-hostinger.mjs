@@ -209,8 +209,13 @@ async function smokeApache(result, files) {
     );
     assert.equal(location(request(app, '/', 307)), 'https://' + app + '/editor/');
     for (const host of [pub, app]) {
-      for (const route of ['/missing/', '/_assets/missing.js', '/ads.txt'])
-        request(host, route, 404);
+      const seller =
+        host === pub &&
+        aggregate &&
+        process.env.PUBLIC_ADSENSE_VERIFICATION === 'ca-pub-5976988274383511';
+      const sellerHeaders = request(host, '/ads.txt', seller ? 200 : 404);
+      if (seller) assert.match(sellerHeaders, /Content-Type: text\/plain/iu);
+      for (const route of ['/missing/', '/_assets/missing.js']) request(host, route, 404);
       request(host, '/api/telemetry/v1/template-uses', aggregate && host === app ? 403 : 404);
       request(host, '/api/telemetry/v1/template-counts', aggregate ? 403 : 404);
       const home = request(host, host === pub ? '/' : '/editor/', 200);

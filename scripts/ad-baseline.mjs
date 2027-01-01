@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { simulatedProviderOrigin } from '../src/lib/advertising/contracts.ts';
+import { limits, observeMetrics, summarizeMetrics } from './ad-metrics.mjs';
 
 const control = process.argv[3] ?? 'dist',
   candidate = process.argv[2],
@@ -17,7 +18,6 @@ const hash = (value) => createHash('sha256').update(value).digest('hex');
 const browser = await chromium.launch();
 await mkdir(out, { recursive: true });
 const samples = [];
-const limits = { shifts: 0.1, delta: 0.01, lcp: 2500 };
 try {
   for (const path of ['/guides/flowcharts/', '/templates/flowchart-starter/']) {
     for (const width of [390, 710, 1440]) {
@@ -56,18 +56,7 @@ try {
             errors.push(url.origin + url.pathname);
             return route.abort();
           });
-          await page.addInitScript(() => {
-            window.lab = { lcp: 0, shifts: 0 };
-            for (const type of ['largest-contentful-paint', 'layout-shift']) {
-              if (!PerformanceObserver.supportedEntryTypes.includes(type)) throw Error(type);
-              new PerformanceObserver((list) => {
-                for (const entry of list.getEntries()) {
-                  if (type === 'layout-shift') window.lab.shifts += entry.value;
-                  else window.lab.lcp = entry.startTime;
-                }
-              }).observe({ type, buffered: true });
-            }
-          });
+          await observeMetrics(page);
           await page.goto(origin + path);
           await page.waitForFunction(() => window.lab.lcp > 0, null, { timeout: 6000 });
           if (agency) {
@@ -90,18 +79,7 @@ try {
 } finally {
   await browser.close();
 }
-const rows = [];
-for (const { path, width } of samples.filter((s) => !s.agency && !s.run)) {
-  const subset = (agency) =>
-    samples.filter((s) => s.path === path && s.width === width && s.agency === agency);
-  const summarize = (group) => ({
-    lcp: group.map((s) => s.lcp).sort((a, b) => a - b)[1],
-    shifts: Math.max(...group.map((s) => s.shifts)),
-  });
-  const off = summarize(subset(false)),
-    simulated = summarize(subset(true));
-  rows.push({ path, width, off, simulated });
-}
+const rows = summarizeMetrics(samples);
 console.table(
   rows.map(({ path, width, off, simulated }) => ({
     path,
@@ -112,14 +90,6 @@ console.table(
     testShift: simulated.shifts,
   })),
 );
-for (const { off, simulated } of rows) {
-  assert(
-    Math.max(off.shifts, simulated.shifts) <= limits.shifts &&
-      simulated.shifts - off.shifts <= limits.delta,
-    'Shift budget exceeded',
-  );
-  assert(Math.max(off.lcp, simulated.lcp) <= limits.lcp, 'LCP budget exceeded');
-}
 await writeFile(
   join(out, 'baseline.json'),
   JSON.stringify(

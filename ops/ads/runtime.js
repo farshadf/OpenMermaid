@@ -29,6 +29,10 @@
     slot.remove();
     surface.dataset.omState = 'stopped';
   };
+  // An empty unit must not collapse the reserved space or trigger another request.
+  new MutationObserver(() => {
+    if (sent && slot.dataset.adStatus === 'unfilled') stop();
+  }).observe(slot, { attributes: true, attributeFilter: ['data-ad-status'] });
   const measure = () => {
     const width = surface.clientWidth;
     return width >= 728 ? [728, 90] : width >= 468 ? [468, 60] : width >= 320 ? [320, 100] : null;
@@ -63,7 +67,7 @@
     } finally {
       checking = false;
     }
-    if (ended || sent || !near || document.hidden) return;
+    if (ended || sent || !near || document.hidden || !eu || !us) return;
     if (!clean()) return stop();
     size = measure();
     if (!size) return;
@@ -137,6 +141,8 @@
       try {
         window.__tcfapi('addEventListener', 2, (data, ok) => {
           if (!ok || !data || data.cmpStatus === 'error') return stop();
+          const grantedBefore = eu;
+          eu = false;
           if (data.gdprApplies === true && typeof fc.showRevocationMessage === 'function') {
             choices.hidden = false;
             choices.onclick = () => {
@@ -150,7 +156,7 @@
             data.cmpStatus !== 'loaded' ||
             !['tcloaded', 'useractioncomplete'].includes(data.eventStatus)
           ) {
-            if (eu) stop();
+            if (grantedBefore) stop();
             return;
           }
           if (data.gdprApplies === false) eu = true;
@@ -166,7 +172,7 @@
                     data.purpose?.legitimateInterests?.[p] === true),
               );
             if (!allowed) {
-              if (eu || data.eventStatus === 'useractioncomplete') stop();
+              if (grantedBefore || data.eventStatus === 'useractioncomplete') stop();
               return;
             }
             eu = true;
@@ -178,6 +184,7 @@
       }
     },
   });
+  if (!measure()) return stop();
   const loader = document.createElement('script');
   loader.async = true;
   loader.crossOrigin = 'anonymous';
